@@ -1,0 +1,98 @@
+import type { SpeakOptions, VoiceEngine, VoiceEngineId } from '../types/voice';
+import { MessageBankEngine } from './engines/MessageBankEngine';
+import { WebSpeechEngine } from './engines/WebSpeechEngine';
+import { getApp } from '../state/store';
+
+/**
+ * Chooses a voice engine and falls back gracefully:
+ *   preferred engine → any registered offline engine → device voice.
+ * Cloud engines are skipped automatically when the device is offline, so the
+ * user is never left without a voice in a hospital basement or on a train.
+ *
+ * Stage 2 registers `local-wasm` (phonon-tts) and `elevenlabs-byok` here.
+ */
+export class VoiceManager {
+  private engines = new Map<VoiceEngineId, VoiceEngine>();
+  private abort: AbortController | null = null;
+  readonly messageBank = new MessageBankEngine();
+
+  constructor() {
+    this.register(new WebSpeechEngine(() => getApp().settings.webVoiceURI));
+  }
+
+  register(engine: VoiceEngine): void {
+    this.engines.set(engine.id, engine);
+  }
+
+  registered(): VoiceEngine[] {
+    return [...this.engines.values()];
+  }
+
+  /** Engines to try, in order, for the current settings and connectivity. */
+  async chain(preferred: VoiceEngineId, online: boolean): Promise<VoiceEngine[]> {
+    const order: VoiceEngineId[] = [preferred, 'local-wasm', 'webspeech'];
+    const out: VoiceEngine[] = [];
+    for (const id of order) {
+      const e = this.engines.get(id);
+      if (!e || out.includes(e)) continue;
+      if (e.requiresNetwork && !online) continue;
+      if (await e.isAvailable()) out.push(e);
+    }
+    return out;
+  }
+
+  /** Speak text, or play a bound personal recording when `clipId` is given. */
+  async say(text: string, clipId?: string): Promise<void> {
+    this.stop();
+    const ctrl = new AbortController();
+    this.abort = ctrl;
+    const { settings, set } = getApp();
+    const opts: SpeakOptions = { volume: settings.volume, rate: settings.rate, signal: ctrl.signal };
+    set({ speaking: true });
+    try {
+      if (clipId) {
+        try {
+          await this.messageBank.speak(clipId, opts);
+          return;
+        } catch {
+          // Clip missing (e.g. wiped): fall through to synthesis so the user still speaks.
+        }
+      }
+      const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+      for (const engine of await this.chain(settings.voiceEngine, online)) {
+        if (ctrl.signal.aborted) return;
+        try {
+          await engine.speak(text, opts);
+          return;
+        } catch (err) {
+          console.warn(`[voice] ${engine.id} failed, falling back`, err);
+        }
+      }
+    } finally {
+      if (this.abort === ctrl) {
+        this.abort = null;
+        getApp().set({ speaking: false });
+      }
+    }
+  }
+
+  /** Quiet preview for auditory selection feedback (does not interrupt main speech). */
+  preview(text: string): void {
+    if (getApp().speaking || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.volume = Math.min(1, getApp().settings.volume * 0.5);
+    u.rate = 1.3;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  stop(): void {
+    this.abort?.abort();
+    this.abort = null;
+    for (const e of this.engines.values()) e.stop();
+    this.messageBank.stop();
+    getApp().set({ speaking: false });
+  }
+}
+
+export const voice = new VoiceManager();

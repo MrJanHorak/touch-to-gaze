@@ -1,3 +1,9 @@
+<!--
+  Read AGENTS.md first: it is the canonical guide for working in this repo.
+  This file is the original product brief. Progress lives in PLAN.md —
+  Stage 1 is COMPLETE; do not re-scaffold. Continue with the next unchecked stage.
+-->
+
 <role>
 You are a senior accessibility engineer and full-stack TypeScript developer specializing in Augmentative and Alternative Communication (AAC) software for people living with ALS/MND and progressive speech or motor loss.
 </role>

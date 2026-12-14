@@ -1,0 +1,235 @@
+import { useEffect, useState } from 'react';
+import { useApp, type SettingsSection } from '../../state/store';
+import { closeSettings, setInputMode, switchRootBoard } from '../../state/actions';
+import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
+import { DWELL_MAX_MS, DWELL_MIN_MS } from '../../types/settings';
+import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
+import { voice } from '../../voice/VoiceManager';
+import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
+import { Tile } from '../Tile';
+import { Choice, Row, Stepper, Toggle } from './controls';
+
+const SECTIONS: { id: SettingsSection; label: string }[] = [
+  { id: 'input', label: 'Input' },
+  { id: 'timing', label: 'Timing' },
+  { id: 'voice', label: 'Voice' },
+  { id: 'boards', label: 'Boards' },
+  { id: 'developer', label: 'Developer' },
+  { id: 'privacy', label: 'Privacy' },
+];
+
+export function SettingsDrawer() {
+  const open = useApp((s) => s.settingsOpen);
+  const section = useApp((s) => s.settingsSection);
+  const set = useApp((s) => s.set);
+  if (!open) return null;
+  const current = section === 'home' ? 'input' : section;
+
+  return (
+    <div className="fixed inset-0 z-30 flex flex-col gap-3 bg-ink p-2" role="dialog" aria-modal="true" aria-label="Settings">
+      <nav className="flex h-[12vh] min-h-20 gap-2" aria-label="Settings sections">
+        {SECTIONS.map((s, i) => (
+          <Tile
+            key={s.id}
+            id={`set-nav-${s.id}`}
+            label={s.label}
+            scope="settings"
+            group="set-nav"
+            groupOrder={10}
+            order={i}
+            selected={current === s.id}
+            preview={s.label}
+            onActivate={() => set({ settingsSection: s.id })}
+            className="flex-1 text-xl"
+          />
+        ))}
+        <Tile id="set-close" label="Close settings" scope="settings" group="set-close" groupOrder={5} preview="close" onActivate={closeSettings} className="w-[15vw] min-w-40 text-xl" bg="#2b4a3c">
+          ✕ Close
+        </Tile>
+      </nav>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-1">
+        {current === 'input' && <InputSection />}
+        {current === 'timing' && <TimingSection />}
+        {current === 'voice' && <VoiceSection />}
+        {current === 'boards' && <BoardsSection />}
+        {current === 'developer' && <DeveloperSection />}
+        {current === 'privacy' && <PrivacySection />}
+      </div>
+    </div>
+  );
+}
+
+function InputSection() {
+  const s = useApp((st) => st.settings);
+  const update = useApp((st) => st.updateSettings);
+  return (
+    <>
+      <Row title="Input method" hint="The board layout stays the same in every mode">
+        <Choice id="mode" groupOrder={20} value={s.inputMode} onChange={setInputMode} options={INPUT_MODES.map((m) => ({ value: m, label: INPUT_MODE_LABELS[m] }))} />
+      </Row>
+      <Row title="Switches" hint="1 = auto-scan, 2 = Space steps / Enter selects">
+        <Choice id="switches" groupOrder={21} value={s.switchCount} onChange={(v) => update({ switchCount: v })} options={[{ value: 1, label: '1 switch' }, { value: 2, label: '2 switches' }]} />
+        <Toggle id="mouse-switch" label="Click = switch" groupOrder={21} value={s.mouseAsSwitch} onChange={(v) => update({ mouseAsSwitch: v })} />
+      </Row>
+      <Row title="Scan speed">
+        <Stepper id="scan" label="scan speed" groupOrder={22} value={s.scanIntervalMs} display={`${(s.scanIntervalMs / 1000).toFixed(1)} s per step`} min={500} max={4000} step={100} onChange={(v) => update({ scanIntervalMs: v })} />
+      </Row>
+      <Row title="Webcam-gaze keyboard" hint="Used whenever input is webcam gaze">
+        <Choice id="gazekb" groupOrder={23} value={s.gazeKeyboard} onChange={(v) => update({ gazeKeyboard: v })} options={[{ value: 'quadrant', label: 'Quadrant zoom' }, { value: 'zones', label: 'Look zones' }]} />
+        <Choice id="zones" groupOrder={23} value={s.zoneCount} onChange={(v) => update({ zoneCount: v })} options={[{ value: 4, label: '4 zones' }, { value: 6, label: '6 zones' }, { value: 8, label: '8 zones' }]} />
+      </Row>
+    </>
+  );
+}
+
+function TimingSection() {
+  const s = useApp((st) => st.settings);
+  const update = useApp((st) => st.updateSettings);
+  return (
+    <>
+      <Row title="Dwell time" hint="How long to look at a tile to select it">
+        <Stepper id="dwell" label="dwell time" groupOrder={20} value={s.dwellMs} display={`${s.dwellMs} ms`} min={DWELL_MIN_MS} max={DWELL_MAX_MS} step={100} onChange={(v) => update({ dwellMs: v })} />
+      </Row>
+      <Row title="Wake hold" hint="Deliberate hold needed to leave Pause">
+        <Stepper id="wake" label="wake hold" groupOrder={21} value={s.wakeHoldMs} display={`${(s.wakeHoldMs / 1000).toFixed(2)} s`} min={1000} max={4000} step={250} onChange={(v) => update({ wakeHoldMs: v })} />
+      </Row>
+      <Row title="Selection feedback" hint="Soft click + quiet spoken preview, so you look away to check less">
+        <Toggle id="audio-fb" label="Auditory feedback" groupOrder={22} value={s.auditoryFeedback} onChange={(v) => update({ auditoryFeedback: v })} />
+      </Row>
+    </>
+  );
+}
+
+function VoiceSection() {
+  const s = useApp((st) => st.settings);
+  const update = useApp((st) => st.updateSettings);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => WebSpeechEngine.voices());
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return;
+    const on = () => setVoices(WebSpeechEngine.voices());
+    window.speechSynthesis.addEventListener('voiceschanged', on);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', on);
+  }, []);
+  const idx = Math.max(0, voices.findIndex((v) => v.voiceURI === s.webVoiceURI));
+  const currentVoice = voices[idx];
+  const pick = (i: number) => {
+    const v = voices[(i + voices.length) % voices.length];
+    if (v) update({ webVoiceURI: v.voiceURI });
+  };
+
+  return (
+    <>
+      <Row title="Voice engine" hint="Own-voice engines arrive in Stage 2">
+        <Choice
+          id="engine"
+          groupOrder={20}
+          value={s.voiceEngine}
+          onChange={(v) => update({ voiceEngine: v })}
+          options={[
+            { value: 'webspeech', label: 'Device voice' },
+            { value: 'local-wasm', label: 'Offline own voice', disabled: true },
+            { value: 'elevenlabs-byok', label: 'ElevenLabs (own key)', disabled: true },
+          ]}
+        />
+      </Row>
+      <Row title="Device voice" hint={`${voices.length} available`}>
+        <Tile id="voice-prev" label="Previous voice" scope="settings" group="voice-pick" groupOrder={21} order={0} disabled={voices.length < 2} onActivate={() => pick(idx - 1)} className="w-28 text-3xl">
+          ◀
+        </Tile>
+        <div className="flex min-w-0 flex-1 items-center justify-center truncate rounded-2xl bg-panel px-3 text-xl">{currentVoice ? `${currentVoice.name} (${currentVoice.lang})` : 'Default voice'}</div>
+        <Tile id="voice-next" label="Next voice" scope="settings" group="voice-pick" groupOrder={21} order={1} disabled={voices.length < 2} onActivate={() => pick(idx + 1)} className="w-28 text-3xl">
+          ▶
+        </Tile>
+        <Tile id="voice-test" label="Test voice" scope="settings" group="voice-pick" groupOrder={21} order={2} onActivate={() => void voice.say('Hello, this is my voice.')} className="w-40 text-xl">
+          🔊 Test
+        </Tile>
+      </Row>
+      <Row title="Volume">
+        <Stepper id="volume" label="volume" groupOrder={22} value={s.volume} display={`${Math.round(s.volume * 100)}%`} min={0.1} max={1} step={0.1} onChange={(v) => update({ volume: v })} />
+      </Row>
+      <Row title="Speaking rate">
+        <Stepper id="rate" label="speaking rate" groupOrder={23} value={s.rate} display={`${s.rate.toFixed(1)}×`} min={0.5} max={2} step={0.1} onChange={(v) => update({ rate: v })} />
+      </Row>
+    </>
+  );
+}
+
+function BoardsSection() {
+  const boards = useApp((s) => s.boards);
+  const root = useApp((s) => s.settings.rootBoardId);
+  return (
+    <>
+      <Row title="Home board" hint="Import / export of .obf and .obz boards arrives in Stage 3">
+        <Choice id="board" groupOrder={20} value={root} onChange={(id) => { switchRootBoard(id); closeSettings(); }} options={Object.values(boards).map((b) => ({ value: b.id, label: b.name ?? b.id }))} />
+      </Row>
+    </>
+  );
+}
+
+function DeveloperSection() {
+  const s = useApp((st) => st.settings);
+  const update = useApp((st) => st.updateSettings);
+  return (
+    <>
+      <Row title="Simulate gaze error" hint="Adds webcam-like error to the mouse in Webcam gaze mode">
+        <Toggle id="sim" label={`Simulate gaze error (±${s.simulatedErrorDeg}° at ${s.viewingDistanceCm} cm)`} groupOrder={20} value={s.simulateGazeError} onChange={(v) => update({ simulateGazeError: v, ...(v ? { inputMode: 'webcam-gaze' as const } : {}) })} />
+      </Row>
+      <Row title="Error size">
+        <Stepper id="sim-deg" label="error angle" groupOrder={21} value={s.simulatedErrorDeg} display={`±${s.simulatedErrorDeg.toFixed(1)}°`} min={0.5} max={6} step={0.5} onChange={(v) => update({ simulatedErrorDeg: v })} />
+      </Row>
+      <Row title="Viewing distance">
+        <Stepper id="dist" label="viewing distance" groupOrder={22} value={s.viewingDistanceCm} display={`${s.viewingDistanceCm} cm`} min={30} max={100} step={5} onChange={(v) => update({ viewingDistanceCm: v })} />
+      </Row>
+      <Row title="Overlays">
+        <Toggle id="show-pointer" label="Show pointer" groupOrder={23} value={s.showPointer} onChange={(v) => update({ showPointer: v })} />
+        <Toggle id="show-geom" label="Show target sizes" groupOrder={23} value={s.showTargetGeometry} onChange={(v) => update({ showTargetGeometry: v })} />
+      </Row>
+    </>
+  );
+}
+
+function PrivacySection() {
+  const set = useApp((s) => s.set);
+  const [armed, setArmed] = useState(false);
+  const wipe = async () => {
+    voice.stop();
+    try {
+      const r = await deleteAllVoiceClipsAndKeys();
+      set({ notice: `Deleted ${r.clips} voice clip(s) and ${r.keys} key(s) from this device.` });
+    } catch {
+      set({ notice: 'Could not delete: storage unavailable.' });
+    }
+    setArmed(false);
+  };
+  return (
+    <>
+      <div className="max-w-4xl space-y-2 px-1 text-lg text-muted">
+        <p>Everything stays on this device. Camera frames and face landmarks are processed locally and never sent anywhere.</p>
+        <p>Cloud voices and AI suggestions are off unless you add your own key and give consent (Stage 2).</p>
+      </div>
+      <Row title="Delete all local voice clips & keys" hint="Removes every personal recording and stored API key. Boards and settings stay.">
+        {/* Cancel takes the spot the user is already looking at; Confirm is elsewhere. */}
+        <Tile
+          id={armed ? 'wipe-cancel' : 'wipe-arm'}
+          label={armed ? 'Cancel' : 'Delete all voice clips and keys'}
+          scope="settings"
+          group="wipe"
+          groupOrder={20}
+          order={0}
+          onActivate={() => setArmed(!armed)}
+          className="flex-1 text-xl"
+          bg={armed ? undefined : '#5a2a2a'}
+        >
+          {armed ? 'Cancel' : '🗑 Delete all voice clips & keys…'}
+        </Tile>
+        {armed ? (
+          <Tile id="wipe-confirm" label="Yes, delete everything" scope="settings" group="wipe" groupOrder={20} order={1} onActivate={() => void wipe()} className="flex-1 text-xl" bg="#7a2e2e">
+            Yes, delete everything
+          </Tile>
+        ) : (
+          <div className="flex-1" />
+        )}
+      </Row>
+    </>
+  );
+}

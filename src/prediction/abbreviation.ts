@@ -1,0 +1,164 @@
+/**
+ * SpeakFaster-style abbreviation expansion, fully offline.
+ *
+ * The user types word initials — "i n w" or "inw" — and we propose whole
+ * phrases whose word initials start with those letters ("I need water").
+ * Letter homophones are accepted: "c u t" → "Can you turn on the TV".
+ * The last partial word also gets ordinary word completion.
+ *
+ * Ranking: learned local usage first, then shorter phrases that consume the
+ * whole abbreviation, then starter-list order. A BYOK LLM provider can be
+ * added behind `ExpansionProvider` (Stage 2+), never required.
+ */
+
+export interface Prediction {
+  /** Text shown on the prediction tile. */
+  label: string;
+  /** Resulting full utterance if chosen. */
+  apply: string;
+  kind: 'phrase' | 'word';
+}
+
+export interface ExpansionProvider {
+  readonly id: string;
+  expand(buffer: string, max: number): Promise<Prediction[]>;
+}
+
+/** Letters a word may be abbreviated by (initial plus common homophones). */
+const HOMOPHONES: Record<string, string[]> = {
+  you: ['u'],
+  your: ['u'],
+  are: ['r'],
+  why: ['y'],
+  see: ['c'],
+  be: ['b'],
+  to: ['2'],
+  too: ['2'],
+  for: ['4'],
+  okay: ['k'],
+  i: ['i'],
+};
+
+function words(s: string): string[] {
+  return s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}'\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function initialOptions(word: string): string[] {
+  const w = word.replace(/'.*$/, ''); // "i'm" → "i"
+  const first = w[0] ?? '';
+  return [first, ...(HOMOPHONES[w] ?? [])];
+}
+
+/** True if the abbreviation letters match the phrase's word initials as a prefix. */
+export function matchesInitials(abbrev: string, phrase: string): boolean {
+  const ws = words(phrase);
+  if (abbrev.length === 0 || abbrev.length > ws.length) return false;
+  for (let i = 0; i < abbrev.length; i++) {
+    const w = ws[i];
+    if (!w || !initialOptions(w).includes(abbrev[i] ?? '')) return false;
+  }
+  return true;
+}
+
+export interface AbbrevSpan {
+  /** Letters, lowercased, e.g. "inw". */
+  letters: string;
+  /** Index in the buffer where the abbreviation starts. */
+  start: number;
+}
+
+/**
+ * Find a trailing abbreviation in the buffer:
+ *  - two or more single-character tokens at the end: "... i n w", or
+ *  - one trailing 2–6 character token: "inw" (also offered as a word prefix).
+ */
+export function findAbbreviation(buffer: string): AbbrevSpan | null {
+  const spaced = /(?:^|\s)((?:[\p{L}\p{N}] +)+[\p{L}\p{N}]) *$/u.exec(buffer);
+  if (spaced?.[1]) {
+    const span = spaced[1];
+    return { letters: span.replace(/\s+/g, '').toLowerCase(), start: spaced.index + spaced[0].indexOf(span) };
+  }
+  const compact = /(?:^|\s)([\p{L}\p{N}]{2,6})$/u.exec(buffer);
+  if (compact?.[1]) {
+    const tok = compact[1];
+    return { letters: tok.toLowerCase(), start: buffer.length - tok.length };
+  }
+  return null;
+}
+
+function capitalizeFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Lower-case the first letter for mid-sentence use, but keep "I", "I'm", "TV"… */
+function midSentence(s: string): string {
+  const first = s.split(/\s/)[0] ?? '';
+  if (/^I($|')/.test(first) || (first.length > 1 && first === first.toUpperCase())) return s;
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+export interface PredictOptions {
+  phrases: string[];
+  words: string[];
+  /** Local usage counts keyed by exact phrase text. */
+  usage?: Map<string, number>;
+  max: number;
+}
+
+export function predict(buffer: string, opts: PredictOptions): Prediction[] {
+  const out: Prediction[] = [];
+  const seen = new Set<string>();
+  const push = (p: Prediction) => {
+    const k = p.apply.toLowerCase();
+    if (!seen.has(k) && out.length < opts.max) {
+      seen.add(k);
+      out.push(p);
+    }
+  };
+
+  const usage = opts.usage ?? new Map<string, number>();
+  const abbrev = findAbbreviation(buffer);
+
+  if (abbrev && abbrev.letters.length >= 2) {
+    const prefix = buffer.slice(0, abbrev.start);
+    const lead = prefix.trim().length === 0;
+    const candidates = opts.phrases
+      .map((p, i) => ({ p, i }))
+      .filter(({ p }) => matchesInitials(abbrev.letters, p))
+      .map(({ p, i }) => {
+        const n = words(p).length;
+        const exact = n === abbrev.letters.length ? 1 : 0;
+        return { p, score: (usage.get(p) ?? 0) * 10 + exact * 5 - n * 0.2 - i * 0.001 };
+      })
+      .sort((a, b) => b.score - a.score);
+    for (const { p } of candidates) {
+      const text = lead ? capitalizeFirst(p) : midSentence(p);
+      push({ label: text, apply: `${prefix}${text} `, kind: 'phrase' });
+    }
+  }
+
+  // Word completion for the last partial token.
+  const last = /([\p{L}']+)$/u.exec(buffer);
+  if (last && last[1]) {
+    const partial = last[1].toLowerCase();
+    const before = buffer.slice(0, buffer.length - last[1].length);
+    for (const w of opts.words) {
+      if (w.toLowerCase().startsWith(partial) && w.toLowerCase() !== partial) {
+        push({ label: w, apply: `${before}${w} `, kind: 'word' });
+      }
+    }
+  }
+
+  // Empty buffer: offer most-used phrases as quick replies.
+  if (buffer.trim() === '') {
+    [...usage.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([p]) => push({ label: p, apply: `${p} `, kind: 'phrase' }));
+  }
+
+  return out;
+}

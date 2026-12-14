@@ -1,0 +1,71 @@
+# PLAN.md
+
+Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
+
+**Current stage: Stage 1 complete → Stage 2 next.**
+
+---
+
+## Stage 1 — Scaffold & core UX ✅
+
+- [x] Vite 8 + React 19 + TypeScript 6 + Tailwind 4 + PWA (vite-plugin-pwa, offline precache)
+- [x] OBF `open-board-0.1` types, validator (`parseObf`), grid resolver
+- [x] Starter boards: *Daily care* (Yes/No, Help, Suction, Pain, Reposition, Water, breathing, toilet, family, Snooze, Speak) and *Family*; shared cells keep identical coordinates (R-01)
+- [x] `InputDriver` abstraction + `InputManager` (targets, scopes, dwell, scanning, single activation gate)
+- [x] Drivers: Touch, Switch (1-switch auto-scan, 2-switch step/select, debounce, key-repeat guard), PointerDwell (precision-dwell / IR trackers), SimulatedGaze (±3.5° at 60 cm, OU drift + jitter)
+- [x] Head and webcam-gaze modes run on a labelled mouse stand-in until Stage 2
+- [x] Adaptive keyboard region: QWERTY ↔ Quadrant Zoom ↔ 4/6/8 Look Zones (R-04)
+- [x] Dwell ring, dwell lock, exit-rect suppression, rest areas, dropout grace (R-06, R-08, R-11)
+- [x] Persistent Pause tile + two-step wake (R-07)
+- [x] Abbreviation expansion + word completion + local learning, offline (R-13)
+- [x] `VoiceManager` with fallback chain; Web Speech engine; message-bank playback + "my voice" badge
+- [x] Settings drawer built entirely from Tiles: input, timing, voice, boards, developer, privacy (R-12)
+- [x] Developer: simulate gaze error, viewing distance, pointer + target-size overlays
+- [x] IndexedDB persistence (settings, boards, clips, secrets, usage) + "Delete all voice clips & keys"
+- [x] 33 unit tests (OBF, dwell, scanner, geometry, prediction, gaze keyboards, privacy wipe)
+
+## Stage 2 — Vision & audio integration ⬜
+
+Before writing imports: install the packages and read their `.d.ts` files (AGENTS.md rule 8).
+
+- [ ] `npm i @mediapipe/tasks-vision phonon-tts` (+ evaluate `webeyetrack`); record verified API notes in `docs/ARCHITECTURE.md`
+- [ ] Self-host MediaPipe WASM + `face_landmarker.task` model under `public/` so camera modes work offline (precache)
+- [ ] `src/vision/MediaPipeTracker.ts`: `FaceLandmarker` in `VIDEO` mode, `outputFacialTransformationMatrixes`, `outputFaceBlendshapes`; raw unmirrored `<video>` to `detectForVideo`, CSS-mirrored preview only (R-20)
+- [ ] `HeadPoseDriver` (R-03): yaw/pitch → screen, 1-click centre calibration, EMA, deadzone, gain setting
+- [ ] `MediaPipeGazeProvider` behind `GazeProvider`: iris landmarks 468–477 + eyeLook blendshapes, 5–9 point calibration, head-pose compensation
+- [ ] Ptosis / dropped-frame handling: confidence from eye-openness blendshapes; hold last point within grace; "tracking lost" indicator; auto-pause after N seconds without a face
+- [ ] Camera consent + status UI (tile-based); camera never starts without a visible indicator
+- [ ] `PhononEngine` (`local-wasm`): streamed PCM into `AudioContext`, cancel via `AbortController`; voice-file import UI
+- [ ] `ElevenLabsEngine` (`elevenlabs-byok`): streaming endpoint, `eleven_flash_v2_5`, consent gate, key in `secrets` store, offline fallback (R-18, R-21)
+- [ ] Message bank UI: record (`MediaRecorder`), upload `.wav/.mp3`, bind clip ↔ board button (R-19)
+- [ ] Legacy / post-mortem voice preference in Privacy (R-22)
+- [ ] Optional BYOK LLM `ExpansionProvider` with consent (R-14)
+
+## Stage 3 — Accessibility & OBF audit ⬜
+
+- [ ] `.obf` import/export; `.obz` (JSZip) import/export with bundled images + sound clips; round-trip tests (R-24)
+- [ ] Board editor operable without fine touch (add/rename/recolour cells, bind clips)
+- [ ] Audit: every drawer/modal fully navigable by switch and webcam gaze, no traps (R-12); automated test that walks scan groups through every settings section
+- [ ] Screen-size calibration (credit-card width) for accurate px/cm
+- [ ] Screen reader pass (labels, live regions); prefers-reduced-motion respected
+- [ ] Offline test: install PWA, go offline, reboot, speak
+- [ ] Usability session with an SLP and at least one person living with ALS/MND before calling anything "done"
+
+## Later / ideas
+
+- Contextual quick replies (SceneTalk-style) — local only
+- Partner-facing second display / large-text mirror
+- Desktop bridge for IR trackers that cannot drive the OS pointer
+- Native wrappers (Capacitor) to reach Apple Personal Voice
+
+---
+
+## Open decisions (need the project owner)
+
+1. **Phrase board under webcam gaze (R-05a).** On a 15" laptop the 4×4 board gives ~4 cm cells; ±3.5° at 60 cm needs ~7.3 cm. The keyboard already adapts; the board does not. Options:
+   - **a. Board quadrant zoom** (recommended): in webcam-gaze, the board shows four 2×2 quadrants; dwell zooms one to full size. Positions stay relative, so muscle memory survives.
+   - b. Show only the top-left 2×2 core (Yes/No/Help/Suction) enlarged in webcam-gaze.
+   - c. Rely on snap-to-item and accept errors.
+2. **Phrase tiles speak immediately** (current) vs. add to the message first. Current choice favours urgent needs; could become a per-board setting.
+3. **After Speak**, the next keystroke starts a new message (current). Alternative: auto-clear.
+4. **Licence.** `package.json` says GPL-3.0-or-later (matches OptiKey/Cboard). Confirm before publishing.

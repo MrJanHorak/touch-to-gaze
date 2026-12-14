@@ -1,0 +1,74 @@
+import type { InputMode } from './input';
+import type { VoiceEngineId } from './voice';
+
+export type GazeKeyboardStyle = 'quadrant' | 'zones';
+export type KeyboardStyle = 'qwerty' | GazeKeyboardStyle;
+
+export interface Settings {
+  inputMode: InputMode;
+
+  /* Dwell & Midas-touch protection */
+  dwellMs: number; // 300–1500, default 500
+  /** How long the wake tile must be dwelled/held before the confirm step appears. */
+  wakeHoldMs: number;
+  auditoryFeedback: boolean;
+
+  /* Switch scanning */
+  switchCount: 1 | 2;
+  scanIntervalMs: number;
+  /** Auto-scan loops through a group this many times before backing out. */
+  scanLoops: number;
+  /** Treat any mouse click as the select switch (for click-emulating switch adapters). */
+  mouseAsSwitch: boolean;
+
+  /* Keyboard geometry */
+  gazeKeyboard: GazeKeyboardStyle;
+  zoneCount: 4 | 6 | 8;
+
+  /* Viewing geometry (used to size targets for the active input precision) */
+  viewingDistanceCm: number;
+  /** CSS pixels per physical centimetre on this screen (calibratable). */
+  pxPerCm: number;
+
+  /* Voice */
+  voiceEngine: VoiceEngineId;
+  webVoiceURI: string | null;
+  volume: number;
+  rate: number;
+
+  /* Boards */
+  rootBoardId: string;
+
+  /* Developer */
+  simulateGazeError: boolean;
+  simulatedErrorDeg: number;
+  showPointer: boolean;
+  showTargetGeometry: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  inputMode: 'touch',
+  dwellMs: 500,
+  wakeHoldMs: 1500,
+  auditoryFeedback: false,
+  switchCount: 1,
+  scanIntervalMs: 1200,
+  scanLoops: 2,
+  mouseAsSwitch: false,
+  gazeKeyboard: 'quadrant',
+  zoneCount: 6,
+  viewingDistanceCm: 60,
+  pxPerCm: 37.8, // CSS reference pixel (96 dpi); calibrate per screen
+  voiceEngine: 'webspeech',
+  webVoiceURI: null,
+  volume: 1,
+  rate: 1,
+  rootBoardId: 'ttg-daily-care',
+  simulateGazeError: false,
+  simulatedErrorDeg: 3.5,
+  showPointer: true,
+  showTargetGeometry: false,
+};
+
+export const DWELL_MIN_MS = 300;
+export const DWELL_MAX_MS = 1500;

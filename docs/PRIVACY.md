@@ -1,0 +1,21 @@
+# Privacy, consent and data sovereignty
+
+Voice and face data are biometric data under Illinois BIPA and GDPR Article 9; synthetic audio has transparency duties under EU AI Act Article 50. This app is designed so that, by default, **no personal data ever leaves the device**.
+
+## Rules for contributors
+
+1. **Camera:** frames and face landmarks are processed in the browser only. Never upload, log, persist or transmit video, images, landmarks, blendshapes or calibration data. Camera use is always visibly indicated and stops when the mode changes.
+2. **MediaPipe input:** pass the raw, unmirrored `<video>` element to `detectForVideo()`. Mirror only the on-screen preview with CSS `scaleX(-1)`, so `eyeLookInLeft/Right` blendshapes are never inverted.
+3. **No telemetry.** No analytics, crash reporting or third-party scripts/fonts/CDNs. All assets (including MediaPipe WASM and models) are self-hosted and precached.
+4. **Cloud is opt-in.** A cloud TTS or LLM request happens only after the user has (a) supplied their own key and (b) agreed to a plain-language consent screen naming the provider, what is sent (text only), and how to revoke. Record `consentedAt` with the key.
+5. **Keys:** stored only in the local `secrets` IndexedDB store. Never hardcoded, never in URLs, never logged, never exported in board files.
+6. **Recordings:** message-bank clips live in the local `clips` store. Exporting them in an `.obz` is an explicit user action.
+7. **Wipe:** *Settings → Privacy → Delete all voice clips & keys* clears `clips` and `secrets` after a confirm. Keep it working and keep it one confirm away.
+
+## Legacy / post-mortem preference (Stage 2)
+
+At setup and in Privacy, the user records what should happen to their voice data after death: *delete everything*, *keep recordings for named family, no synthetic speech*, or *keep all*. This is a stored statement of wishes shown to caregivers; it is revocable at any time. Apple, for comparison, excludes Personal Voice from Legacy Contact access.
+
+## Informed refusal
+
+Some people deliberately choose not to bank or clone their voice. The app must work fully with a device voice and never nag.

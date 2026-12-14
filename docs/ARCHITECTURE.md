@@ -1,0 +1,79 @@
+# Architecture
+
+## Data flow
+
+```
+ ┌─────────────── Input drivers ────────────────┐
+ │ Touch · Switch · PointerDwell · SimulatedGaze │   (Stage 2: HeadPose, MediaPipeGaze)
+ └───────┬───────────────┬──────────────────────┘
+         │ emitPoint()   │ scanStep()/scanSelect()
+         ▼               ▼
+ ┌────────────────── InputManager ─────────────────┐
+ │ TargetRegistry (scopes: main/settings/snooze)    │
+ │ hit-test + snap + rest areas → DwellController   │
+ │ Scanner (row → item)                             │
+ │ activate(id)  ← the ONLY activation gate         │
+ └───────────────────────┬─────────────────────────┘
+                         ▼
+              Target.onActivate()  →  state/actions.ts
+                                         │
+            ┌────────────────────────────┼─────────────────────┐
+            ▼                            ▼                     ▼
+      zustand store              VoiceManager            IndexedDB (idb)
+  (settings, utterance,      webspeech · message-bank   boards · clips · settings
+   boards, focus, scan)      (Stage 2: phonon, 11labs)   secrets · usage
+            │
+            ▼
+      React components (Tile everywhere)
+```
+
+## Modules
+
+| Path | Responsibility |
+| --- | --- |
+| `src/types/` | `obf.ts` (Open Board Format), `input.ts` (`InputMode`, `InputDriver`, `GazeProvider`), `voice.ts` (`VoiceEngine`), `settings.ts` |
+| `src/obf/` | `parseObf` validation, grid resolution, starter boards |
+| `src/input/` | `InputManager`, `TargetRegistry`, `DwellController`, `Scanner`, `geometry`, `smoothing`, `drivers/*` |
+| `src/voice/` | `VoiceManager` (fallback chain), `engines/*` |
+| `src/prediction/` | Offline abbreviation expansion, word completion, usage learning |
+| `src/storage/db.ts` | IndexedDB schema and helpers, privacy wipe |
+| `src/state/` | `store.ts` (zustand), `actions.ts` (all user-visible behaviour) |
+| `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |
+| `src/boot.ts` | Load settings/boards, seed starters, start input |
+
+## Key concepts
+
+**Target.** Anything selectable registers with `TargetRegistry` via `useTarget` (wrapped by `Tile`): id, element, scope, scan group + order, optional custom dwell time, optional spoken preview. Drivers never know about React.
+
+**Scope.** A stack: `main` → `settings` → `snooze`. Only targets in the top scope are live for hit-testing, scanning *and* clicks. This is how modals and Pause are safe for every input method.
+
+**Scan groups.** `groupOrder` sets row order across regions: utterance 100, predictions 200, board rows 300+r, keyboard rows 400+r, side controls 900. Settings sections use 5–30.
+
+**Dwell.** `DwellController` is pure and time-injected. Rules: progress per target; dropout grace (default 250 ms) pauses rather than resets; fired target locked until the pointer leaves; `lock(id)` after a click. `InputManager` adds exit-rect suppression after any selection, and ignores points over `[data-rest]` elements.
+
+**Geometry.** `errorRadius = distance × tan(θ)`, `minTarget = 2 × radius`, converted with `settings.pxPerCm`. Drives snap radius and the developer overlay.
+
+**Layout regions** (fixed in every mode): message bar, prediction strip, board (`.obf` grid), keyboard region, side column (Pause, Settings). Only the keyboard region swaps content: QWERTY / Quadrant Zoom / Look Zones.
+
+## Extension points
+
+### Add an input driver
+1. Implement `InputDriver` (`src/types/input.ts`). Pointer-style: call `ctx.emitPoint({x, y, confidence, timestamp})` every frame, `null` when lost. Switch-style: `ctx.scanStep()` / `ctx.scanSelect()`.
+2. Construct it in `InputManager.createDriver()`.
+3. Never touch the DOM layout or store directly from a driver.
+
+### Add a gaze source
+Implement `GazeProvider` and wrap it in a pointer-style driver. Return `confidence < 0.3` (or `null`) when eyes are closed/occluded so dwell grace handles blinks and ptosis.
+
+### Add a voice engine
+Implement `VoiceEngine`; set `requiresNetwork` honestly; make `speak()` resolve on end and honour `opts.signal`; `voice.register(engine)` at boot. The manager handles fallback and offline skipping.
+
+## Verified third-party APIs
+
+Record verified signatures here (from installed `.d.ts`) before using them — Stage 2.
+
+| Package | Version | Verified API notes |
+| --- | --- | --- |
+| `@mediapipe/tasks-vision` | — | not yet installed |
+| `phonon-tts` | — | not yet installed (npm shows 0.8.5) |
+| `webeyetrack` | — | not yet installed (npm shows 0.0.2: very early) |

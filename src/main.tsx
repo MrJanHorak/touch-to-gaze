@@ -1,0 +1,26 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
+import './index.css';
+import App from './App';
+import { boot } from './boot';
+import { getApp } from './state/store';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+
+void boot();
+
+// Offline-first. Updates never reload mid-conversation: the new version waits
+// until the app is next opened.
+registerSW({
+  onNeedRefresh() {
+    getApp().set({ notice: 'An update is ready. It will apply next time you open the app.' });
+  },
+  onOfflineReady() {
+    getApp().set({ notice: 'Ready to work offline.' });
+  },
+});

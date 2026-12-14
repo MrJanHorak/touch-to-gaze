@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+/*
+ * Glare-reducing dark theme by default: soft off-white on charcoal reduces
+ * light-induced pupil constriction and dry-eye fatigue during long gaze use.
+ */
+@theme {
+  --color-ink: #1c1d21;
+  --color-panel: #24252a;
+  --color-tile: #2e2f35;
+  --color-tile-hi: #3a3b42;
+  --color-text: #e8e4da;
+  --color-muted: #9a978f;
+  --color-accent: #7cc4a4;
+  --color-scan: #f2c14e;
+  --color-danger: #c9645a;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-text);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.dwell-rect {
+  transition: stroke-dashoffset 70ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dwell-rect {
+    transition: none;
+  }
+}

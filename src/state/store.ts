@@ -1,0 +1,65 @@
+import { create } from 'zustand';
+import { DEFAULT_SETTINGS, type Settings } from '../types/settings';
+import type { ObfBoard } from '../types/obf';
+
+export type SettingsSection = 'home' | 'input' | 'timing' | 'voice' | 'boards' | 'developer' | 'privacy';
+
+export interface AppState {
+  settings: Settings;
+  settingsLoaded: boolean;
+
+  boards: Record<string, ObfBoard>;
+  /** Navigation stack of board ids; last = current. */
+  boardStack: string[];
+
+  utterance: string;
+  speaking: boolean;
+
+  snoozed: boolean;
+  /** Wake step 1 done: confirm tile is live until this time. */
+  wakeArmedUntil: number;
+
+  settingsOpen: boolean;
+  settingsSection: SettingsSection;
+
+  /** Gaze keyboards: currently expanded letter group (null = top level). */
+  keyboardGroup: string | null;
+
+  /* Input feedback (written by InputManager) */
+  focusId: string | null;
+  focusProgress: number;
+  scanIds: string[];
+  scanLevel: 'groups' | 'items';
+  pointer: { x: number; y: number } | null;
+  driverStatus: string;
+
+  notice: string | null;
+
+  updateSettings: (patch: Partial<Settings>) => void;
+  set: (patch: Partial<AppState>) => void;
+}
+
+export const useApp = create<AppState>()((set) => ({
+  settings: DEFAULT_SETTINGS,
+  settingsLoaded: false,
+  boards: {},
+  boardStack: [],
+  utterance: '',
+  speaking: false,
+  snoozed: false,
+  wakeArmedUntil: 0,
+  settingsOpen: false,
+  settingsSection: 'home',
+  keyboardGroup: null,
+  focusId: null,
+  focusProgress: 0,
+  scanIds: [],
+  scanLevel: 'groups',
+  pointer: null,
+  driverStatus: '',
+  notice: null,
+  updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+  set: (patch) => set(patch),
+}));
+
+export const getApp = useApp.getState;

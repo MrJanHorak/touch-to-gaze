@@ -1,0 +1,58 @@
+# Requirements
+
+Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (the evidence). Cite IDs in commits and PRs. Status: ✅ done · 🟡 partial · ⬜ not started.
+
+## Access & layout
+
+| ID | Requirement | Why (evidence) | Status |
+| --- | --- | --- | --- |
+| R-01 | One invariant layout across all input modes; board cell coordinates never move. | Abandonment is driven by usability and relearning; 30–75% of people with ALS develop some cognitive change. Muscle memory lowers load. | ✅ |
+| R-02 | Five input modes share one store: `touch`, `switch`, `head`, `webcam-gaze`, `precision-dwell`. | Motor decline forces sequential access changes. | 🟡 touch/switch/precision-dwell real; head & webcam-gaze use a mouse stand-in until Stage 2 |
+| R-03 | Head pointer: MediaPipe FaceLandmarker transformation matrix, 1-click centre calibration, EMA smoothing, tremor deadzone. | Head tracking is the usual step between switches and gaze. | ⬜ Stage 2 |
+| R-04 | Never a dense QWERTY under webcam gaze; use Quadrant Zoom (2-step) or 4–8 Look Zones. | RGB webcams: ~3–4.2° error → ~7–9 cm targets at 60 cm. | ✅ |
+| R-05 | Target sizing derived from angular error × viewing distance; dev overlay shows targets that are too small. | `60 cm × tan(θ)` geometry in the research. | ✅ |
+| R-05a | Phrase board must also be usable under webcam gaze (cells are ~4 cm on a laptop, need ~7 cm). | Same geometry. | ⬜ **open decision**, see PLAN.md |
+
+## Ocular comfort & Midas touch
+
+| ID | Requirement | Why | Status |
+| --- | --- | --- | --- |
+| R-06 | Dwell timer 300–1500 ms (default 500) with radial/border progress ring. | Standard dwell selection; adjustable for fatigue. | ✅ |
+| R-07 | Persistent oversized Pause tile; wake needs a deliberate hold **and** a confirm in the opposite corner. | Prevents accidental selection while resting, blinking or listening. | ✅ |
+| R-08 | No repeat-fire while staring; no selection of whatever appears under the gaze after a selection; rest areas never select. | Midas-touch problem. | ✅ |
+| R-09 | Glare-reducing dark theme by default. | Light-induced pupil constriction, dry eye. | ✅ |
+| R-10 | Optional auditory feedback (soft click + quiet spoken preview). | Cuts look-away verification by more than half in eye-typing trials. | ✅ |
+| R-11 | Brief tracking dropouts (blink, ptosis, dropped frames) neither reset nor advance dwell. | Ptosis and dry eye cause intermittent tracking. | ✅ (dwell grace); Stage 2 adds tracker-side handling |
+| R-12 | Zero touch-only traps: every setting operable by switch and gaze. | Users lose touch before they lose the need to change settings. | ✅ settings built only from Tiles; Stage 3 audits |
+
+## Speed
+
+| ID | Requirement | Why | Status |
+| --- | --- | --- | --- |
+| R-13 | Abbreviation expansion (`i n w` / `inw` → "I need water") fully offline, plus word completion and local learning. | SpeakFaster: −57% motor actions, 20–30 WPM vs ~7–10 WPM. | ✅ |
+| R-14 | Optional BYOK LLM expansion behind `ExpansionProvider`, with consent. | Better expansions when online. | ⬜ Stage 2+ |
+
+## Voice
+
+| ID | Requirement | Why | Status |
+| --- | --- | --- | --- |
+| R-15 | Offline-first PWA; speaking always works with no network. | Hospitals, transit, outages. | ✅ (service worker + device voice) |
+| R-16 | `VoiceEngine` abstraction with automatic fallback (cloud → local → device). | Never leave the user voiceless. | ✅ manager; engines below |
+| R-17 | `local-wasm` own voice via `phonon-tts`, streaming, cancellable with `AbortController`. | Own voice, offline, no per-character billing. | ⬜ Stage 2 |
+| R-18 | `elevenlabs-byok` streaming for Impact Program / Bridging Voice users; auto-fallback offline. | Free Pro licences exist for people with ALS. | ⬜ Stage 2 |
+| R-19 | Message banking: record/upload clips, bind to board buttons, "my voice" badge, instant playback. | Authentic laughter, "I love you". | 🟡 playback + badge done; record/upload UI Stage 2 |
+
+## Privacy & consent
+
+| ID | Requirement | Why | Status |
+| --- | --- | --- | --- |
+| R-20 | Camera frames and landmarks processed locally only; pass the raw unmirrored video to MediaPipe, mirror only the preview. | Biometric law (BIPA, GDPR Art. 9); correct left/right blendshapes. | ⬜ Stage 2 |
+| R-21 | Explicit informed consent before any cloud key is used; keys stored locally only. | BIPA / GDPR. | ⬜ Stage 2 |
+| R-22 | Post-mortem / legacy voice preference recorded at setup, revocable. | Families face ambiguity otherwise. | ⬜ Stage 2 |
+| R-23 | One-tap "Delete all local voice clips & keys" (with confirm). | Data sovereignty. | ✅ |
+
+## Portability
+
+| ID | Requirement | Why | Status |
+| --- | --- | --- | --- |
+| R-24 | Boards are Open Board Format `open-board-0.1`; `.obf` and `.obz` import/export round-trip including audio. | No vendor lock-in; boards travel between apps. | 🟡 parser/validator + starter boards; import/export Stage 3 |
