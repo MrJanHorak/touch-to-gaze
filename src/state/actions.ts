@@ -113,18 +113,18 @@ export function openBoard(id: string): void {
     set({ notice: `Board "${id}" is not installed` });
     return;
   }
-  set({ boardStack: [...boardStack, id] });
+  set({ boardStack: [...boardStack, id], boardQuadrant: null });
 }
 
 export function goBack(): void {
   const { boardStack, set } = getApp();
-  if (boardStack.length > 1) set({ boardStack: boardStack.slice(0, -1) });
+  if (boardStack.length > 1) set({ boardStack: boardStack.slice(0, -1), boardQuadrant: null });
 }
 
 export function switchRootBoard(id: string): void {
   const { updateSettings, set } = getApp();
   updateSettings({ rootBoardId: id });
-  set({ boardStack: [id] });
+  set({ boardStack: [id], boardQuadrant: null });
 }
 
 /* ───────── Snooze / wake (Midas-touch protection) ───────── */
@@ -133,7 +133,7 @@ export const WAKE_CONFIRM_WINDOW_MS = 6000;
 
 export function snooze(): void {
   voice.stop();
-  getApp().set({ snoozed: true, wakeArmedUntil: 0, settingsOpen: false, keyboardGroup: null });
+  getApp().set({ snoozed: true, wakeArmedUntil: 0, settingsOpen: false, keyboardGroup: null, boardQuadrant: null });
   input.registry.popScope('settings');
   input.registry.pushScope('snooze');
 }
@@ -164,5 +164,5 @@ export function closeSettings(): void {
 
 export function setInputMode(mode: InputMode): void {
   getApp().updateSettings({ inputMode: mode });
-  getApp().set({ keyboardGroup: null });
+  getApp().set({ keyboardGroup: null, boardQuadrant: null });
 }

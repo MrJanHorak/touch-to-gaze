@@ -11,7 +11,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | R-03 | Head pointer: MediaPipe FaceLandmarker transformation matrix, 1-click centre calibration, EMA smoothing, tremor deadzone. | Head tracking is the usual step between switches and gaze. | ⬜ Stage 2 |
 | R-04 | Never a dense QWERTY under webcam gaze; use Quadrant Zoom (2-step) or 4–8 Look Zones. | RGB webcams: ~3–4.2° error → ~7–9 cm targets at 60 cm. | ✅ |
 | R-05 | Target sizing derived from angular error × viewing distance; dev overlay shows targets that are too small. | `60 cm × tan(θ)` geometry in the research. | ✅ |
-| R-05a | Phrase board must also be usable under webcam gaze (cells are ~4 cm on a laptop, need ~7 cm). | Same geometry. | ⬜ **open decision**, see PLAN.md |
+| R-05a | Phrase board must also be usable under webcam gaze (cells are ~4 cm on a laptop, need ~7 cm). | Same geometry. | ✅ board quadrant zoom (`src/obf/quadrants.ts`, `PhraseGrid`); needs a test with real webcam gaze |
 
 ## Ocular comfort & Midas touch
 

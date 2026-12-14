@@ -24,6 +24,8 @@ export interface AppState {
 
   /** Gaze keyboards: currently expanded letter group (null = top level). */
   keyboardGroup: string | null;
+  /** Webcam gaze: phrase-board quadrant zoomed to full size (null = overview). R-05a. */
+  boardQuadrant: number | null;
 
   /* Input feedback (written by InputManager) */
   focusId: string | null;
@@ -51,6 +53,7 @@ export const useApp = create<AppState>()((set) => ({
   settingsOpen: false,
   settingsSection: 'home',
   keyboardGroup: null,
+  boardQuadrant: null,
   focusId: null,
   focusProgress: 0,
   scanIds: [],

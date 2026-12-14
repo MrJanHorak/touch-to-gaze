@@ -62,7 +62,7 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 
 ## Open decisions (need the project owner)
 
-1. **Phrase board under webcam gaze (R-05a).** On a 15" laptop the 4×4 board gives ~4 cm cells; ±3.5° at 60 cm needs ~7.3 cm. The keyboard already adapts; the board does not. Options:
+1. ✅ **DECIDED 2026-12-14: option a, board quadrant zoom — built** (`src/obf/quadrants.ts` + tests, `PhraseGrid`; `boardQuadrant` in the store, reset on board change, mode change and snooze). Still to do: try it in the browser with *Simulate gaze error* on, and with real webcam gaze in Stage 2. **Phrase board under webcam gaze (R-05a).** On a 15" laptop the 4×4 board gives ~4 cm cells; ±3.5° at 60 cm needs ~7.3 cm. The keyboard already adapts; the board does not. Options:
    - **a. Board quadrant zoom** (recommended): in webcam-gaze, the board shows four 2×2 quadrants; dwell zooms one to full size. Positions stay relative, so muscle memory survives.
    - b. Show only the top-left 2×2 core (Yes/No/Help/Suction) enlarged in webcam-gaze.
    - c. Rely on snap-to-item and accept errors.
