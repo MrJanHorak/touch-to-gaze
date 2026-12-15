@@ -12,6 +12,7 @@ import { PointerDwellDriver } from './drivers/PointerDwellDriver';
 import { SimulatedGazeDriver } from './drivers/SimulatedGazeDriver';
 import { SwitchDriver } from './drivers/SwitchDriver';
 import { HeadPoseDriver } from './drivers/HeadPoseDriver';
+import { GazeDriver } from './drivers/GazeDriver';
 
 type PointerListener = (p: ScreenPoint | null) => void;
 
@@ -53,7 +54,15 @@ export class InputManager {
     scanStep: () => this.onScanStep(),
     scanSelect: () => this.onScanSelect(),
     getSettings: () => getApp().settings,
+    setStatus: (status) => {
+      if (getApp().driverStatus !== status) getApp().set({ driverStatus: status });
+    },
+    requestPause: () => this.hooks.pause?.(),
+    requestCalibration: () => this.hooks.calibrate?.(),
   };
+
+  /** App behaviour drivers may ask for; wired in boot.ts so drivers never import UI actions. */
+  hooks: { pause?: () => void; calibrate?: () => void } = {};
 
   private applySettings(s: Settings): void {
     this.dwell.config.dwellMs = s.dwellMs;
@@ -79,10 +88,10 @@ export class InputManager {
       case 'head':
         return new HeadPoseDriver();
       case 'webcam-gaze':
-        // Stage 2: MediaPipe iris / WebEyeTrack GazeProvider replaces this stand-in.
+        // Developer: the mouse with simulated webcam error, for testing layouts without a camera.
         return s.simulateGazeError
           ? new SimulatedGazeDriver(mode, s.simulatedErrorDeg, s.viewingDistanceCm, s.pxPerCm)
-          : new PointerDwellDriver(mode, 'Webcam gaze arrives in Stage 2 — mouse stand-in');
+          : new GazeDriver();
     }
   }
 

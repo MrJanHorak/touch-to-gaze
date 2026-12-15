@@ -2,6 +2,8 @@ import { getApp, type SettingsSection } from './store';
 import { voice } from '../voice/VoiceManager';
 import { input } from '../input/InputManager';
 import { HeadPoseDriver } from '../input/drivers/HeadPoseDriver';
+import { clearGazeCalibration } from '../input/drivers/GazeDriver';
+import { cancelGazeCalibration, runGazeCalibration } from './gazeCalibrationFlow';
 import { bumpUsage } from '../storage/db';
 import { learnPhrase } from '../prediction/usage';
 import { buttonActions, buttonText } from '../obf/validate';
@@ -134,6 +136,7 @@ export const WAKE_CONFIRM_WINDOW_MS = 6000;
 
 export function snooze(): void {
   voice.stop();
+  cancelGazeCalibration();
   getApp().set({ snoozed: true, wakeArmedUntil: 0, settingsOpen: false, keyboardGroup: null, boardQuadrant: null });
   input.registry.popScope('settings');
   input.registry.pushScope('snooze');
@@ -165,7 +168,19 @@ export function closeSettings(): void {
 
 /** Camera consent is explicit and revocable; turning it off stops the camera at once. */
 export function setCameraConsent(allow: boolean): void {
+  if (!allow) {
+    // Revoking consent also forgets everything learned from the camera this session.
+    cancelGazeCalibration();
+    clearGazeCalibration();
+    getApp().set({ gazeAccuracyPx: null });
+  }
   getApp().updateSettings({ cameraConsent: allow, cameraConsentAt: allow ? Date.now() : null });
+}
+
+/** Start (or redo) webcam-gaze calibration; closes Settings so the dots can be seen. */
+export function calibrateGaze(): void {
+  closeSettings();
+  void runGazeCalibration();
 }
 
 /** Re-centre the head pointer: the next steady second of looking at the middle becomes centre. */

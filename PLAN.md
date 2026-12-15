@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress** (packages, offline vision assets, camera consent, head pointer done 2026-12-15; webcam gaze next).
+**Current stage: Stage 2 in progress.** Vision side done 2026-12-15 (head pointer, webcam gaze with calibration); voice side next. Both camera modes still need testing with a real face and camera.
 
 ---
 
@@ -33,8 +33,8 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 - [x] `src/vision/MediaPipeTracker.ts`: `FaceLandmarker` in `VIDEO` mode, `outputFacialTransformationMatrixes`, `outputFaceBlendshapes`; raw unmirrored `<video>` to `detectForVideo`, CSS-mirrored preview only (R-20)
 - [x] `HeadPoseDriver` (R-03): yaw/pitch → screen, 1-click centre calibration, EMA, deadzone, gain setting — auto-centres on first steady second; *Flip left/right* toggle in case a camera's axis is the other way round. **Needs a test with a real face and camera.**
 - [x] Block MediaPipe's built-in usage logging → done via CSP `connect-src 'self'` (D-011). Any networked feature must add its host there with its consent screen.
-- [ ] `MediaPipeGazeProvider` behind `GazeProvider`: iris landmarks 468–477 + eyeLook blendshapes, 5–9 point calibration, head-pose compensation
-- [ ] Ptosis / dropped-frame handling: confidence from eye-openness blendshapes; hold last point within grace; "tracking lost" indicator; auto-pause after N seconds without a face
+- [x] Webcam gaze: iris landmarks 468–477 + eyeLook blendshapes + head pose → ridge regression, 5 or 9 point calibration (auto-starts when a face is first seen), held-out accuracy shown in Settings. Built as `GazeDriver` + `src/vision/gaze*.ts` (D-012) rather than a `GazeProvider`, which stays for alternatives such as WebEyeTrack. **Needs a test with a real face and camera.**
+- [x] Ptosis / dropped-frame handling: confidence from eye-openness blendshapes; hold last point within grace; "tracking lost" indicator; auto-pause after N seconds without a face — one-eye fallback models; calibration stops early if the eyes can't be seen
 - [x] Camera consent + status UI (tile-based); camera never starts without a visible indicator
 - [ ] `PhononEngine` (`local-wasm`): streamed PCM into `AudioContext`, cancel via `AbortController`; voice-file import UI
 - [ ] `ElevenLabsEngine` (`elevenlabs-byok`): streaming endpoint, `eleven_flash_v2_5`, consent gate, key in `secrets` store, offline fallback (R-18, R-21)
@@ -51,6 +51,12 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 - [ ] Screen reader pass (labels, live regions); prefers-reduced-motion respected
 - [ ] Offline test: install PWA, go offline, reboot, speak
 - [ ] Usability session with an SLP and at least one person living with ALS/MND before calling anything "done"
+
+## Found while building Stage 2
+
+- [ ] **Calibration is lost on every reload**, because PRIVACY rule 1 forbids persisting calibration data. A full 9-dot run takes ~20 s. Options for the owner: keep it (strictest), or allow storing the fitted model (a few numbers, no images) on the device with consent. See open decision 5.
+- [ ] Snap radius under webcam gaze still uses the *simulated* error setting; switch it to the measured calibration accuracy.
+- [ ] The overview of the board quadrant zoom looks like real buttons; watch for this in user testing.
 
 ## Later / ideas
 
@@ -70,3 +76,4 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 2. **Phrase tiles speak immediately** (current) vs. add to the message first. Current choice favours urgent needs; could become a per-board setting.
 3. **After Speak**, the next keystroke starts a new message (current). Alternative: auto-clear.
 4. **Licence.** `package.json` says GPL-3.0-or-later (matches OptiKey/Cboard). Confirm before publishing.
+5. **Keep gaze calibration between sessions?** Currently memory-only (strictest reading of PRIVACY rule 1), so the user calibrates after every reload. Storing the fitted model locally (about 60 numbers, no images or landmarks) would remove that, with consent and the existing privacy wipe.

@@ -5,6 +5,7 @@ import { SettingsDrawer } from './components/settings/SettingsDrawer';
 import { PointerOverlay } from './components/PointerOverlay';
 import { GeometryOverlay } from './components/GeometryOverlay';
 import { Notice } from './components/Notice';
+import { GazeCalibration } from './components/GazeCalibration';
 
 export default function App() {
   const ready = useApp((s) => s.settingsLoaded);
@@ -16,6 +17,7 @@ export default function App() {
       <SnoozeOverlay />
       <GeometryOverlay />
       <PointerOverlay />
+      <GazeCalibration />
       <Notice />
     </>
   );

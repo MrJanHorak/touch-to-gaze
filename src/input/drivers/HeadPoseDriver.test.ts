@@ -26,6 +26,9 @@ function ctx(settings: Partial<Settings>) {
     scanStep: () => {},
     scanSelect: () => {},
     getSettings: () => ({ ...DEFAULT_SETTINGS, ...settings }),
+    setStatus: () => {},
+    requestPause: () => {},
+    requestCalibration: () => {},
   };
   return { c, points };
 }

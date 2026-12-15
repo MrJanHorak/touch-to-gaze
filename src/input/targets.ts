@@ -1,9 +1,10 @@
 /**
  * Registry of everything selectable. Tiles register themselves with a scope
- * (main / settings / snooze) and a scan group. Only the top scope is live, so
+ * (main / settings / snooze / calibration) and a scan group. Only the top scope is live, so
  * modals and the snooze state work identically for touch, switch, head and gaze.
  */
-export type TargetScope = 'main' | 'settings' | 'snooze';
+/** 'calibration' sits above everything while gaze calibration runs, so nothing underneath can fire. */
+export type TargetScope = 'main' | 'settings' | 'snooze' | 'calibration';
 
 export interface Target {
   id: string;

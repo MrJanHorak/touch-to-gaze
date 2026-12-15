@@ -42,6 +42,11 @@ export interface AppState {
 
   /** Camera lifecycle, shown by the always-visible camera indicator. */
   camera: CameraState;
+  /** Gaze calibration in progress: which target is showing (null = not calibrating). */
+  calibration: { index: number; total: number; x: number; y: number; collecting: boolean; eyesMissing: boolean } | null;
+  /** Held-out calibration error in CSS px for this session (null = not calibrated). Memory only. */
+  gazeAccuracyPx: number | null;
+
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
 
@@ -71,6 +76,8 @@ export const useApp = create<AppState>()((set) => ({
   notice: null,
   camera: 'off',
   cameraStream: null,
+  calibration: null,
+  gazeAccuracyPx: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
   set: (patch) => set(patch),
 }));

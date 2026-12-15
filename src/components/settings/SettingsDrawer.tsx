@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp, type SettingsSection } from '../../state/store';
-import { closeSettings, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
+import { calibrateGaze, closeSettings, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
 import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
 import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG } from '../../types/settings';
 import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
@@ -62,6 +62,7 @@ export function SettingsDrawer() {
 function InputSection() {
   const s = useApp((st) => st.settings);
   const update = useApp((st) => st.updateSettings);
+  const accuracy = useApp((st) => st.gazeAccuracyPx);
   const usesCamera = s.inputMode === 'head' || s.inputMode === 'webcam-gaze';
   // Only the rows for the chosen method are shown, so every row stays large enough to hit.
   return (
@@ -83,6 +84,16 @@ function InputSection() {
       {usesCamera && (
         <Row title="Camera" hint="Video is processed on this device only. Nothing is recorded or sent anywhere.">
           <Toggle id="camera-consent" label="Allow camera" groupOrder={21} value={s.cameraConsent} onChange={setCameraConsent} />
+          {s.inputMode === 'webcam-gaze' && (
+            <Tile id="gaze-calibrate" label="Calibrate gaze" scope="settings" group="gaze-calibrate" groupOrder={21} preview="calibrate" disabled={!s.cameraConsent} onActivate={calibrateGaze} className="flex-1 text-xl">
+              <span className="pointer-events-none flex flex-col items-center">
+                <span>◎ Calibrate gaze</span>
+                <span className="text-sm font-normal text-muted">
+                  {accuracy !== null ? `Last: about ${(accuracy / s.pxPerCm).toFixed(1)} cm off` : 'Not calibrated yet'}
+                </span>
+              </span>
+            </Tile>
+          )}
           {s.inputMode === 'head' && (
             <Tile id="head-centre" label="Centre head pointer" scope="settings" group="head-centre" groupOrder={21} preview="centre" disabled={!s.cameraConsent} onActivate={recentreHead} className="flex-1 text-xl">
               ◎ Centre head pointer
@@ -94,6 +105,12 @@ function InputSection() {
         <Row title="Head movement" hint="How far to turn your head to reach the edge of the screen">
           <Stepper id="head-range" label="head movement" groupOrder={22} value={s.headRangeDeg} display={`${s.headRangeDeg}° to the edge`} min={HEAD_RANGE_MIN_DEG} max={HEAD_RANGE_MAX_DEG} step={1} onChange={(v) => update({ headRangeDeg: v })} />
           <Toggle id="head-flip" label="Flip left/right" groupOrder={22} value={s.headInvertX} onChange={(v) => update({ headInvertX: v })} />
+        </Row>
+      )}
+      {s.inputMode === 'webcam-gaze' && (
+        <Row title="Calibration and lost tracking" hint="Fewer dots is quicker. Pause after this long without seeing your eyes.">
+          <Choice id="calib-points" groupOrder={22} value={s.gazeCalibrationPoints} onChange={(v) => update({ gazeCalibrationPoints: v })} options={[{ value: 5, label: '5 dots' }, { value: 9, label: '9 dots' }]} />
+          <Stepper id="gaze-autopause" label="pause after" groupOrder={22} value={s.gazeAutoPauseSec} display={s.gazeAutoPauseSec === 0 ? 'Never pause' : `Pause after ${s.gazeAutoPauseSec} s`} min={0} max={60} step={5} onChange={(v) => update({ gazeAutoPauseSec: v })} />
         </Row>
       )}
       {s.inputMode === 'webcam-gaze' && (

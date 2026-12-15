@@ -7,8 +7,8 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | ID | Requirement | Why (evidence) | Status |
 | --- | --- | --- | --- |
 | R-01 | One invariant layout across all input modes; board cell coordinates never move. | Abandonment is driven by usability and relearning; 30–75% of people with ALS develop some cognitive change. Muscle memory lowers load. | ✅ |
-| R-02 | Five input modes share one store: `touch`, `switch`, `head`, `webcam-gaze`, `precision-dwell`. | Motor decline forces sequential access changes. | 🟡 touch/switch/precision-dwell real; head & webcam-gaze use a mouse stand-in until Stage 2 |
-| R-03 | Head pointer: MediaPipe FaceLandmarker transformation matrix, 1-click centre calibration, EMA smoothing, tremor deadzone. | Head tracking is the usual step between switches and gaze. | ⬜ Stage 2 |
+| R-02 | Five input modes share one store: `touch`, `switch`, `head`, `webcam-gaze`, `precision-dwell`. | Motor decline forces sequential access changes. | ✅ all five modes real (webcam gaze and head pointer via MediaPipe, 2026-12-15); needs testing with real users |
+| R-03 | Head pointer: MediaPipe FaceLandmarker transformation matrix, 1-click centre calibration, EMA smoothing, tremor deadzone. | Head tracking is the usual step between switches and gaze. | ✅ `HeadPoseDriver`, `src/vision/headPose.ts` (auto-centre + Settings re-centre) |
 | R-04 | Never a dense QWERTY under webcam gaze; use Quadrant Zoom (2-step) or 4–8 Look Zones. | RGB webcams: ~3–4.2° error → ~7–9 cm targets at 60 cm. | ✅ |
 | R-05 | Target sizing derived from angular error × viewing distance; dev overlay shows targets that are too small. | `60 cm × tan(θ)` geometry in the research. | ✅ |
 | R-05a | Phrase board must also be usable under webcam gaze (cells are ~4 cm on a laptop, need ~7 cm). | Same geometry. | ✅ board quadrant zoom (`src/obf/quadrants.ts`, `PhraseGrid`); needs a test with real webcam gaze |
@@ -22,7 +22,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | R-08 | No repeat-fire while staring; no selection of whatever appears under the gaze after a selection; rest areas never select. | Midas-touch problem. | ✅ |
 | R-09 | Glare-reducing dark theme by default. | Light-induced pupil constriction, dry eye. | ✅ |
 | R-10 | Optional auditory feedback (soft click + quiet spoken preview). | Cuts look-away verification by more than half in eye-typing trials. | ✅ |
-| R-11 | Brief tracking dropouts (blink, ptosis, dropped frames) neither reset nor advance dwell. | Ptosis and dry eye cause intermittent tracking. | ✅ (dwell grace); Stage 2 adds tracker-side handling |
+| R-11 | Brief tracking dropouts (blink, ptosis, dropped frames) neither reset nor advance dwell. | Ptosis and dry eye cause intermittent tracking. | ✅ dwell grace + tracker side: gaze holds the last point 400 ms, one-eye fallback for ptosis, auto-pause after N s (`GazeDriver`) |
 | R-12 | Zero touch-only traps: every setting operable by switch and gaze. | Users lose touch before they lose the need to change settings. | ✅ settings built only from Tiles; Stage 3 audits |
 
 ## Speed
@@ -46,7 +46,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 
 | ID | Requirement | Why | Status |
 | --- | --- | --- | --- |
-| R-20 | Camera frames and landmarks processed locally only; pass the raw unmirrored video to MediaPipe, mirror only the preview. | Biometric law (BIPA, GDPR Art. 9); correct left/right blendshapes. | ⬜ Stage 2 |
+| R-20 | Camera frames and landmarks processed locally only; pass the raw unmirrored video to MediaPipe, mirror only the preview. | Biometric law (BIPA, GDPR Art. 9); correct left/right blendshapes. | ✅ `MediaPipeTracker` reads the raw `<video>`; preview mirrored with CSS; CSP blocks all outside requests (D-011) |
 | R-21 | Explicit informed consent before any cloud key is used; keys stored locally only. | BIPA / GDPR. | ⬜ Stage 2 |
 | R-22 | Post-mortem / legacy voice preference recorded at setup, revocable. | Families face ambiguity otherwise. | ⬜ Stage 2 |
 | R-23 | One-tap "Delete all local voice clips & keys" (with confirm). | Data sovereignty. | ✅ |

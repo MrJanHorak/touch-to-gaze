@@ -40,3 +40,13 @@ body,
     transition: none;
   }
 }
+
+/* Gaze calibration dot: shrinks while sampling so the user knows to hold still. */
+.calib-ring {
+  transition: width 600ms ease-in, height 600ms ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .calib-ring {
+    transition: none;
+  }
+}

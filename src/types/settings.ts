@@ -39,6 +39,11 @@ export interface Settings {
   /** Swap left/right for cameras or mounts that flip the image. */
   headInvertX: boolean;
 
+  /** Webcam gaze: pause after this many seconds without usable gaze (0 = never). */
+  gazeAutoPauseSec: number;
+  /** Webcam gaze: calibration targets. 5 is quicker for tired days; 9 is more accurate. */
+  gazeCalibrationPoints: 5 | 9;
+
   /* Voice */
   voiceEngine: VoiceEngineId;
   webVoiceURI: string | null;
@@ -72,6 +77,8 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraConsentAt: null,
   headRangeDeg: 15,
   headInvertX: false,
+  gazeAutoPauseSec: 15,
+  gazeCalibrationPoints: 9,
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   volume: 1,

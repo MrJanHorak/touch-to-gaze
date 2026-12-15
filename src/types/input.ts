@@ -37,6 +37,12 @@ export interface InputContext {
   scanSelect(): void;
   /** Live settings snapshot. */
   getSettings(): Readonly<import('./settings').Settings>;
+  /** Update the status line shown under Settings (e.g. "Can't see your eyes"). */
+  setStatus(status: string): void;
+  /** Ask the app to pause (same as the Pause tile), e.g. after a long tracking loss. */
+  requestPause(): void;
+  /** Ask the app to run gaze calibration. */
+  requestCalibration(): void;
 }
 
 export interface InputDriver {
@@ -47,7 +53,10 @@ export interface InputDriver {
   stop(): void;
 }
 
-/** Coarse gaze source (MediaPipe iris, WebEyeTrack, …). Implemented in Stage 2. */
+/**
+ * Coarse gaze source for future alternatives (e.g. WebEyeTrack). The built-in
+ * MediaPipe gaze is `GazeDriver` + `GazeModel` (src/vision/gaze*.ts).
+ */
 export interface GazeProvider {
   readonly id: string;
   init(video: HTMLVideoElement): Promise<void>;

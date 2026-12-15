@@ -4,7 +4,8 @@
 
 ```
  ┌─────────────── Input drivers ────────────────┐
- │ Touch · Switch · PointerDwell · SimulatedGaze │   (Stage 2: HeadPose, MediaPipeGaze)
+ │ Touch · Switch · PointerDwell · SimulatedGaze │
+ │ HeadPose · Gaze  ← MediaPipeTracker (camera)   │
  └───────┬───────────────┬──────────────────────┘
          │ emitPoint()   │ scanStep()/scanSelect()
          ▼               ▼
@@ -39,14 +40,15 @@
 | `src/storage/db.ts` | IndexedDB schema and helpers, privacy wipe |
 | `src/state/` | `store.ts` (zustand), `actions.ts` (all user-visible behaviour) |
 | `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |
-| `src/vision/` | Camera access, `MediaPipeTracker` (FaceLandmarker in VIDEO mode), pure head-pose maths |
+| `src/vision/` | `MediaPipeTracker` (one camera + FaceLandmarker, shared, ref-counted), pure maths: `headPose`, `gazeFeatures`, `gazeCalibration` |
+| `src/state/gazeCalibrationFlow.ts` | Calibration sequence (dots, timing, retries) in its own `calibration` target scope |
 | `src/boot.ts` | Load settings/boards, seed starters, start input |
 
 ## Key concepts
 
 **Target.** Anything selectable registers with `TargetRegistry` via `useTarget` (wrapped by `Tile`): id, element, scope, scan group + order, optional custom dwell time, optional spoken preview. Drivers never know about React.
 
-**Scope.** A stack: `main` → `settings` → `snooze`. Only targets in the top scope are live for hit-testing, scanning *and* clicks. This is how modals and Pause are safe for every input method.
+**Scope.** A stack: `main` → `settings` → `snooze` → `calibration`. Only targets in the top scope are live for hit-testing, scanning *and* clicks. This is how modals and Pause are safe for every input method.
 
 **Scan groups.** `groupOrder` sets row order across regions: utterance 100, predictions 200, board rows 300+r, keyboard rows 400+r, side controls 900. Settings sections use 5–30.
 
@@ -62,6 +64,9 @@
 1. Implement `InputDriver` (`src/types/input.ts`). Pointer-style: call `ctx.emitPoint({x, y, confidence, timestamp})` every frame, `null` when lost. Switch-style: `ctx.scanStep()` / `ctx.scanSelect()`.
 2. Construct it in `InputManager.createDriver()`.
 3. Never touch the DOM layout or store directly from a driver.
+
+### Driver hooks
+Drivers may call `ctx.setStatus()`, `ctx.requestPause()` and `ctx.requestCalibration()`. `boot.ts` wires the last two to app actions, so drivers never import UI code.
 
 ### Add a gaze source
 Implement `GazeProvider` and wrap it in a pointer-style driver. Return `confidence < 0.3` (or `null`) when eyes are closed/occluded so dwell grace handles blinks and ptosis.
