@@ -58,11 +58,11 @@ export class InputManager {
       if (getApp().driverStatus !== status) getApp().set({ driverStatus: status });
     },
     requestPause: () => this.hooks.pause?.(),
-    requestCalibration: () => this.hooks.calibrate?.(),
+    requestCalibration: (kind) => this.hooks.calibrate?.(kind),
   };
 
   /** App behaviour drivers may ask for; wired in boot.ts so drivers never import UI actions. */
-  hooks: { pause?: () => void; calibrate?: () => void } = {};
+  hooks: { pause?: () => void; calibrate?: (kind: 'full' | 'check') => void } = {};
 
   private applySettings(s: Settings): void {
     this.dwell.config.dwellMs = s.dwellMs;
@@ -123,6 +123,8 @@ export class InputManager {
     // Whatever renders here next (e.g. a zoomed keyboard group) must not be
     // selected just because the user is still looking at the same spot.
     if (source !== 'switch') this.exitRect = t.el.getBoundingClientRect();
+    // A dwell selection tells a gaze driver roughly where the user was really looking.
+    if (source === 'dwell' && this.exitRect) this.driver?.noteSelection?.(this.exitRect);
     t.onActivate();
   }
 

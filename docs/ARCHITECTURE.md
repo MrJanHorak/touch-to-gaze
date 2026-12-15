@@ -22,7 +22,7 @@
             ▼                            ▼                     ▼
       zustand store              VoiceManager            IndexedDB (idb)
   (settings, utterance,      webspeech · message-bank   boards · clips · settings
-   boards, focus, scan)      (Stage 2: phonon, 11labs)   secrets · usage
+   boards, focus, scan)      (Stage 2: phonon, 11labs)   secrets · usage · calibration
             │
             ▼
       React components (Tile everywhere)
@@ -37,7 +37,7 @@
 | `src/input/` | `InputManager`, `TargetRegistry`, `DwellController`, `Scanner`, `geometry`, `smoothing`, `drivers/*` |
 | `src/voice/` | `VoiceManager` (fallback chain), `engines/*` |
 | `src/prediction/` | Offline abbreviation expansion, word completion, usage learning |
-| `src/storage/db.ts` | IndexedDB schema and helpers, privacy wipe |
+| `src/storage/db.ts` | IndexedDB schema (v2, additive upgrades only) and helpers, privacy wipe |
 | `src/state/` | `store.ts` (zustand), `actions.ts` (all user-visible behaviour) |
 | `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |
 | `src/vision/` | `MediaPipeTracker` (one camera + FaceLandmarker, shared, ref-counted), pure maths: `headPose`, `gazeFeatures`, `gazeCalibration` |

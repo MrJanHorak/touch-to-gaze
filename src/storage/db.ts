@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { ObfBoard } from '../types/obf';
 import type { MessageClip } from '../types/voice';
 import type { Settings } from '../types/settings';
+import type { SavedGazeCalibration } from '../vision/gazeCalibration';
 
 /*
  * Everything is stored on this device only. Nothing here is ever sent to a server.
@@ -15,21 +16,27 @@ interface TtgDB extends DBSchema {
   settings: { key: string; value: Partial<Settings> };
   secrets: { key: string; value: { id: string; value: string; consentedAt: number } };
   usage: { key: string; value: { text: string; count: number; lastUsed: number } };
+  /** Fitted gaze model only: numbers, never images or landmarks (docs/PRIVACY.md). */
+  calibration: { key: string; value: SavedGazeCalibration };
 }
 
 const DB_NAME = 'touch-to-gaze';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<TtgDB>> | null = null;
 
 export function db(): Promise<IDBPDatabase<TtgDB>> {
   dbPromise ??= openDB<TtgDB>(DB_NAME, DB_VERSION, {
-    upgrade(d) {
-      d.createObjectStore('boards', { keyPath: 'id' });
-      d.createObjectStore('clips', { keyPath: 'id' });
-      d.createObjectStore('settings');
-      d.createObjectStore('secrets', { keyPath: 'id' });
-      d.createObjectStore('usage', { keyPath: 'text' });
+    upgrade(d, oldVersion) {
+      // Additive upgrades only: existing boards, clips and settings are kept.
+      if (oldVersion < 1) {
+        d.createObjectStore('boards', { keyPath: 'id' });
+        d.createObjectStore('clips', { keyPath: 'id' });
+        d.createObjectStore('settings');
+        d.createObjectStore('secrets', { keyPath: 'id' });
+        d.createObjectStore('usage', { keyPath: 'text' });
+      }
+      if (oldVersion < 2) d.createObjectStore('calibration');
     },
   });
   return dbPromise;
@@ -75,12 +82,25 @@ export async function listUsage(): Promise<{ text: string; count: number; lastUs
   return (await db()).getAll('usage');
 }
 
-/** The one-tap privacy wipe: all personal recordings and every stored API key. */
-export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; keys: number }> {
+/* Gaze calibration (one record) */
+const GAZE_KEY = 'gaze';
+export async function loadGazeCalibration(): Promise<SavedGazeCalibration | undefined> {
+  return (await db()).get('calibration', GAZE_KEY);
+}
+export async function saveGazeCalibration(c: SavedGazeCalibration): Promise<void> {
+  await (await db()).put('calibration', c, GAZE_KEY);
+}
+export async function deleteGazeCalibration(): Promise<void> {
+  await (await db()).delete('calibration', GAZE_KEY);
+}
+
+/** The one-tap privacy wipe: personal recordings, every stored API key and the gaze calibration. */
+export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; keys: number; calibration: boolean }> {
   const d = await db();
   const clips = await d.count('clips');
   const keys = await d.count('secrets');
-  const tx = d.transaction(['clips', 'secrets'], 'readwrite');
-  await Promise.all([tx.objectStore('clips').clear(), tx.objectStore('secrets').clear(), tx.done]);
-  return { clips, keys };
+  const calibration = (await d.count('calibration')) > 0;
+  const tx = d.transaction(['clips', 'secrets', 'calibration'], 'readwrite');
+  await Promise.all([tx.objectStore('clips').clear(), tx.objectStore('secrets').clear(), tx.objectStore('calibration').clear(), tx.done]);
+  return { clips, keys, calibration };
 }

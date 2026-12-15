@@ -42,10 +42,10 @@ export async function runGazeCalibration(): Promise<void> {
       const y = Math.round(t.y * window.innerHeight);
       let ok = false;
       for (let attempt = 0; attempt < 2 && !ok; attempt++) {
-        set({ calibration: { index: i, total: targets.length, x, y, collecting: false, eyesMissing } });
+        set({ calibration: { kind: 'full', index: i, total: targets.length, x, y, collecting: false, eyesMissing } });
         await sleep(SETTLE_MS);
         if (token.cancelled || GazeDriver.active !== driver) return;
-        set({ calibration: { index: i, total: targets.length, x, y, collecting: true, eyesMissing } });
+        set({ calibration: { kind: 'full', index: i, total: targets.length, x, y, collecting: true, eyesMissing } });
         driver.beginTarget(i, x, y);
         await sleep(COLLECT_MS);
         if (token.cancelled || GazeDriver.active !== driver) return;
@@ -73,6 +73,66 @@ export async function runGazeCalibration(): Promise<void> {
     getApp().set({ calibration: null });
     if (running === token) running = null;
   }
+}
+
+/** Sampling time for the one-dot start-up check. */
+export const CHECK_COLLECT_MS = 1500;
+/** The check passes if the saved model is off by less than this many times its calibration error… */
+export const CHECK_TOLERANCE_FACTOR = 2.5;
+/** …or less than this many cm, whichever is larger. */
+export const CHECK_MIN_TOLERANCE_CM = 3;
+
+/**
+ * Start-up check for a saved calibration: one dot in the middle, ~2.5 s. If
+ * the saved model still lines up, its small offset becomes the drift
+ * correction and the user carries on. If it is clearly off (moved from chair
+ * to bed, camera moved), the full calibration runs straight away.
+ */
+export async function runQuickCheck(): Promise<void> {
+  const driver = GazeDriver.active;
+  if (running || !driver) return;
+  const token = { cancelled: false };
+  running = token;
+  const { set } = getApp();
+  const x = Math.round(window.innerWidth / 2);
+  const y = Math.round(window.innerHeight / 2);
+  input.registry.pushScope('calibration');
+  driver.beginCalibration();
+  let recalibrate = false;
+  try {
+    set({ calibration: { kind: 'check', index: 0, total: 1, x, y, collecting: false, eyesMissing: false } });
+    await sleep(SETTLE_MS);
+    if (token.cancelled || GazeDriver.active !== driver) return;
+    set({ calibration: { kind: 'check', index: 0, total: 1, x, y, collecting: true, eyesMissing: false } });
+    driver.beginTarget(0, x, y);
+    await sleep(CHECK_COLLECT_MS);
+    if (token.cancelled || GazeDriver.active !== driver) return;
+    driver.endTarget();
+    const offset = driver.finishCheck(x, y);
+    if (!offset) {
+      driver.skipCheck();
+      set({ notice: 'Couldn’t see your eyes for the check. Using your saved calibration.' });
+      return;
+    }
+    const s = getApp().settings;
+    const tolerance = Math.max(CHECK_TOLERANCE_FACTOR * (driver.savedAccuracyPx() ?? 0), CHECK_MIN_TOLERANCE_CM * s.pxPerCm);
+    if (Math.hypot(offset.x, offset.y) <= tolerance) {
+      driver.acceptCheck(offset);
+    } else {
+      recalibrate = true;
+      set({ notice: 'Things have moved since last time. Let’s recalibrate.' });
+    }
+  } finally {
+    if (token.cancelled || GazeDriver.active !== driver) {
+      driver.cancelCalibration();
+      // Cancelled check: keep the saved calibration rather than leaving gaze unusable.
+      if (GazeDriver.active === driver) driver.skipCheck();
+    }
+    input.registry.popScope('calibration');
+    getApp().set({ calibration: null });
+    if (running === token) running = null;
+  }
+  if (recalibrate) await runGazeCalibration();
 }
 
 export function cancelGazeCalibration(): void {

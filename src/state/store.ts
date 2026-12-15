@@ -43,7 +43,7 @@ export interface AppState {
   /** Camera lifecycle, shown by the always-visible camera indicator. */
   camera: CameraState;
   /** Gaze calibration in progress: which target is showing (null = not calibrating). */
-  calibration: { index: number; total: number; x: number; y: number; collecting: boolean; eyesMissing: boolean } | null;
+  calibration: { kind: 'full' | 'check'; index: number; total: number; x: number; y: number; collecting: boolean; eyesMissing: boolean } | null;
   /** Held-out calibration error in CSS px for this session (null = not calibrated). Memory only. */
   gazeAccuracyPx: number | null;
 

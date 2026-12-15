@@ -13,7 +13,7 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Touch** | Tap any tile. Phrase tiles speak immediately; the keyboard builds a message you speak with *Speak*. |
 | **Switch scanning** | 1 switch (auto-scan) or 2 switches (step / select), with debounce and key-repeat protection. Space and Enter act as switches. |
 | **Head pointer** | Real camera tracking with MediaPipe. Turn your head to move the pointer and look at a tile to select it. Centres itself automatically. Adjustable range and a left/right flip. *Needs testing with real users.* |
-| **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself and reports its accuracy. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
+| **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself the first time and reports its accuracy. After that it is remembered: each session starts with one dot, the full calibration only repeats if things have clearly moved (say, from wheelchair to bed), and small drift corrects itself as you select tiles. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
 | **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
 | **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
 | **Voice** | The device's built-in voices, plus playback of recorded clips tied to board buttons (marked *● my voice*). Your own synthesised voice (Phonon, on-device) and recording clips in the app are in progress. |
@@ -44,7 +44,7 @@ npm run dev
 
 Open the printed URL.
 
-- **Webcam gaze:** *Settings → Input → Webcam gaze → Allow camera*. Calibration starts when your face is found: look at each dot until it moves. Sit about 60 cm away with light on your face. Calibrate again any time from the same screen.
+- **Webcam gaze:** *Settings → Input → Webcam gaze → Allow camera*. Calibration starts when your face is found: look at each dot until it moves. Next time, a single dot checks it's still right. Sit about 60 cm away with light on your face. Calibrate again any time from the same screen.
 - **Gaze layouts with a mouse:** *Settings → Developer → Simulate gaze error*, then hover over tiles without clicking.
 - **Head pointer:** *Settings → Input → Head pointer → Allow camera*. Look at the middle of the screen for a second to centre, then turn your head. If the pointer moves the wrong way, turn on *Flip left/right*.
 - **Switch:** *Settings → Input → Switch scan*. Press Space to start and select. With 2 switches, Space moves on and Enter selects.
@@ -61,9 +61,9 @@ Open the printed URL.
 
 Everything runs in the browser on your own device. There is no server, no account and no analytics.
 
-- **Camera:** off until someone turns on *Allow camera*. While it is on, a mirrored preview stays on screen. Video, face data and gaze calibration are processed in memory only, never saved or sent. Turning the camera off also forgets the calibration.
+- **Camera:** off until someone turns on *Allow camera*. While it is on, a mirrored preview stays on screen. Video and face data are processed in memory only, never saved or sent. Only the gaze calibration is saved (a set of numbers, no images), so you don't have to repeat it. Turning the camera off deletes it.
 - **No outside requests:** the page only allows network requests to its own site. This also blocks the usage statistics that Google's MediaPipe library would otherwise send.
-- **Voice recordings and keys** stay on the device. *Settings → Privacy* deletes them all.
+- **Voice recordings, keys and gaze calibration** stay on the device. *Settings → Privacy* deletes them all.
 
 The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
 

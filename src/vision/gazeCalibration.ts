@@ -30,6 +30,35 @@ export interface CalibrationSample {
   features: GazeFeatures;
 }
 
+export interface LinearModelJSON {
+  mean: number[];
+  std: number[];
+  wx: number[];
+  wy: number[];
+}
+
+export interface GazeModelJSON {
+  models: Partial<Record<EyeSet, LinearModelJSON>>;
+}
+
+/**
+ * What is stored on the device so the user does not recalibrate every time.
+ * Only the fitted numbers: no images, landmarks or samples (docs/PRIVACY.md).
+ */
+export interface SavedGazeCalibration {
+  version: 1;
+  createdAt: number;
+  updatedAt: number;
+  /** Viewport the model was fitted on; predictions are scaled if it changes. */
+  screen: { w: number; h: number };
+  /** Held-out error at calibration time, px. */
+  errorPx: number | null;
+  /** Drift correction learned since (start-up check, selections), px. */
+  bias: { x: number; y: number };
+  points: number;
+  model: GazeModelJSON;
+}
+
 /** Ridge regression on standardised features, one output. */
 export class LinearModel {
   constructor(
@@ -38,6 +67,21 @@ export class LinearModel {
     private wx: number[],
     private wy: number[],
   ) {}
+
+  toJSON(): LinearModelJSON {
+    return { mean: [...this.mean], std: [...this.std], wx: [...this.wx], wy: [...this.wy] };
+  }
+
+  static fromJSON(j: LinearModelJSON): LinearModel | null {
+    const d = j.mean?.length ?? 0;
+    const ok =
+      d > 0 &&
+      j.std?.length === d &&
+      j.wx?.length === d + 1 &&
+      j.wy?.length === d + 1 &&
+      [...j.mean, ...j.std, ...j.wx, ...j.wy].every(Number.isFinite);
+    return ok ? new LinearModel(j.mean, j.std, j.wx, j.wy) : null;
+  }
 
   predict(f: number[]): { x: number; y: number } {
     let x = this.wx[0]!;
@@ -98,6 +142,23 @@ export class GazeModel {
 
   has(e: EyeSet): boolean {
     return !!this.models[e];
+  }
+
+  toJSON(): GazeModelJSON {
+    const models: GazeModelJSON['models'] = {};
+    for (const [k, m] of Object.entries(this.models) as [EyeSet, LinearModel][]) models[k] = m.toJSON();
+    return { models };
+  }
+
+  /** Rebuild a stored model; returns null if it is missing or damaged. */
+  static fromJSON(j: GazeModelJSON | undefined): GazeModel | null {
+    const models: Partial<Record<EyeSet, LinearModel>> = {};
+    for (const k of ['both', 'a', 'b'] as const) {
+      const m = j?.models?.[k];
+      const lm = m ? LinearModel.fromJSON(m) : null;
+      if (lm) models[k] = lm;
+    }
+    return Object.keys(models).length ? new GazeModel(models) : null;
   }
 }
 

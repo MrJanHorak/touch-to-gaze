@@ -6,7 +6,7 @@ import { loadUsage } from './prediction/usage';
 import { DEFAULT_SETTINGS } from './types/settings';
 import { input } from './input/InputManager';
 import { snooze } from './state/actions';
-import { runGazeCalibration } from './state/gazeCalibrationFlow';
+import { runGazeCalibration, runQuickCheck } from './state/gazeCalibrationFlow';
 import type { ObfBoard } from './types/obf';
 
 /** Load persisted state, seed starter boards, start input. Works with no network. */
@@ -43,6 +43,6 @@ export async function boot(): Promise<void> {
     t = setTimeout(() => void saveSettings(s.settings).catch(() => {}), 300);
   });
 
-  input.hooks = { pause: snooze, calibrate: () => void runGazeCalibration() };
+  input.hooks = { pause: snooze, calibrate: (kind) => void (kind === 'check' ? runQuickCheck() : runGazeCalibration()) };
   input.init();
 }

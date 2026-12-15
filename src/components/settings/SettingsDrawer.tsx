@@ -6,6 +6,7 @@ import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG } fr
 import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
 import { voice } from '../../voice/VoiceManager';
 import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
+import { clearGazeCalibration } from '../../input/drivers/GazeDriver';
 import { Tile } from '../Tile';
 import { Choice, Row, Stepper, Toggle } from './controls';
 
@@ -82,7 +83,7 @@ function InputSection() {
         </>
       )}
       {usesCamera && (
-        <Row title="Camera" hint="Video is processed on this device only. Nothing is recorded or sent anywhere.">
+        <Row title="Camera" hint="Video is processed on this device only and never recorded or sent. Gaze calibration is saved here so you don’t repeat it.">
           <Toggle id="camera-consent" label="Allow camera" groupOrder={21} value={s.cameraConsent} onChange={setCameraConsent} />
           {s.inputMode === 'webcam-gaze' && (
             <Tile id="gaze-calibrate" label="Calibrate gaze" scope="settings" group="gaze-calibrate" groupOrder={21} preview="calibrate" disabled={!s.cameraConsent} onActivate={calibrateGaze} className="flex-1 text-xl">
@@ -236,7 +237,8 @@ function PrivacySection() {
     voice.stop();
     try {
       const r = await deleteAllVoiceClipsAndKeys();
-      set({ notice: `Deleted ${r.clips} voice clip(s) and ${r.keys} key(s) from this device.` });
+      clearGazeCalibration();
+      set({ gazeAccuracyPx: null, notice: `Deleted ${r.clips} voice clip(s), ${r.keys} key(s)${r.calibration ? ' and the gaze calibration' : ''} from this device.` });
     } catch {
       set({ notice: 'Could not delete: storage unavailable.' });
     }
@@ -245,14 +247,14 @@ function PrivacySection() {
   return (
     <>
       <div className="max-w-4xl space-y-2 px-1 text-lg text-muted">
-        <p>Everything stays on this device. Camera frames and face landmarks are processed locally and never sent anywhere.</p>
+        <p>Everything stays on this device. Camera frames and face landmarks are processed locally and never saved or sent anywhere. Only the gaze calibration (a set of numbers, no images) is saved, so you don’t have to repeat it.</p>
         <p>Cloud voices and AI suggestions are off unless you add your own key and give consent (Stage 2).</p>
       </div>
-      <Row title="Delete all local voice clips & keys" hint="Removes every personal recording and stored API key. Boards and settings stay.">
+      <Row title="Delete voice clips, keys & gaze calibration" hint="Removes every personal recording, stored API key and the saved gaze calibration. Boards and settings stay.">
         {/* Cancel takes the spot the user is already looking at; Confirm is elsewhere. */}
         <Tile
           id={armed ? 'wipe-cancel' : 'wipe-arm'}
-          label={armed ? 'Cancel' : 'Delete all voice clips and keys'}
+          label={armed ? 'Cancel' : 'Delete voice clips, keys and gaze calibration'}
           scope="settings"
           group="wipe"
           groupOrder={20}
@@ -261,7 +263,7 @@ function PrivacySection() {
           className="flex-1 text-xl"
           bg={armed ? undefined : '#5a2a2a'}
         >
-          {armed ? 'Cancel' : '🗑 Delete all voice clips & keys…'}
+          {armed ? 'Cancel' : '🗑 Delete voice clips, keys & calibration…'}
         </Tile>
         {armed ? (
           <Tile id="wipe-confirm" label="Yes, delete everything" scope="settings" group="wipe" groupOrder={20} order={1} onActivate={() => void wipe()} className="flex-1 text-xl" bg="#7a2e2e">

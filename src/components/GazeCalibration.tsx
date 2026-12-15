@@ -29,11 +29,13 @@ export function GazeCalibration() {
         style={{ top: textTop ? '28%' : '45%' }}
         aria-live="polite"
       >
-        Look at the dot until it moves
+        {c.kind === 'check' ? 'Quick check: look at the dot' : 'Look at the dot until it moves'}
         {c.eyesMissing && <span className="mt-2 block text-lg text-scan">Can’t see your eyes. Face the screen, with light on your face.</span>}
-        <span className="mt-2 block text-lg text-muted">
-          {c.index + 1} of {c.total}
-        </span>
+        {c.total > 1 && (
+          <span className="mt-2 block text-lg text-muted">
+            {c.index + 1} of {c.total}
+          </span>
+        )}
       </p>
       <div
         aria-hidden

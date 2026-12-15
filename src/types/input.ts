@@ -41,8 +41,8 @@ export interface InputContext {
   setStatus(status: string): void;
   /** Ask the app to pause (same as the Pause tile), e.g. after a long tracking loss. */
   requestPause(): void;
-  /** Ask the app to run gaze calibration. */
-  requestCalibration(): void;
+  /** Ask the app to run gaze calibration: the full dots, or a one-dot start-up check. */
+  requestCalibration(kind: 'full' | 'check'): void;
 }
 
 export interface InputDriver {
@@ -51,6 +51,8 @@ export interface InputDriver {
   readonly status: string;
   start(ctx: InputContext): void | Promise<void>;
   stop(): void;
+  /** Optional: a dwell selection just happened on this target (used for gaze drift correction). */
+  noteSelection?(rect: { left: number; top: number; width: number; height: number }): void;
 }
 
 /**

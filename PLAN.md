@@ -54,13 +54,14 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 
 ## Found while building Stage 2
 
-- [ ] **Calibration is lost on every reload**, because PRIVACY rule 1 forbids persisting calibration data. A full 9-dot run takes ~20 s. Options for the owner: keep it (strictest), or allow storing the fitted model (a few numbers, no images) on the device with consent. See open decision 5.
+- [x] **Calibration is lost on every reload** → decided (D-013): saved on the device; one-dot start-up check; drift corrected from every selection; full calibration only when things have clearly moved.
 - [ ] Snap radius under webcam gaze still uses the *simulated* error setting; switch it to the measured calibration accuracy.
 - [ ] The overview of the board quadrant zoom looks like real buttons; watch for this in user testing.
 
 ## Later / ideas
 
 - Contextual quick replies (SceneTalk-style) — local only
+- Calibration profiles per position (wheelchair, bed, recliner), picked automatically by the start-up check
 - Partner-facing second display / large-text mirror
 - Desktop bridge for IR trackers that cannot drive the OS pointer
 - Native wrappers (Capacitor) to reach Apple Personal Voice
@@ -76,4 +77,4 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 2. **Phrase tiles speak immediately** (current) vs. add to the message first. Current choice favours urgent needs; could become a per-board setting.
 3. **After Speak**, the next keystroke starts a new message (current). Alternative: auto-clear.
 4. **Licence.** `package.json` says GPL-3.0-or-later (matches OptiKey/Cboard). Confirm before publishing.
-5. **Keep gaze calibration between sessions?** Currently memory-only (strictest reading of PRIVACY rule 1), so the user calibrates after every reload. Storing the fitted model locally (about 60 numbers, no images or landmarks) would remove that, with consent and the existing privacy wipe.
+5. ✅ **DECIDED 2026-12-15: keep gaze calibration between sessions** (owner: "the easiest option for the ALS user"). See D-013.
