@@ -1,22 +1,92 @@
 # Touch to Gaze
 
-An offline-first communication aid (AAC) for people living with ALS/MND. One layout carries you from **touch → switch → head pointer → webcam gaze → eye tracker**, so you never have to relearn where things are, and it aims to speak in **your own voice**.
+An offline-first communication aid (AAC) for people living with ALS/MND. One layout carries you from **touch → switch → head pointer → webcam gaze → eye tracker**, so you never have to relearn where things are as your abilities change. The goal is to keep you talking for as long and as easily as possible, ideally in **your own voice**.
 
-> Status: early trial (Stage 1). Not a medical device. Use alongside your speech-language pathologist.
+> **Status: early prototype, Stage 2 in progress.** Not a medical device and not yet tested with people living with ALS. Use it alongside your speech-language pathologist, never as your only way to call for help.
+
+![Touch mode: phrase board on the left, keyboard on the right, "inw" expanded to "I need water"](docs/screenshots/touch-typing.png)
+
+## What works today
+
+| Area | Status |
+| --- | --- |
+| **Touch** | Tap any tile. Phrase tiles speak immediately; the keyboard builds a message you speak with *Speak*. |
+| **Switch scanning** | 1 switch (auto-scan) or 2 switches (step / select), with debounce and key-repeat protection. Space and Enter act as switches. |
+| **Head pointer** | Real camera tracking with MediaPipe. Turn your head to move the pointer and look at a tile to select it. Centres itself automatically. Adjustable range and a left/right flip. *Needs testing with real users.* |
+| **Webcam gaze** | Gaze-friendly layouts are done: the phrase board and keyboard both zoom in two large steps. The eye tracking itself is next, so a mouse stands in for now; *Developer → Simulate gaze error* adds realistic webcam inaccuracy. |
+| **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
+| **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
+| **Voice** | The device's built-in voices, plus playback of recorded clips tied to board buttons (marked *● my voice*). Your own synthesised voice (Phonon, on-device) and recording clips in the app are in progress. |
+| **Safety** | Large, always-visible *Pause*. Waking needs a hold and then a confirm in the opposite corner. Several layers stop accidental selections while you are just looking around. |
+| **Offline** | Installable app (PWA). Boards, keyboard, prediction, device voice and the camera models work with no network. |
+
+### Screenshots
+
+| | |
+| --- | --- |
+| ![Switch scanning highlights one row of the phrase board](docs/screenshots/switch-scan.png) | ![Webcam gaze: the phrase board as four large areas, and the keyboard as four letter groups](docs/screenshots/gaze-board-overview.png) |
+| **Switch scanning:** rows, then tiles. Same layout as touch. | **Webcam gaze, step 1:** the board becomes four large areas, each a miniature of its phrases. |
+| ![Webcam gaze: one area zoomed to four big phrase tiles, letters A–G large](docs/screenshots/gaze-board-zoomed.png) | ![Settings for the head pointer: allow camera, centre, head movement range, flip](docs/screenshots/settings-head-pointer.png) |
+| **Webcam gaze, step 2:** the chosen area fills the board, with every phrase in the same relative position. | **Settings** are built from the same large tiles, so they work with gaze and switches too. |
+| ![Paused: rest your eyes; hold Wake then Confirm to resume](docs/screenshots/pause.png) | |
+| **Pause:** rest your eyes without selecting anything. | |
 
 ## Try it
+
+Needs Node 22 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the printed URL. To try gaze typing with a mouse: **Settings → Developer → Simulate gaze error**, then hover (don't click) over tiles.
+Open the printed URL.
 
-- **Switch:** Settings → Input → Switch scan. Space/Enter is your switch (2 switches: Space = next, Enter = select).
-- **Pause:** the big *Pause gaze* tile. To wake: hold on *Wake*, then select *Confirm* in the bottom-left.
-- **Fast typing:** type first letters (`i n w` or `inw`) and pick *I need water* from the suggestions.
+- **Gaze with a mouse:** *Settings → Input → Webcam gaze*, then *Settings → Developer → Simulate gaze error*. Hover over tiles without clicking.
+- **Head pointer:** *Settings → Input → Head pointer → Allow camera*. Look at the middle of the screen for a second to centre, then turn your head. If the pointer moves the wrong way, turn on *Flip left/right*.
+- **Switch:** *Settings → Input → Switch scan*. Press Space to start and select. With 2 switches, Space moves on and Enter selects.
+- **Pause:** the big *Pause gaze* tile. To wake, hold on *Wake*, then select *Confirm* in the bottom-left.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server (copies the MediaPipe runtime into `public/` first) |
+| `npm test` | Unit tests (Vitest) |
+| `npm run check` | Typecheck, tests and production build: run before every commit |
+| `npm run build` | Production build with an offline service worker |
+
+## Privacy
+
+Everything runs in the browser on your own device. There is no server, no account and no analytics.
+
+- **Camera:** off until someone turns on *Allow camera*. While it is on, a mirrored preview stays on screen. Video and face data are processed in memory only, never saved or sent.
+- **No outside requests:** the page only allows network requests to its own site. This also blocks the usage statistics that Google's MediaPipe library would otherwise send.
+- **Voice recordings and keys** stay on the device. *Settings → Privacy* deletes them all.
+
+The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
+
+## Roadmap
+
+1. **Stage 1: layout, input and safety** ✅
+2. **Stage 2: vision and voice** (in progress)
+   - ✅ Camera consent, offline face model, head pointer
+   - ⬜ Webcam eye gaze with calibration, and handling for drooping eyelids and lost tracking
+   - ⬜ Your own voice on-device (Phonon), and optionally ElevenLabs with your own key
+   - ⬜ Message banking: record clips in the app and tie them to buttons
+   - ⬜ Wishes for your voice data after death
+3. **Stage 3: accessibility audit:** board editor, board import/export (`.obf` / `.obz`), screen-reader pass, and a usability session with an SLP and people living with ALS/MND
+
+Details and open questions are in [`PLAN.md`](PLAN.md).
+
+## How it is built
+
+React 19, TypeScript, Vite, Tailwind, zustand and IndexedDB. Face tracking uses MediaPipe Face Landmarker, served from the app itself. Boards use the [Open Board Format](https://www.openboardformat.org/), so they can move to and from other AAC apps.
+
+Every input method feeds one `InputManager`, which owns dwell, scanning and the single activation gate. That is how the layout stays identical across modes and the safety rules apply to all of them. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## For contributors and AI agents
 
-Start with [`AGENTS.md`](AGENTS.md), then [`PLAN.md`](PLAN.md). Research: [`docs/reasearch.md`](docs/reasearch.md).
+Start with [`AGENTS.md`](AGENTS.md), then [`PLAN.md`](PLAN.md). Requirements are in [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md), and the underlying research in [`docs/reasearch.md`](docs/reasearch.md).
+
+## Licence
+
+GPL-3.0-or-later (see `package.json`).
