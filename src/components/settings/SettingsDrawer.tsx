@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useApp, type SettingsSection } from '../../state/store';
-import { closeSettings, setInputMode, switchRootBoard } from '../../state/actions';
+import { closeSettings, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
 import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
-import { DWELL_MAX_MS, DWELL_MIN_MS } from '../../types/settings';
+import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG } from '../../types/settings';
 import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
 import { voice } from '../../voice/VoiceManager';
 import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
@@ -62,22 +62,46 @@ export function SettingsDrawer() {
 function InputSection() {
   const s = useApp((st) => st.settings);
   const update = useApp((st) => st.updateSettings);
+  const usesCamera = s.inputMode === 'head' || s.inputMode === 'webcam-gaze';
+  // Only the rows for the chosen method are shown, so every row stays large enough to hit.
   return (
     <>
       <Row title="Input method" hint="The board layout stays the same in every mode">
         <Choice id="mode" groupOrder={20} value={s.inputMode} onChange={setInputMode} options={INPUT_MODES.map((m) => ({ value: m, label: INPUT_MODE_LABELS[m] }))} />
       </Row>
-      <Row title="Switches" hint="1 = auto-scan, 2 = Space steps / Enter selects">
-        <Choice id="switches" groupOrder={21} value={s.switchCount} onChange={(v) => update({ switchCount: v })} options={[{ value: 1, label: '1 switch' }, { value: 2, label: '2 switches' }]} />
-        <Toggle id="mouse-switch" label="Click = switch" groupOrder={21} value={s.mouseAsSwitch} onChange={(v) => update({ mouseAsSwitch: v })} />
-      </Row>
-      <Row title="Scan speed">
-        <Stepper id="scan" label="scan speed" groupOrder={22} value={s.scanIntervalMs} display={`${(s.scanIntervalMs / 1000).toFixed(1)} s per step`} min={500} max={4000} step={100} onChange={(v) => update({ scanIntervalMs: v })} />
-      </Row>
-      <Row title="Webcam-gaze keyboard" hint="Used whenever input is webcam gaze">
-        <Choice id="gazekb" groupOrder={23} value={s.gazeKeyboard} onChange={(v) => update({ gazeKeyboard: v })} options={[{ value: 'quadrant', label: 'Quadrant zoom' }, { value: 'zones', label: 'Look zones' }]} />
-        <Choice id="zones" groupOrder={23} value={s.zoneCount} onChange={(v) => update({ zoneCount: v })} options={[{ value: 4, label: '4 zones' }, { value: 6, label: '6 zones' }, { value: 8, label: '8 zones' }]} />
-      </Row>
+      {s.inputMode === 'switch' && (
+        <>
+          <Row title="Switches" hint="1 = auto-scan, 2 = Space steps / Enter selects">
+            <Choice id="switches" groupOrder={21} value={s.switchCount} onChange={(v) => update({ switchCount: v })} options={[{ value: 1, label: '1 switch' }, { value: 2, label: '2 switches' }]} />
+            <Toggle id="mouse-switch" label="Click = switch" groupOrder={21} value={s.mouseAsSwitch} onChange={(v) => update({ mouseAsSwitch: v })} />
+          </Row>
+          <Row title="Scan speed">
+            <Stepper id="scan" label="scan speed" groupOrder={22} value={s.scanIntervalMs} display={`${(s.scanIntervalMs / 1000).toFixed(1)} s per step`} min={500} max={4000} step={100} onChange={(v) => update({ scanIntervalMs: v })} />
+          </Row>
+        </>
+      )}
+      {usesCamera && (
+        <Row title="Camera" hint="Video is processed on this device only. Nothing is recorded or sent anywhere.">
+          <Toggle id="camera-consent" label="Allow camera" groupOrder={21} value={s.cameraConsent} onChange={setCameraConsent} />
+          {s.inputMode === 'head' && (
+            <Tile id="head-centre" label="Centre head pointer" scope="settings" group="head-centre" groupOrder={21} preview="centre" disabled={!s.cameraConsent} onActivate={recentreHead} className="flex-1 text-xl">
+              ◎ Centre head pointer
+            </Tile>
+          )}
+        </Row>
+      )}
+      {s.inputMode === 'head' && (
+        <Row title="Head movement" hint="How far to turn your head to reach the edge of the screen">
+          <Stepper id="head-range" label="head movement" groupOrder={22} value={s.headRangeDeg} display={`${s.headRangeDeg}° to the edge`} min={HEAD_RANGE_MIN_DEG} max={HEAD_RANGE_MAX_DEG} step={1} onChange={(v) => update({ headRangeDeg: v })} />
+          <Toggle id="head-flip" label="Flip left/right" groupOrder={22} value={s.headInvertX} onChange={(v) => update({ headInvertX: v })} />
+        </Row>
+      )}
+      {s.inputMode === 'webcam-gaze' && (
+        <Row title="Webcam-gaze keyboard">
+          <Choice id="gazekb" groupOrder={23} value={s.gazeKeyboard} onChange={(v) => update({ gazeKeyboard: v })} options={[{ value: 'quadrant', label: 'Quadrant zoom' }, { value: 'zones', label: 'Look zones' }]} />
+          <Choice id="zones" groupOrder={23} value={s.zoneCount} onChange={(v) => update({ zoneCount: v })} options={[{ value: 4, label: '4 zones' }, { value: 6, label: '6 zones' }, { value: 8, label: '8 zones' }]} />
+        </Row>
+      )}
     </>
   );
 }

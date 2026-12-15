@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1c1d21" />
+    <!--
+      Network allowlist (docs/PRIVACY.md rule 3, D-011). The browser refuses any
+      request to another host, including usage logs that @mediapipe/tasks-vision
+      sends to Google by default. Add a host here only together with its consent
+      screen (e.g. api.elevenlabs.io for BYOK voice).
+    -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'" />
     <title>Touch to Gaze</title>
   </head>
   <body>

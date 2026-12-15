@@ -1,6 +1,7 @@
 import { getApp, type SettingsSection } from './store';
 import { voice } from '../voice/VoiceManager';
 import { input } from '../input/InputManager';
+import { HeadPoseDriver } from '../input/drivers/HeadPoseDriver';
 import { bumpUsage } from '../storage/db';
 import { learnPhrase } from '../prediction/usage';
 import { buttonActions, buttonText } from '../obf/validate';
@@ -160,6 +161,17 @@ export function openSettings(section: SettingsSection = 'home'): void {
 export function closeSettings(): void {
   input.registry.popScope('settings');
   getApp().set({ settingsOpen: false, settingsSection: 'home' });
+}
+
+/** Camera consent is explicit and revocable; turning it off stops the camera at once. */
+export function setCameraConsent(allow: boolean): void {
+  getApp().updateSettings({ cameraConsent: allow, cameraConsentAt: allow ? Date.now() : null });
+}
+
+/** Re-centre the head pointer: the next steady second of looking at the middle becomes centre. */
+export function recentreHead(): void {
+  HeadPoseDriver.active?.recentre();
+  getApp().set({ notice: 'Look at the middle of the screen for a moment' });
 }
 
 export function setInputMode(mode: InputMode): void {

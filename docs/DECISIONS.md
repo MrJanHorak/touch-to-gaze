@@ -22,3 +22,15 @@ Short ADRs. Newest last. Format: context → decision → consequences.
 
 ## D-007 Toolchain (2026-12)
 Vite 8, React 19, TypeScript 6.0 (not 7: the Go-based compiler is too new for the plugin ecosystem), Tailwind 4, zustand, idb, vitest + fake-indexeddb, vite-plugin-pwa (prompt mode: updates never reload mid-conversation).
+
+## D-008 MediaPipe directly; WebEyeTrack not adopted yet (2026-12-15)
+**Context:** `webeyetrack` 0.0.2 is a very early release that pulls in TensorFlow.js and an older `@mediapipe/tasks-vision` (^0.10) alongside ours (1.4.0): two copies of the face model and a much larger offline bundle. **Decision:** Build head pointer and coarse gaze on `@mediapipe/tasks-vision` alone, behind `GazeProvider`. **Consequences:** We write our own iris calibration. WebEyeTrack can be re-evaluated later as a second `GazeProvider` without touching the UI.
+
+## D-009 Self-hosted vision assets (2026-12-15)
+**Context:** Camera modes must work offline (R-15), and frames must never leave the device. **Decision:** `scripts/copy-vision-assets.mjs` copies the MediaPipe WASM from `node_modules` into `public/mediapipe/` before dev and build (git-ignored, ~15 MB); the face model is committed at `public/models/face_landmarker.task` (Apache-2.0, ~3.7 MB). Both are precached by the service worker. No CDN URLs. **Consequences:** First install is larger; camera modes then start with no network.
+
+## D-010 Head pointer from the facial transformation matrix (2026-12-15)
+**Context:** R-03 head pointer. Landmark-based nose tracking drifts with expression. **Decision:** Yaw/pitch from `facialTransformationMatrixes`, relative to a one-tap centre calibration, mapped through a gain (degrees of head turn to cross the screen) with EMA + deadzone. Pure maths in `src/vision/headPose.ts` with tests. **Consequences:** Small head movements are enough; gain is a setting for people with limited neck range.
+
+## D-011 Network allowlist via Content-Security-Policy (2026-12-15)
+**Context:** `@mediapipe/tasks-vision` 1.4.0 creates a usage logger for every task that POSTs performance statistics to `odml.pa.googleapis.com` every 60 s, with no option to turn it off (found in a real browser run). PRIVACY rule 3 forbids third-party requests without opt-in. **Decision:** `index.html` sets `connect-src 'self'`, so the browser blocks every fetch/XHR/WebSocket to another host, whatever a dependency does. **Consequences:** A networked feature (BYOK ElevenLabs, a Hugging Face model download) must add its host here in the same change as its consent screen. MediaPipe logs one failed request to the console and then stops trying; that is expected.

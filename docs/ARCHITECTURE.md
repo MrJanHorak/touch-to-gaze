@@ -39,6 +39,7 @@
 | `src/storage/db.ts` | IndexedDB schema and helpers, privacy wipe |
 | `src/state/` | `store.ts` (zustand), `actions.ts` (all user-visible behaviour) |
 | `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |
+| `src/vision/` | Camera access, `MediaPipeTracker` (FaceLandmarker in VIDEO mode), pure head-pose maths |
 | `src/boot.ts` | Load settings/boards, seed starters, start input |
 
 ## Key concepts
@@ -74,6 +75,6 @@ Record verified signatures here (from installed `.d.ts`) before using them — S
 
 | Package | Version | Verified API notes |
 | --- | --- | --- |
-| `@mediapipe/tasks-vision` | — | not yet installed |
-| `phonon-tts` | — | not yet installed (npm shows 0.8.5) |
-| `webeyetrack` | — | not yet installed (npm shows 0.0.2: very early) |
+| `@mediapipe/tasks-vision` | 1.4.0 | Verified 2026-12-15 from `vision.d.ts`. `FilesetResolver.forVisionTasks(basePath?, useModule?) → Promise<WasmFileset>` (files must keep their names: `vision_wasm_internal.{js,wasm}`). `FaceLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath, delegate?: 'CPU'\|'GPU' }, runningMode: 'IMAGE'\|'VIDEO', numFaces?, minFaceDetectionConfidence?, minFacePresenceConfidence?, minTrackingConfidence?, outputFaceBlendshapes?, outputFacialTransformationMatrixes? })`. `detectForVideo(frame, timestampMs) → FaceLandmarkerResult` is **synchronous**. Result: `faceLandmarks: NormalizedLandmark[][]` ({x,y,z,visibility}), `faceBlendshapes: Classifications[]` (`categories: {categoryName, score}[]`), `facialTransformationMatrixes: Matrix[]` ({rows, columns, data: number[]}, 4×4, **column-major**, translation in cm). Blendshape Left/Right are the *subject's* sides; a mirrored frame swaps them, so we always pass the raw unmirrored `<video>` (R-20). `close()` frees WASM. |
+| `phonon-tts` | 0.9.0 | Verified 2026-12-15 from `index.d.ts`. `PhononTTS.load({ lang (required), model?: ModelSpec\|'hf://…', quant?: 'q8'\|'f32', voices?, cache? (Cache API, default true), onProgress?, workerUrl?, wasmUrl?, threads?, device?: 'cpu'\|'webgpu'\|'auto' })`. `tts.stream(text, { voice?, temperature?, seed?, signal? }) → SpeechStream` (async iterable of 24 kHz mono `Float32Array`, 80 ms chunks; `.done`, `.cancel()`). `tts.addVoice(name, ArrayBuffer\|Blob\|URL)` takes a voice **`.safetensors` embedding**, not a raw recording. `synthWav`, `dispose`, `clearCache()`, `DEFAULT_MODEL` (a Hugging Face repo: first load needs network, then cached). Threads need a cross-origin-isolated page. Also ships `GraphonSTT` (speech-to-text): not used. |
+| `webeyetrack` | 0.0.2 | Evaluated, **not installed** (D-008). |

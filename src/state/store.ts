@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import { DEFAULT_SETTINGS, type Settings } from '../types/settings';
 import type { ObfBoard } from '../types/obf';
 
+/** off → starting → on ⇄ no-face; denied / unavailable / error are terminal until retried. */
+export type CameraState = 'off' | 'starting' | 'on' | 'no-face' | 'denied' | 'unavailable' | 'error';
+
 export type SettingsSection = 'home' | 'input' | 'timing' | 'voice' | 'boards' | 'developer' | 'privacy';
 
 export interface AppState {
@@ -37,6 +40,11 @@ export interface AppState {
 
   notice: string | null;
 
+  /** Camera lifecycle, shown by the always-visible camera indicator. */
+  camera: CameraState;
+  /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
+  cameraStream: MediaStream | null;
+
   updateSettings: (patch: Partial<Settings>) => void;
   set: (patch: Partial<AppState>) => void;
 }
@@ -61,6 +69,8 @@ export const useApp = create<AppState>()((set) => ({
   pointer: null,
   driverStatus: '',
   notice: null,
+  camera: 'off',
+  cameraStream: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
   set: (patch) => set(patch),
 }));

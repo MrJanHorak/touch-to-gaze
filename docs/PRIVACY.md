@@ -6,7 +6,7 @@ Voice and face data are biometric data under Illinois BIPA and GDPR Article 9; s
 
 1. **Camera:** frames and face landmarks are processed in the browser only. Never upload, log, persist or transmit video, images, landmarks, blendshapes or calibration data. Camera use is always visibly indicated and stops when the mode changes.
 2. **MediaPipe input:** pass the raw, unmirrored `<video>` element to `detectForVideo()`. Mirror only the on-screen preview with CSS `scaleX(-1)`, so `eyeLookInLeft/Right` blendshapes are never inverted.
-3. **No telemetry.** No analytics, crash reporting or third-party scripts/fonts/CDNs. All assets (including MediaPipe WASM and models) are self-hosted and precached.
+3. **No telemetry.** No analytics, crash reporting or third-party scripts/fonts/CDNs. All assets (including MediaPipe WASM and models) are self-hosted and precached. The Content-Security-Policy in `index.html` (`connect-src 'self'`) enforces this in the browser: MediaPipe's built-in usage logging to Google is blocked by it (D-011). Never loosen it without a consent screen.
 4. **Cloud is opt-in.** A cloud TTS or LLM request happens only after the user has (a) supplied their own key and (b) agreed to a plain-language consent screen naming the provider, what is sent (text only), and how to revoke. Record `consentedAt` with the key.
 5. **Keys:** stored only in the local `secrets` IndexedDB store. Never hardcoded, never in URLs, never logged, never exported in board files.
 6. **Recordings:** message-bank clips live in the local `clips` store. Exporting them in an `.obz` is an explicit user action.

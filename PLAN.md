@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 1 complete → Stage 2 next.**
+**Current stage: Stage 2 in progress** (packages, offline vision assets, camera consent, head pointer done 2026-12-15; webcam gaze next).
 
 ---
 
@@ -28,13 +28,14 @@ Living roadmap. Agents: tick items as you finish them, add what you discover, an
 
 Before writing imports: install the packages and read their `.d.ts` files (AGENTS.md rule 8).
 
-- [ ] `npm i @mediapipe/tasks-vision phonon-tts` (+ evaluate `webeyetrack`); record verified API notes in `docs/ARCHITECTURE.md`
-- [ ] Self-host MediaPipe WASM + `face_landmarker.task` model under `public/` so camera modes work offline (precache)
-- [ ] `src/vision/MediaPipeTracker.ts`: `FaceLandmarker` in `VIDEO` mode, `outputFacialTransformationMatrixes`, `outputFaceBlendshapes`; raw unmirrored `<video>` to `detectForVideo`, CSS-mirrored preview only (R-20)
-- [ ] `HeadPoseDriver` (R-03): yaw/pitch → screen, 1-click centre calibration, EMA, deadzone, gain setting
+- [x] `npm i @mediapipe/tasks-vision phonon-tts` (+ evaluate `webeyetrack`); record verified API notes in `docs/ARCHITECTURE.md` — webeyetrack not adopted (D-008)
+- [x] Self-host MediaPipe WASM + `face_landmarker.task` model under `public/` so camera modes work offline (precache) — `npm run vision-assets`, D-009
+- [x] `src/vision/MediaPipeTracker.ts`: `FaceLandmarker` in `VIDEO` mode, `outputFacialTransformationMatrixes`, `outputFaceBlendshapes`; raw unmirrored `<video>` to `detectForVideo`, CSS-mirrored preview only (R-20)
+- [x] `HeadPoseDriver` (R-03): yaw/pitch → screen, 1-click centre calibration, EMA, deadzone, gain setting — auto-centres on first steady second; *Flip left/right* toggle in case a camera's axis is the other way round. **Needs a test with a real face and camera.**
+- [x] Block MediaPipe's built-in usage logging → done via CSP `connect-src 'self'` (D-011). Any networked feature must add its host there with its consent screen.
 - [ ] `MediaPipeGazeProvider` behind `GazeProvider`: iris landmarks 468–477 + eyeLook blendshapes, 5–9 point calibration, head-pose compensation
 - [ ] Ptosis / dropped-frame handling: confidence from eye-openness blendshapes; hold last point within grace; "tracking lost" indicator; auto-pause after N seconds without a face
-- [ ] Camera consent + status UI (tile-based); camera never starts without a visible indicator
+- [x] Camera consent + status UI (tile-based); camera never starts without a visible indicator
 - [ ] `PhononEngine` (`local-wasm`): streamed PCM into `AudioContext`, cancel via `AbortController`; voice-file import UI
 - [ ] `ElevenLabsEngine` (`elevenlabs-byok`): streaming endpoint, `eleven_flash_v2_5`, consent gate, key in `secrets` store, offline fallback (R-18, R-21)
 - [ ] Message bank UI: record (`MediaRecorder`), upload `.wav/.mp3`, bind clip ↔ board button (R-19)

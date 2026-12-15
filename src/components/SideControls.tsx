@@ -2,6 +2,7 @@ import { useApp } from '../state/store';
 import { openSettings, snooze } from '../state/actions';
 import { INPUT_MODE_LABELS } from '../types/input';
 import { Tile } from './Tile';
+import { CameraIndicator } from './CameraIndicator';
 
 /** Persistent, oversized Pause tile plus Settings — same place in every mode. */
 export function SideControls() {
@@ -32,6 +33,7 @@ export function SideControls() {
           <span className="text-sm font-normal text-muted">{INPUT_MODE_LABELS[mode]}</span>
         </span>
       </Tile>
+      <CameraIndicator />
       <p className="line-clamp-3 px-1 text-xs text-muted" aria-live="polite">
         {status}
       </p>

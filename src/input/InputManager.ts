@@ -11,6 +11,7 @@ import { TouchDriver } from './drivers/TouchDriver';
 import { PointerDwellDriver } from './drivers/PointerDwellDriver';
 import { SimulatedGazeDriver } from './drivers/SimulatedGazeDriver';
 import { SwitchDriver } from './drivers/SwitchDriver';
+import { HeadPoseDriver } from './drivers/HeadPoseDriver';
 
 type PointerListener = (p: ScreenPoint | null) => void;
 
@@ -58,7 +59,7 @@ export class InputManager {
     this.dwell.config.dwellMs = s.dwellMs;
     this.scanner.loops = s.scanLoops;
     // Restart the driver only when something it depends on changed.
-    const key = [s.inputMode, s.simulateGazeError, s.simulatedErrorDeg, s.viewingDistanceCm, s.pxPerCm].join('|');
+    const key = [s.inputMode, s.cameraConsent, s.simulateGazeError, s.simulatedErrorDeg, s.viewingDistanceCm, s.pxPerCm].join('|');
     if (key !== this.driverKey) {
       this.driverKey = key;
       this.setDriver(this.createDriver(s));
@@ -76,11 +77,7 @@ export class InputManager {
       case 'precision-dwell':
         return new PointerDwellDriver(mode, 'Dwell with your eye tracker or pointer');
       case 'head':
-        // Stage 2: MediaPipe FaceLandmarker head-pose driver replaces this stand-in.
-        return new PointerDwellDriver(mode, 'Head tracking arrives in Stage 2 — mouse stand-in', {
-          alpha: 0.4,
-          deadzonePx: 2,
-        });
+        return new HeadPoseDriver();
       case 'webcam-gaze':
         // Stage 2: MediaPipe iris / WebEyeTrack GazeProvider replaces this stand-in.
         return s.simulateGazeError

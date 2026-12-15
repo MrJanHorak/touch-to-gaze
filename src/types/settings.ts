@@ -30,6 +30,15 @@ export interface Settings {
   /** CSS pixels per physical centimetre on this screen (calibratable). */
   pxPerCm: number;
 
+  /* Camera (head pointer, webcam gaze). Off until a person agrees (docs/PRIVACY.md). */
+  cameraConsent: boolean;
+  /** When consent was given (ms since epoch), for the record shown in Privacy. */
+  cameraConsentAt: number | null;
+  /** Head turn in degrees that reaches the screen edge: smaller = less movement needed. */
+  headRangeDeg: number;
+  /** Swap left/right for cameras or mounts that flip the image. */
+  headInvertX: boolean;
+
   /* Voice */
   voiceEngine: VoiceEngineId;
   webVoiceURI: string | null;
@@ -59,6 +68,10 @@ export const DEFAULT_SETTINGS: Settings = {
   zoneCount: 6,
   viewingDistanceCm: 60,
   pxPerCm: 37.8, // CSS reference pixel (96 dpi); calibrate per screen
+  cameraConsent: false,
+  cameraConsentAt: null,
+  headRangeDeg: 15,
+  headInvertX: false,
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   volume: 1,
@@ -72,3 +85,6 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const DWELL_MIN_MS = 300;
 export const DWELL_MAX_MS = 1500;
+
+export const HEAD_RANGE_MIN_DEG = 5;
+export const HEAD_RANGE_MAX_DEG = 30;

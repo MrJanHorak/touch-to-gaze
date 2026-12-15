@@ -12,11 +12,16 @@
     "typecheck": "tsc -b --pretty",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run test && vite build"
+    "check": "npm run vision-assets && npm run typecheck && npm run test && vite build",
+    "vision-assets": "node scripts/copy-vision-assets.mjs",
+    "predev": "npm run vision-assets",
+    "prebuild": "npm run vision-assets"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
     "idb": "^8.0.4",
     "jszip": "^3.10.2",
+    "phonon-tts": "^0.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
