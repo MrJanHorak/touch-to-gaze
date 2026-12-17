@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** Vision side done 2026-12-15 (head pointer, webcam gaze with calibration); voice side next. Both camera modes still need testing with a real face and camera.
+**Current stage: Stage 2 in progress.** Vision side done 2026-12-16 (head pointer, webcam gaze, saved calibrations per position); voice side next. Both camera modes still need testing with a real face and camera.
 
 ---
 
@@ -37,8 +37,9 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 - [x] Ptosis / dropped-frame handling: confidence from eye-openness blendshapes; hold last point within grace; "tracking lost" indicator; auto-pause after N seconds without a face — one-eye fallback models; calibration stops early if the eyes can't be seen
 - [x] Camera consent + status UI (tile-based); camera never starts without a visible indicator
 - [ ] `PhononEngine` (`local-wasm`): streamed PCM into `AudioContext`, cancel via `AbortController`; voice-file import UI
+  - **Found 2026-12-16:** the browser build of `phonon-tts` cannot make a voice from recordings; it only loads ready-made voice `.safetensors` files. Phonon's `scripts/clone-voice.py` makes one from ~10 s of clear speech, but needs a Gradium account and API key (a cloud step). So "your own voice" on-device = clone once (with consent) elsewhere, then import the file here; after that it speaks offline. The voice-file import UI matters more than expected.
 - [ ] `ElevenLabsEngine` (`elevenlabs-byok`): streaming endpoint, `eleven_flash_v2_5`, consent gate, key in `secrets` store, offline fallback (R-18, R-21)
-- [ ] Message bank UI: record (`MediaRecorder`), upload `.wav/.mp3`, bind clip ↔ board button (R-19)
+- [ ] Message bank UI: record (`MediaRecorder`), upload `.wav/.mp3`, bind clip ↔ board button (R-19). Add a guided "what to record" list (own wording, categories informed by SLP message-banking guidance) and keep recordings exportable as `.wav` so they can also feed voice banking later ("double dipping").
 - [ ] Legacy / post-mortem voice preference in Privacy (R-22)
 - [ ] Optional BYOK LLM `ExpansionProvider` with consent (R-14)
 
@@ -55,13 +56,13 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 ## Found while building Stage 2
 
 - [x] **Calibration is lost on every reload** → decided (D-013): saved on the device; one-dot start-up check; drift corrected from every selection; full calibration only when things have clearly moved.
+- [x] Calibrations per position (wheelchair, bed, recliner), picked by the one-dot start-up check; new positions calibrated automatically; Settings → Positions (D-014).
 - [ ] Snap radius under webcam gaze still uses the *simulated* error setting; switch it to the measured calibration accuracy.
 - [ ] The overview of the board quadrant zoom looks like real buttons; watch for this in user testing.
 
 ## Later / ideas
 
 - Contextual quick replies (SceneTalk-style) — local only
-- Calibration profiles per position (wheelchair, bed, recliner), picked automatically by the start-up check
 - Partner-facing second display / large-text mirror
 - Desktop bridge for IR trackers that cannot drive the OS pointer
 - Native wrappers (Capacitor) to reach Apple Personal Voice

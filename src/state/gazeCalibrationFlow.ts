@@ -2,6 +2,8 @@ import { getApp } from './store';
 import { input } from '../input/InputManager';
 import { GazeDriver, MIN_SAMPLES_PER_TARGET } from '../input/drivers/GazeDriver';
 import { calibrationTargets } from '../vision/gazeCalibration';
+import { pickProfile } from '../vision/gazeProfiles';
+import { activePosition } from './gazePositions';
 
 /** Time to move the eyes to a new dot before sampling starts. */
 export const SETTLE_MS = 900;
@@ -20,7 +22,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * selection is needed. Runs in its own target scope so nothing underneath can
  * fire. A dot that gets too few usable frames (blink, droop) is shown once more.
  */
-export async function runGazeCalibration(): Promise<void> {
+export async function runGazeCalibration(target: 'new' | 'active' | 'auto' = 'auto'): Promise<void> {
+  const into = target === 'auto' ? (activePosition() ? 'active' : 'new') : target;
   const driver = GazeDriver.active;
   if (running || !driver) {
     if (!driver) getApp().set({ notice: 'Choose Webcam gaze and allow the camera first' });
@@ -56,13 +59,13 @@ export async function runGazeCalibration(): Promise<void> {
       // Don't keep a tired user staring at dots the camera can't use.
       if (failedInARow >= MAX_FAILED_TARGETS_IN_A_ROW) break;
     }
-    const r = driver.finishCalibration();
+    const r = driver.finishCalibration(into);
     if (r.ok) {
       const s = getApp().settings;
       const cm = r.errorPx !== null ? r.errorPx / s.pxPerCm : null;
+      const where = r.name ? ` for “${r.name}”` : '';
       set({
-        gazeAccuracyPx: r.errorPx,
-        notice: cm !== null ? `Gaze calibrated: about ${cm.toFixed(1)} cm off on average` : 'Gaze calibrated',
+        notice: cm !== null ? `Gaze calibrated${where}: about ${cm.toFixed(1)} cm off on average` : `Gaze calibrated${where}`,
       });
     } else {
       set({ notice: 'Calibration needs a clearer view of your eyes. Try more light on your face, then calibrate again.' });
@@ -83,10 +86,10 @@ export const CHECK_TOLERANCE_FACTOR = 2.5;
 export const CHECK_MIN_TOLERANCE_CM = 3;
 
 /**
- * Start-up check for a saved calibration: one dot in the middle, ~2.5 s. If
- * the saved model still lines up, its small offset becomes the drift
- * correction and the user carries on. If it is clearly off (moved from chair
- * to bed, camera moved), the full calibration runs straight away.
+ * Start-up check: one dot in the middle, ~2.5 s. Every saved position
+ * (wheelchair, bed, …) is tried on the same frames; the one that fits best is
+ * used, with its small offset as drift correction. If none fits, this is a new
+ * position and the full calibration runs straight away (D-014).
  */
 export async function runQuickCheck(): Promise<void> {
   const driver = GazeDriver.active;
@@ -108,19 +111,23 @@ export async function runQuickCheck(): Promise<void> {
     await sleep(CHECK_COLLECT_MS);
     if (token.cancelled || GazeDriver.active !== driver) return;
     driver.endTarget();
-    const offset = driver.finishCheck(x, y);
-    if (!offset) {
+    const candidates = driver.finishCheck(x, y);
+    if (!candidates) {
       driver.skipCheck();
       set({ notice: 'Couldn’t see your eyes for the check. Using your saved calibration.' });
       return;
     }
-    const s = getApp().settings;
-    const tolerance = Math.max(CHECK_TOLERANCE_FACTOR * (driver.savedAccuracyPx() ?? 0), CHECK_MIN_TOLERANCE_CM * s.pxPerCm);
-    if (Math.hypot(offset.x, offset.y) <= tolerance) {
-      driver.acceptCheck(offset);
+    const pxPerCm = getApp().settings.pxPerCm;
+    const before = activePosition()?.id;
+    const match = pickProfile(candidates, (errorPx) => Math.max(CHECK_TOLERANCE_FACTOR * (errorPx ?? 0), CHECK_MIN_TOLERANCE_CM * pxPerCm));
+    if (match) {
+      driver.acceptCheck(match.id, match.offset);
+      const now = activePosition();
+      // Only worth saying when there is more than one position to choose from.
+      if (now && now.id !== before) set({ notice: `Using your “${now.name}” calibration` });
     } else {
       recalibrate = true;
-      set({ notice: 'Things have moved since last time. Let’s recalibrate.' });
+      set({ notice: 'This looks like a new position. Let’s calibrate it.' });
     }
   } finally {
     if (token.cancelled || GazeDriver.active !== driver) {
@@ -132,7 +139,7 @@ export async function runQuickCheck(): Promise<void> {
     getApp().set({ calibration: null });
     if (running === token) running = null;
   }
-  if (recalibrate) await runGazeCalibration();
+  if (recalibrate) await runGazeCalibration('new');
 }
 
 export function cancelGazeCalibration(): void {

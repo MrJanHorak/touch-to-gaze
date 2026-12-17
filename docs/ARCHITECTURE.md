@@ -41,7 +41,8 @@
 | `src/state/` | `store.ts` (zustand), `actions.ts` (all user-visible behaviour) |
 | `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |
 | `src/vision/` | `MediaPipeTracker` (one camera + FaceLandmarker, shared, ref-counted), pure maths: `headPose`, `gazeFeatures`, `gazeCalibration` |
-| `src/state/gazeCalibrationFlow.ts` | Calibration sequence (dots, timing, retries) in its own `calibration` target scope |
+| `src/state/gazeCalibrationFlow.ts` | Calibration sequence (dots, timing, retries) and one-dot start-up check, in their own `calibration` target scope |
+| `src/state/gazePositions.ts` | Saved gaze calibrations per position (load, pick, rename, forget, persist); rules in `src/vision/gazeProfiles.ts` |
 | `src/boot.ts` | Load settings/boards, seed starters, start input |
 
 ## Key concepts

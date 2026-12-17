@@ -18,7 +18,13 @@ vi.mock('../../vision/MediaPipeTracker', () => ({
 
 const G = await import('./GazeDriver');
 const { GazeDriver, clearGazeCalibration, hasGazeCalibration, resetGazeSessionForTests, MAX_BIAS_FRACTION } = G;
-const { loadGazeCalibration, saveGazeCalibration, deleteGazeCalibration } = await import('../../storage/db');
+const { listGazeCalibrations, saveGazeCalibration, deleteGazeCalibration } = await import('../../storage/db');
+const positions = await import('../../state/gazePositions');
+const onlySaved = async () => {
+  const rows = await listGazeCalibrations();
+  expect(rows).toHaveLength(1);
+  return rows[0]!.calibration;
+};
 const { getApp, useApp } = await import('../../state/store');
 const flow = await import('../../state/gazeCalibrationFlow');
 
@@ -80,8 +86,8 @@ describe('saved gaze calibration', () => {
 
   it('is saved as numbers only and survives a reload', async () => {
     await calibrateAndReload();
-    const saved = await loadGazeCalibration();
-    expect(saved).toMatchObject({ version: 1, screen: { w: 1280, h: 800 }, points: 9, bias: { x: 0, y: 0 } });
+    const saved = await onlySaved();
+    expect(saved).toMatchObject({ version: 1, screen: { w: 1280, h: 800 }, points: 9, bias: { x: 0, y: 0 }, name: 'Usual position' });
     expect(JSON.stringify(saved)).not.toMatch(/landmarks|blendshapes|features/);
 
     const d = new GazeDriver();
@@ -94,7 +100,7 @@ describe('saved gaze calibration', () => {
   });
 
   it('ignores a damaged save and calibrates afresh', async () => {
-    await saveGazeCalibration({ version: 1, createdAt: 1, updatedAt: 1, screen: { w: 1280, h: 800 }, errorPx: 10, bias: { x: 0, y: 0 }, points: 9, model: { models: { both: { mean: [1], std: [], wx: [], wy: [] } } } });
+    await saveGazeCalibration('gaze', { version: 1, createdAt: 1, updatedAt: 1, screen: { w: 1280, h: 800 }, errorPx: 10, bias: { x: 0, y: 0 }, points: 9, model: { models: { both: { mean: [1], std: [], wx: [], wy: [] } } } });
     const d = new GazeDriver();
     const { c, asked } = ctx();
     d.start(c);
@@ -108,7 +114,7 @@ describe('saved gaze calibration', () => {
     await calibrateAndReload();
     clearGazeCalibration();
     await flush();
-    expect(await loadGazeCalibration()).toBeUndefined();
+    expect(await listGazeCalibrations()).toEqual([]);
   });
 
   it('scales to a different window size', async () => {
@@ -118,7 +124,7 @@ describe('saved gaze calibration', () => {
     const { c, points } = ctx();
     d.start(c);
     await d.ready();
-    d.acceptCheck({ x: 0, y: 0 });
+    d.acceptCheck(positions.activePosition()!.id, { x: 0, y: 0 });
     look(1000, 600); // the same eye position that meant (1000, 600) on the big window
     const p = points.at(-1)!;
     expect(Math.hypot(p.x - 500, p.y - 300)).toBeLessThan(50);
@@ -207,9 +213,9 @@ describe('start-up check', () => {
     d.stop();
     await flush();
     // The eyes read 40 px right and 20 px up of the dot, so the correction is the opposite.
-    const saved = await loadGazeCalibration();
-    expect(saved!.bias.x).toBeLessThan(-25);
-    expect(saved!.bias.y).toBeGreaterThan(8);
+    const saved = await onlySaved();
+    expect(saved.bias.x).toBeLessThan(-25);
+    expect(saved.bias.y).toBeGreaterThan(8);
   });
 
   it('big change (moved from chair to bed): runs the full calibration by itself', async () => {

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useApp, type SettingsSection } from '../../state/store';
-import { calibrateGaze, closeSettings, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
+import { addGazePosition, calibrateGaze, closeSettings, forgetGazePosition, nameGazePosition, selectGazePosition, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
 import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
 import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG } from '../../types/settings';
 import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
 import { voice } from '../../voice/VoiceManager';
 import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
 import { clearGazeCalibration } from '../../input/drivers/GazeDriver';
+import { POSITION_NAMES } from '../../vision/gazeProfiles';
 import { Tile } from '../Tile';
 import { Choice, Row, Stepper, Toggle } from './controls';
 
-const SECTIONS: { id: SettingsSection; label: string }[] = [
+const SECTIONS: { id: SettingsSection; label: string; gazeOnly?: boolean }[] = [
   { id: 'input', label: 'Input' },
+  { id: 'positions', label: 'Positions', gazeOnly: true },
   { id: 'timing', label: 'Timing' },
   { id: 'voice', label: 'Voice' },
   { id: 'boards', label: 'Boards' },
@@ -23,13 +25,15 @@ export function SettingsDrawer() {
   const open = useApp((s) => s.settingsOpen);
   const section = useApp((s) => s.settingsSection);
   const set = useApp((s) => s.set);
+  const gaze = useApp((s) => s.settings.inputMode === 'webcam-gaze');
   if (!open) return null;
-  const current = section === 'home' ? 'input' : section;
+  const sections = SECTIONS.filter((s) => gaze || !s.gazeOnly);
+  const current = section === 'home' || !sections.some((s) => s.id === section) ? 'input' : section;
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col gap-3 bg-ink p-2" role="dialog" aria-modal="true" aria-label="Settings">
       <nav className="flex h-[12vh] min-h-20 gap-2" aria-label="Settings sections">
-        {SECTIONS.map((s, i) => (
+        {sections.map((s, i) => (
           <Tile
             key={s.id}
             id={`set-nav-${s.id}`}
@@ -50,6 +54,7 @@ export function SettingsDrawer() {
       </nav>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-1">
         {current === 'input' && <InputSection />}
+        {current === 'positions' && <PositionsSection />}
         {current === 'timing' && <TimingSection />}
         {current === 'voice' && <VoiceSection />}
         {current === 'boards' && <BoardsSection />}
@@ -64,6 +69,7 @@ function InputSection() {
   const s = useApp((st) => st.settings);
   const update = useApp((st) => st.updateSettings);
   const accuracy = useApp((st) => st.gazeAccuracyPx);
+  const positionName = useApp((st) => st.gazeProfiles.find((p) => p.id === st.gazeProfileId)?.name);
   const usesCamera = s.inputMode === 'head' || s.inputMode === 'webcam-gaze';
   // Only the rows for the chosen method are shown, so every row stays large enough to hit.
   return (
@@ -90,7 +96,7 @@ function InputSection() {
               <span className="pointer-events-none flex flex-col items-center">
                 <span>◎ Calibrate gaze</span>
                 <span className="text-sm font-normal text-muted">
-                  {accuracy !== null ? `Last: about ${(accuracy / s.pxPerCm).toFixed(1)} cm off` : 'Not calibrated yet'}
+                  {accuracy !== null ? `${positionName ?? 'Last'}: about ${(accuracy / s.pxPerCm).toFixed(1)} cm off` : 'Not calibrated yet'}
                 </span>
               </span>
             </Tile>
@@ -118,6 +124,104 @@ function InputSection() {
         <Row title="Webcam-gaze keyboard">
           <Choice id="gazekb" groupOrder={23} value={s.gazeKeyboard} onChange={(v) => update({ gazeKeyboard: v })} options={[{ value: 'quadrant', label: 'Quadrant zoom' }, { value: 'zones', label: 'Look zones' }]} />
           <Choice id="zones" groupOrder={23} value={s.zoneCount} onChange={(v) => update({ zoneCount: v })} options={[{ value: 4, label: '4 zones' }, { value: 6, label: '6 zones' }, { value: 8, label: '8 zones' }]} />
+        </Row>
+      )}
+    </>
+  );
+}
+
+/**
+ * Saved gaze calibrations per position (D-014). Everything is a Tile: names are
+ * picked from a short list, so nobody has to type.
+ */
+function PositionsSection() {
+  const profiles = useApp((st) => st.gazeProfiles);
+  const activeId = useApp((st) => st.gazeProfileId);
+  const pxPerCm = useApp((st) => st.settings.pxPerCm);
+  const consent = useApp((st) => st.settings.cameraConsent);
+  const [confirmForget, setConfirmForget] = useState(false);
+  const active = profiles.find((p) => p.id === activeId);
+  const cm = (px: number | null) => (px === null ? '' : `about ${(px / pxPerCm).toFixed(1)} cm off`);
+
+  return (
+    <>
+      <div className="max-w-4xl px-1 text-lg text-muted">
+        Calibrate once for each place you use this: wheelchair, bed, recliner. At start-up one dot is enough to pick the right one.
+      </div>
+      <Row title="Saved positions" hint={profiles.length ? 'Choose to use it now' : 'None yet: calibration starts when your face is found'}>
+        {profiles.map((p, i) => (
+          <Tile
+            key={p.id}
+            id={`pos-${p.id}`}
+            label={`Use position ${p.name}`}
+            scope="settings"
+            group="pos-list"
+            groupOrder={20}
+            order={i}
+            selected={p.id === activeId}
+            preview={p.name}
+            onActivate={() => selectGazePosition(p.id)}
+            className="flex-1 text-xl"
+          >
+            <span className="pointer-events-none flex flex-col items-center">
+              <span>{p.name}</span>
+              <span className="text-sm font-normal text-muted">{cm(p.errorPx)}</span>
+            </span>
+          </Tile>
+        ))}
+        {profiles.length === 0 && <div className="flex-1 rounded-2xl bg-panel/50" />}
+      </Row>
+      {active && (
+        <Row title={`Name for “${active.name}”`}>
+          <Choice
+            id="pos-name"
+            groupOrder={21}
+            value={active.name}
+            onChange={(name: string) => nameGazePosition(active.id, name)}
+            options={POSITION_NAMES.map((n) => ({ value: n as string, label: n }))}
+          />
+        </Row>
+      )}
+      <Row title="Calibrate">
+        <Tile id="pos-recal" label="Recalibrate this position" scope="settings" group="pos-act" groupOrder={22} order={0} preview="recalibrate" disabled={!consent} onActivate={calibrateGaze} className="flex-1 text-xl">
+          ◎ {active ? `Recalibrate “${active.name}”` : 'Calibrate'}
+        </Tile>
+        <Tile id="pos-add" label="Add a new position" scope="settings" group="pos-act" groupOrder={22} order={1} preview="new position" disabled={!consent} onActivate={addGazePosition} className="flex-1 text-xl">
+          ＋ New position
+        </Tile>
+        {/* Forget needs a confirm, placed away from where the user is looking (R-08). */}
+        <Tile
+          id={confirmForget ? 'pos-forget-cancel' : 'pos-forget'}
+          label={confirmForget ? 'Cancel' : 'Forget this position'}
+          scope="settings"
+          group="pos-act"
+          groupOrder={22}
+          order={2}
+          disabled={!active}
+          onActivate={() => setConfirmForget(!confirmForget)}
+          className="flex-1 text-xl"
+          bg={confirmForget ? undefined : '#5a2a2a'}
+        >
+          {confirmForget ? 'Cancel' : 'Forget this position…'}
+        </Tile>
+      </Row>
+      {confirmForget && active && (
+        <Row title="">
+          <Tile
+            id="pos-forget-confirm"
+            label={`Yes, forget ${active.name}`}
+            scope="settings"
+            group="pos-forget-confirm"
+            groupOrder={23}
+            onActivate={() => {
+              forgetGazePosition(active.id);
+              setConfirmForget(false);
+            }}
+            className="w-1/3 text-xl"
+            bg="#7a2e2e"
+          >
+            Yes, forget “{active.name}”
+          </Tile>
         </Row>
       )}
     </>
@@ -238,7 +342,7 @@ function PrivacySection() {
     try {
       const r = await deleteAllVoiceClipsAndKeys();
       clearGazeCalibration();
-      set({ gazeAccuracyPx: null, notice: `Deleted ${r.clips} voice clip(s), ${r.keys} key(s)${r.calibration ? ' and the gaze calibration' : ''} from this device.` });
+      set({ notice: `Deleted ${r.clips} voice clip(s), ${r.keys} key(s)${r.calibration ? ' and the gaze calibration' : ''} from this device.` });
     } catch {
       set({ notice: 'Could not delete: storage unavailable.' });
     }

@@ -2,7 +2,8 @@ import { getApp, type SettingsSection } from './store';
 import { voice } from '../voice/VoiceManager';
 import { input } from '../input/InputManager';
 import { HeadPoseDriver } from '../input/drivers/HeadPoseDriver';
-import { clearGazeCalibration } from '../input/drivers/GazeDriver';
+import { clearGazeCalibration, GazeDriver } from '../input/drivers/GazeDriver';
+import { activatePosition, activePosition, deletePosition, renamePosition } from './gazePositions';
 import { cancelGazeCalibration, runGazeCalibration } from './gazeCalibrationFlow';
 import { bumpUsage } from '../storage/db';
 import { learnPhrase } from '../prediction/usage';
@@ -172,15 +173,35 @@ export function setCameraConsent(allow: boolean): void {
     // Revoking consent also forgets everything learned from the camera this session.
     cancelGazeCalibration();
     clearGazeCalibration();
-    getApp().set({ gazeAccuracyPx: null });
   }
   getApp().updateSettings({ cameraConsent: allow, cameraConsentAt: allow ? Date.now() : null });
 }
 
-/** Start (or redo) webcam-gaze calibration; closes Settings so the dots can be seen. */
+/** Recalibrate the position in use (or the first one); closes Settings so the dots can be seen. */
 export function calibrateGaze(): void {
   closeSettings();
-  void runGazeCalibration();
+  void runGazeCalibration('auto');
+}
+
+/** Calibrate a new position (e.g. "In bed") alongside the saved ones. */
+export function addGazePosition(): void {
+  closeSettings();
+  void runGazeCalibration('new');
+}
+
+export function selectGazePosition(id: string): void {
+  activatePosition(id);
+  GazeDriver.active?.resetPointer();
+}
+
+export function nameGazePosition(id: string, name: string): void {
+  renamePosition(id, name);
+}
+
+export function forgetGazePosition(id: string): void {
+  deletePosition(id);
+  // With nothing left, calibration starts by itself again when the face is seen.
+  if (!activePosition()) GazeDriver.active?.allowAutoCalibration();
 }
 
 /** Re-centre the head pointer: the next steady second of looking at the middle becomes centre. */

@@ -82,16 +82,22 @@ export async function listUsage(): Promise<{ text: string; count: number; lastUs
   return (await db()).getAll('usage');
 }
 
-/* Gaze calibration (one record) */
-const GAZE_KEY = 'gaze';
-export async function loadGazeCalibration(): Promise<SavedGazeCalibration | undefined> {
-  return (await db()).get('calibration', GAZE_KEY);
+/* Gaze calibrations, one per position (D-014). Key = position id; 'gaze' is the pre-positions record. */
+export const LEGACY_GAZE_KEY = 'gaze';
+export async function listGazeCalibrations(): Promise<{ id: string; calibration: SavedGazeCalibration }[]> {
+  const d = await db();
+  const tx = d.transaction('calibration');
+  const [keys, values] = await Promise.all([tx.store.getAllKeys(), tx.store.getAll()]);
+  return keys.map((id, i) => ({ id: String(id), calibration: values[i]! }));
 }
-export async function saveGazeCalibration(c: SavedGazeCalibration): Promise<void> {
-  await (await db()).put('calibration', c, GAZE_KEY);
+export async function saveGazeCalibration(id: string, c: SavedGazeCalibration): Promise<void> {
+  await (await db()).put('calibration', c, id);
 }
-export async function deleteGazeCalibration(): Promise<void> {
-  await (await db()).delete('calibration', GAZE_KEY);
+/** Delete one position, or every saved calibration when no id is given. */
+export async function deleteGazeCalibration(id?: string): Promise<void> {
+  const d = await db();
+  if (id === undefined) await d.clear('calibration');
+  else await d.delete('calibration', id);
 }
 
 /** The one-tap privacy wipe: personal recordings, every stored API key and the gaze calibration. */

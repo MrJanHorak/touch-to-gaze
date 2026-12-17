@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deleteAllVoiceClipsAndKeys, db, listBoards, listClips, loadGazeCalibration, putBoard, putClip, saveGazeCalibration } from './db';
+import { deleteAllVoiceClipsAndKeys, db, listBoards, listClips, listGazeCalibrations, putBoard, putClip, saveGazeCalibration } from './db';
 import { DAILY_CARE_BOARD } from '../obf/starterBoards';
 
 describe('privacy wipe', () => {
@@ -7,10 +7,10 @@ describe('privacy wipe', () => {
     await putBoard(DAILY_CARE_BOARD);
     await putClip({ id: 'c1', label: 'laugh', blob: new Blob(['x']), mimeType: 'audio/webm', createdAt: 1 });
     await (await db()).put('secrets', { id: 'elevenlabs', value: 'sk-test', consentedAt: 1 });
-    await saveGazeCalibration({ version: 1, createdAt: 1, updatedAt: 1, screen: { w: 100, h: 100 }, errorPx: 10, bias: { x: 0, y: 0 }, points: 9, model: { models: {} } });
+    await saveGazeCalibration('bed', { version: 1, createdAt: 1, updatedAt: 1, screen: { w: 100, h: 100 }, errorPx: 10, bias: { x: 0, y: 0 }, points: 9, model: { models: {} } });
     const r = await deleteAllVoiceClipsAndKeys();
     expect(r).toEqual({ clips: 1, keys: 1, calibration: true });
-    expect(await loadGazeCalibration()).toBeUndefined();
+    expect(await listGazeCalibrations()).toEqual([]);
     expect(await listClips()).toEqual([]);
     expect(await (await db()).count('secrets')).toBe(0);
     expect((await listBoards()).map((b) => b.id)).toContain(DAILY_CARE_BOARD.id);

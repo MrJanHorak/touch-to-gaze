@@ -13,7 +13,7 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Touch** | Tap any tile. Phrase tiles speak immediately; the keyboard builds a message you speak with *Speak*. |
 | **Switch scanning** | 1 switch (auto-scan) or 2 switches (step / select), with debounce and key-repeat protection. Space and Enter act as switches. |
 | **Head pointer** | Real camera tracking with MediaPipe. Turn your head to move the pointer and look at a tile to select it. Centres itself automatically. Adjustable range and a left/right flip. *Needs testing with real users.* |
-| **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself the first time and reports its accuracy. After that it is remembered: each session starts with one dot, the full calibration only repeats if things have clearly moved (say, from wheelchair to bed), and small drift corrects itself as you select tiles. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
+| **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself the first time and reports its accuracy. After that it is remembered, separately for each position you use (wheelchair, bed, recliner, up to four). Each session starts with one dot that picks the right one; a full calibration only runs for a position it hasn't seen before, and small drift corrects itself as you select tiles. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
 | **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
 | **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
 | **Voice** | The device's built-in voices, plus playback of recorded clips tied to board buttons (marked *● my voice*). Your own synthesised voice (Phonon, on-device) and recording clips in the app are in progress. |
@@ -30,6 +30,8 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Webcam gaze, step 2:** the chosen area fills the board, with every phrase in the same relative position. | **Settings** are built from the same large tiles, so they work with gaze and switches too. |
 | ![Gaze calibration: one dot at a time, with a warning when the eyes can't be seen](docs/screenshots/gaze-calibration.png) | ![Settings for webcam gaze: allow camera, calibrate, 5 or 9 dots, pause after lost tracking](docs/screenshots/settings-webcam-gaze.png) |
 | **Gaze calibration:** look at each dot. It warns if it can't see your eyes and stops early rather than wearing you out. | **Webcam gaze settings:** calibrate again, fewer dots for tired days, and how soon to pause when tracking is lost. |
+| ![Settings, Positions: saved calibrations for In bed and Wheelchair, names to pick from, recalibrate, new position, forget](docs/screenshots/settings-gaze-positions.png) | |
+| **Positions:** one calibration per place you use the app. Names are picked, never typed. | |
 | ![Paused: rest your eyes; hold Wake then Confirm to resume](docs/screenshots/pause.png) | |
 | **Pause:** rest your eyes without selecting anything. | |
 
@@ -73,6 +75,7 @@ The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
 2. **Stage 2: vision and voice** (in progress)
    - ✅ Camera consent, offline face model, head pointer
    - ✅ Webcam eye gaze with calibration, and handling for drooping eyelids and lost tracking
+   - ✅ Saved calibrations for each position (wheelchair, bed, recliner)
    - ⬜ Testing both camera modes with real users
    - ⬜ Your own voice on-device (Phonon), and optionally ElevenLabs with your own key
    - ⬜ Message banking: record clips in the app and tie them to buttons

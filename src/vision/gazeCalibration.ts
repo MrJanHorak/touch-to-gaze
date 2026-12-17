@@ -57,6 +57,10 @@ export interface SavedGazeCalibration {
   bias: { x: number; y: number };
   points: number;
   model: GazeModelJSON;
+  /** Position name, e.g. "In bed" (D-014). Missing in calibrations saved before positions existed. */
+  name?: string;
+  /** Last time this position was picked, for replacing the oldest when the list is full. */
+  lastUsedAt?: number;
 }
 
 /** Ridge regression on standardised features, one output. */

@@ -5,7 +5,7 @@ import type { ObfBoard } from '../types/obf';
 /** off → starting → on ⇄ no-face; denied / unavailable / error are terminal until retried. */
 export type CameraState = 'off' | 'starting' | 'on' | 'no-face' | 'denied' | 'unavailable' | 'error';
 
-export type SettingsSection = 'home' | 'input' | 'timing' | 'voice' | 'boards' | 'developer' | 'privacy';
+export type SettingsSection = 'home' | 'input' | 'positions' | 'timing' | 'voice' | 'boards' | 'developer' | 'privacy';
 
 export interface AppState {
   settings: Settings;
@@ -46,6 +46,9 @@ export interface AppState {
   calibration: { kind: 'full' | 'check'; index: number; total: number; x: number; y: number; collecting: boolean; eyesMissing: boolean } | null;
   /** Held-out calibration error in CSS px for this session (null = not calibrated). Memory only. */
   gazeAccuracyPx: number | null;
+  /** Saved gaze positions (names and accuracy only) and which one is in use. */
+  gazeProfiles: import('../vision/gazeProfiles').ProfileSummary[];
+  gazeProfileId: string | null;
 
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
@@ -78,6 +81,8 @@ export const useApp = create<AppState>()((set) => ({
   cameraStream: null,
   calibration: null,
   gazeAccuracyPx: null,
+  gazeProfiles: [],
+  gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
   set: (patch) => set(patch),
 }));
