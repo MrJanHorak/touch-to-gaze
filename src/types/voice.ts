@@ -32,4 +32,15 @@ export interface MessageClip {
   mimeType: string;
   durationMs?: number;
   createdAt: number;
+  /** The words spoken, so typed messages and board buttons can find it (D-015). */
+  text?: string;
+  /** Library prompt it answers, if any. */
+  promptId?: string;
+  /** Other wordings it can stand in for. */
+  match?: string[];
+  category?: string;
+  /** 'yours' = the person's own words for a prompt: kept and playable, but not matched to typed text. */
+  kind?: 'say' | 'yours';
+  /** Recorded in the app, or imported from a handheld recorder or phone. */
+  source?: 'recorded' | 'imported';
 }

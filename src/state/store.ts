@@ -46,6 +46,11 @@ export interface AppState {
   calibration: { kind: 'full' | 'check'; index: number; total: number; x: number; y: number; collecting: boolean; eyesMissing: boolean } | null;
   /** Held-out calibration error in CSS px for this session (null = not calibrated). Memory only. */
   gazeAccuracyPx: number | null;
+  /** Message bank (D-015): recordings (metadata only) and progress. */
+  bankClips: import('./messageBank').ClipMeta[];
+  bankProgress: import('../messageBank/planner').BankProgress;
+  bankOpen: boolean;
+
   /** Saved gaze positions (names and accuracy only) and which one is in use. */
   gazeProfiles: import('../vision/gazeProfiles').ProfileSummary[];
   gazeProfileId: string | null;
@@ -81,6 +86,9 @@ export const useApp = create<AppState>()((set) => ({
   cameraStream: null,
   calibration: null,
   gazeAccuracyPx: null,
+  bankClips: [],
+  bankProgress: { skipped: [], later: [], days: {} },
+  bankOpen: false,
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

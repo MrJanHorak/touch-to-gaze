@@ -6,6 +6,7 @@ import { PointerOverlay } from './components/PointerOverlay';
 import { GeometryOverlay } from './components/GeometryOverlay';
 import { Notice } from './components/Notice';
 import { GazeCalibration } from './components/GazeCalibration';
+import { MessageBankScreen } from './components/MessageBankScreen';
 
 export default function App() {
   const ready = useApp((s) => s.settingsLoaded);
@@ -17,6 +18,7 @@ export default function App() {
       <SnoozeOverlay />
       <GeometryOverlay />
       <PointerOverlay />
+      <MessageBankScreen />
       <GazeCalibration />
       <Notice />
     </>

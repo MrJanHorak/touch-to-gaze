@@ -16,7 +16,7 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself the first time and reports its accuracy. After that it is remembered, separately for each position you use (wheelchair, bed, recliner, up to four). Each session starts with one dot that picks the right one; a full calibration only runs for a position it hasn't seen before, and small drift corrects itself as you select tiles. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
 | **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
 | **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
-| **Voice** | The device's built-in voices, plus playback of recorded clips tied to board buttons (marked *● my voice*). Your own synthesised voice (Phonon, on-device) and recording clips in the app are in progress. |
+| **Voice** | The device's built-in voice, offline. **Message bank:** record phrases in your own voice while you can, a few a day, guided by a 340-phrase list across 17 topics (everyday words, care needs, love and names, humour, sounds, legacy messages and more). Recordings play automatically on matching board buttons (marked *● my voice*) and when you type the same words, and can be exported as WAV files. A synthesised voice of your own is in progress. |
 | **Safety** | Large, always-visible *Pause*. Waking needs a hold and then a confirm in the opposite corner. Several layers stop accidental selections while you are just looking around. |
 | **Offline** | Installable app (PWA). Boards, keyboard, prediction, device voice and the camera models work with no network. |
 
@@ -34,6 +34,10 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Positions:** one calibration per place you use the app. Names are picked, never typed. | |
 | ![Paused: rest your eyes; hold Wake then Confirm to resume](docs/screenshots/pause.png) | |
 | **Pause:** rest your eyes without selecting anything. | |
+| ![Message bank: before you start, tips and how many phrases a day](docs/screenshots/message-bank-tips.png) | ![Message bank: the phrase Yes with Record, Import a file, Later, Not for me](docs/screenshots/message-bank-prompt.png) |
+| **Message bank tips:** little and often, with a daily goal you choose. | **Recording:** one phrase at a time, with coaching. Import from a handheld recorder too. |
+| ![Message bank topics: 17 topics with how many are recorded](docs/screenshots/message-bank-topics.png) | ![Message bank: That's 5 today. Well done. Rest your voice now.](docs/screenshots/message-bank-rest.png) |
+| **Topics:** pick one, or let today's mix choose the most useful first. | **Rest:** after the day's goal it suggests stopping, without forcing it. |
 
 ## Try it
 
@@ -50,6 +54,7 @@ Open the printed URL.
 - **Gaze layouts with a mouse:** *Settings → Developer → Simulate gaze error*, then hover over tiles without clicking.
 - **Head pointer:** *Settings → Input → Head pointer → Allow camera*. Look at the middle of the screen for a second to centre, then turn your head. If the pointer moves the wrong way, turn on *Flip left/right*.
 - **Switch:** *Settings → Input → Switch scan*. Press Space to start and select. With 2 switches, Space moves on and Enter selects.
+- **Message bank:** *Settings → Voice → Record messages in my voice*. Start with the tips, then record a few. Each kept recording plays on any board button with the same words.
 - **Pause:** the big *Pause gaze* tile. To wake, hold on *Wake*, then select *Confirm* in the bottom-left.
 
 | Command | What it does |
@@ -78,7 +83,7 @@ The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
    - ✅ Saved calibrations for each position (wheelchair, bed, recliner)
    - ⬜ Testing both camera modes with real users
    - ⬜ Your own voice on-device (Phonon), and optionally ElevenLabs with your own key
-   - ⬜ Message banking: record clips in the app and tie them to buttons
+   - ✅ Message banking: guided phrase list, a few a day, record or import, plays on matching buttons, export as WAV
    - ⬜ Wishes for your voice data after death
 3. **Stage 3: accessibility audit:** board editor, board import/export (`.obf` / `.obz`), screen-reader pass, and a usability session with an SLP and people living with ALS/MND
 

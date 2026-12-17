@@ -5,6 +5,7 @@ import { HeadPoseDriver } from '../input/drivers/HeadPoseDriver';
 import { clearGazeCalibration, GazeDriver } from '../input/drivers/GazeDriver';
 import { activatePosition, activePosition, deletePosition, renamePosition } from './gazePositions';
 import { cancelGazeCalibration, runGazeCalibration } from './gazeCalibrationFlow';
+import { clipForMessage } from './messageBank';
 import { bumpUsage } from '../storage/db';
 import { learnPhrase } from '../prediction/usage';
 import { buttonActions, buttonText } from '../obf/validate';
@@ -43,7 +44,8 @@ export function speakUtterance(): void {
   const text = getApp().utterance.trim();
   if (!text) return;
   utteranceSpoken = true;
-  void voice.say(text);
+  // If these exact words are banked, say them in the person's own recorded voice.
+  void voice.say(text, clipForMessage(text));
   learnPhrase(text);
   void bumpUsage(text).catch(() => {});
 }
@@ -208,6 +210,19 @@ export function forgetGazePosition(id: string): void {
 export function recentreHead(): void {
   HeadPoseDriver.active?.recentre();
   getApp().set({ notice: 'Look at the middle of the screen for a moment' });
+}
+
+/** Open the message bank (from Settings → Voice). Closing it returns to Settings. */
+export function openMessageBank(): void {
+  input.registry.popScope('settings');
+  input.registry.pushScope('bank');
+  getApp().set({ settingsOpen: false, bankOpen: true });
+}
+
+export function closeMessageBank(): void {
+  input.registry.popScope('bank');
+  getApp().set({ bankOpen: false });
+  openSettings('voice');
 }
 
 export function setInputMode(mode: InputMode): void {

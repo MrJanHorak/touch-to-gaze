@@ -44,6 +44,9 @@ export interface Settings {
   /** Webcam gaze: calibration targets. 5 is quicker for tired days; 9 is more accurate. */
   gazeCalibrationPoints: 5 | 9;
 
+  /** Message bank: how many recordings to suggest per day before resting (D-015). */
+  bankDailyGoal: number;
+
   /* Voice */
   voiceEngine: VoiceEngineId;
   webVoiceURI: string | null;
@@ -79,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   headInvertX: false,
   gazeAutoPauseSec: 15,
   gazeCalibrationPoints: 9,
+  bankDailyGoal: 10,
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   volume: 1,

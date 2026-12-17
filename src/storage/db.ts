@@ -3,6 +3,7 @@ import type { ObfBoard } from '../types/obf';
 import type { MessageClip } from '../types/voice';
 import type { Settings } from '../types/settings';
 import type { SavedGazeCalibration } from '../vision/gazeCalibration';
+import type { BankProgress } from '../messageBank/planner';
 
 /*
  * Everything is stored on this device only. Nothing here is ever sent to a server.
@@ -18,10 +19,12 @@ interface TtgDB extends DBSchema {
   usage: { key: string; value: { text: string; count: number; lastUsed: number } };
   /** Fitted gaze model only: numbers, never images or landmarks (docs/PRIVACY.md). */
   calibration: { key: string; value: SavedGazeCalibration };
+  /** Message-bank progress: skipped / later prompts and recordings per day (D-015). */
+  bank: { key: string; value: BankProgress };
 }
 
 const DB_NAME = 'touch-to-gaze';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase<TtgDB>> | null = null;
 
@@ -37,6 +40,7 @@ export function db(): Promise<IDBPDatabase<TtgDB>> {
         d.createObjectStore('usage', { keyPath: 'text' });
       }
       if (oldVersion < 2) d.createObjectStore('calibration');
+      if (oldVersion < 3) d.createObjectStore('bank');
     },
   });
   return dbPromise;
@@ -70,6 +74,17 @@ export async function putClip(c: MessageClip): Promise<void> {
 }
 export async function listClips(): Promise<MessageClip[]> {
   return (await db()).getAll('clips');
+}
+export async function deleteClip(id: string): Promise<void> {
+  await (await db()).delete('clips', id);
+}
+
+/* Message-bank progress */
+export async function loadBankProgress(): Promise<BankProgress | undefined> {
+  return (await db()).get('bank', 'progress');
+}
+export async function saveBankProgress(p: BankProgress): Promise<void> {
+  await (await db()).put('bank', p, 'progress');
 }
 
 /* Phrase usage (local learning for prediction) */
@@ -106,7 +121,7 @@ export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; key
   const clips = await d.count('clips');
   const keys = await d.count('secrets');
   const calibration = (await d.count('calibration')) > 0;
-  const tx = d.transaction(['clips', 'secrets', 'calibration'], 'readwrite');
-  await Promise.all([tx.objectStore('clips').clear(), tx.objectStore('secrets').clear(), tx.objectStore('calibration').clear(), tx.done]);
+  const tx = d.transaction(['clips', 'secrets', 'calibration', 'bank'], 'readwrite');
+  await Promise.all([tx.objectStore('clips').clear(), tx.objectStore('secrets').clear(), tx.objectStore('calibration').clear(), tx.objectStore('bank').clear(), tx.done]);
   return { clips, keys, calibration };
 }

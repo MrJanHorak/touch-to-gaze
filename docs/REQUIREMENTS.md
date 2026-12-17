@@ -40,7 +40,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | R-16 | `VoiceEngine` abstraction with automatic fallback (cloud → local → device). | Never leave the user voiceless. | ✅ manager; engines below |
 | R-17 | `local-wasm` own voice via `phonon-tts`, streaming, cancellable with `AbortController`. | Own voice, offline, no per-character billing. | ⬜ Stage 2 |
 | R-18 | `elevenlabs-byok` streaming for Impact Program / Bridging Voice users; auto-fallback offline. | Free Pro licences exist for people with ALS. | ⬜ Stage 2 |
-| R-19 | Message banking: record/upload clips, bind to board buttons, "my voice" badge, instant playback. | Authentic laughter, "I love you". | 🟡 playback + badge done; record/upload UI Stage 2 |
+| R-19 | Message banking: record/upload clips, bind to board buttons, "my voice" badge, instant playback. | Authentic laughter, "I love you". | ✅ record/import, guided library + daily goal, auto-link to matching buttons and typed messages, export (D-015); own-words recordings not yet on a board |
 
 ## Privacy & consent
 

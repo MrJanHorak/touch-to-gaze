@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useApp, type SettingsSection } from '../../state/store';
-import { addGazePosition, calibrateGaze, closeSettings, forgetGazePosition, nameGazePosition, selectGazePosition, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
+import { addGazePosition, calibrateGaze, openMessageBank, closeSettings, forgetGazePosition, nameGazePosition, selectGazePosition, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
 import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
 import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG } from '../../types/settings';
 import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
 import { voice } from '../../voice/VoiceManager';
 import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
 import { clearGazeCalibration } from '../../input/drivers/GazeDriver';
+import { afterRecordingsWiped } from '../../state/messageBank';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
 import { Tile } from '../Tile';
 import { Choice, Row, Stepper, Toggle } from './controls';
@@ -248,6 +249,7 @@ function TimingSection() {
 
 function VoiceSection() {
   const s = useApp((st) => st.settings);
+  const banked = useApp((st) => st.bankClips.length);
   const update = useApp((st) => st.updateSettings);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => WebSpeechEngine.voices());
   useEffect(() => {
@@ -290,11 +292,19 @@ function VoiceSection() {
           🔊 Test
         </Tile>
       </Row>
+      <Row title="Message bank" hint="Record phrases in your own voice while you can. They play instead of the device voice.">
+        <Tile id="bank-open" label={`Record messages, ${banked} saved`} scope="settings" group="bank-open" groupOrder={22} onActivate={openMessageBank} className="flex-1 text-xl">
+          <span className="pointer-events-none flex flex-col items-center">
+            <span>🎙 Record messages in my voice</span>
+            <span className="text-sm font-normal text-muted">{banked ? `${banked} saved` : 'A few phrases a day'}</span>
+          </span>
+        </Tile>
+      </Row>
       <Row title="Volume">
-        <Stepper id="volume" label="volume" groupOrder={22} value={s.volume} display={`${Math.round(s.volume * 100)}%`} min={0.1} max={1} step={0.1} onChange={(v) => update({ volume: v })} />
+        <Stepper id="volume" label="volume" groupOrder={23} value={s.volume} display={`${Math.round(s.volume * 100)}%`} min={0.1} max={1} step={0.1} onChange={(v) => update({ volume: v })} />
       </Row>
       <Row title="Speaking rate">
-        <Stepper id="rate" label="speaking rate" groupOrder={23} value={s.rate} display={`${s.rate.toFixed(1)}×`} min={0.5} max={2} step={0.1} onChange={(v) => update({ rate: v })} />
+        <Stepper id="rate" label="speaking rate" groupOrder={24} value={s.rate} display={`${s.rate.toFixed(1)}×`} min={0.5} max={2} step={0.1} onChange={(v) => update({ rate: v })} />
       </Row>
     </>
   );
@@ -342,6 +352,7 @@ function PrivacySection() {
     try {
       const r = await deleteAllVoiceClipsAndKeys();
       clearGazeCalibration();
+      await afterRecordingsWiped();
       set({ notice: `Deleted ${r.clips} voice clip(s), ${r.keys} key(s)${r.calibration ? ' and the gaze calibration' : ''} from this device.` });
     } catch {
       set({ notice: 'Could not delete: storage unavailable.' });

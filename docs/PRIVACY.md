@@ -9,8 +9,8 @@ Voice and face data are biometric data under Illinois BIPA and GDPR Article 9; s
 3. **No telemetry.** No analytics, crash reporting or third-party scripts/fonts/CDNs. All assets (including MediaPipe WASM and models) are self-hosted and precached. The Content-Security-Policy in `index.html` (`connect-src 'self'`) enforces this in the browser: MediaPipe's built-in usage logging to Google is blocked by it (D-011). Never loosen it without a consent screen.
 4. **Cloud is opt-in.** A cloud TTS or LLM request happens only after the user has (a) supplied their own key and (b) agreed to a plain-language consent screen naming the provider, what is sent (text only), and how to revoke. Record `consentedAt` with the key.
 5. **Keys:** stored only in the local `secrets` IndexedDB store. Never hardcoded, never in URLs, never logged, never exported in board files.
-6. **Recordings:** message-bank clips live in the local `clips` store. Exporting them in an `.obz` is an explicit user action.
-7. **Wipe:** *Settings → Privacy → Delete voice clips, keys & calibration* clears `clips`, `secrets` and `calibration` after a confirm. Keep it working and keep it one confirm away.
+6. **Recordings:** message-bank clips live in the local `clips` store; progress (skipped prompts, counts per day) in `bank`. The microphone is used only while *Record* is active, with a visible red indicator. *Export all recordings* builds a zip on the device and downloads it; nothing is uploaded. Exporting in an `.obz` is likewise an explicit user action.
+7. **Wipe:** *Settings → Privacy → Delete voice clips, keys & calibration* clears `clips`, `secrets`, `calibration` and `bank` after a confirm, and removes recordings from board buttons. Keep it working and keep it one confirm away.
 
 ## Legacy / post-mortem preference (Stage 2)
 
