@@ -151,9 +151,10 @@ function Cell(p: { board: ObfBoard; b: ObfButton | null | undefined; r: number; 
         p.onDone?.();
         pressBoardButton(board, b);
       }}
-      className={p.big ? 'text-[clamp(1.4rem,3vw,3rem)]' : 'text-[clamp(1rem,2vw,1.9rem)]'}
+      className={labelSize(b.label ?? b.vocalization ?? '', !!p.big)}
       badge={
-        hasAuthenticClip(board, b) ? (
+        // On the generated "My voice" board every button is the person's voice, so the badge would only cover the words.
+        hasAuthenticClip(board, b) && !board.ext_ttg_generated ? (
           <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink" title="Authentic clip">
             ● my voice
           </span>
@@ -163,4 +164,11 @@ function Cell(p: { board: ObfBoard; b: ObfButton | null | undefined; r: number; 
       }
     />
   );
+}
+
+/** Long phrases (common on "My voice") get smaller text so they are not cut off. */
+function labelSize(label: string, big: boolean): string {
+  if (label.length > 28) return big ? 'text-[clamp(1.1rem,2.2vw,2.2rem)]' : 'text-[clamp(0.8rem,1.3vw,1.3rem)]';
+  if (label.length > 14) return big ? 'text-[clamp(1.25rem,2.6vw,2.6rem)]' : 'text-[clamp(0.9rem,1.6vw,1.6rem)]';
+  return big ? 'text-[clamp(1.4rem,3vw,3rem)]' : 'text-[clamp(1rem,2vw,1.9rem)]';
 }

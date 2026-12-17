@@ -9,6 +9,7 @@ import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
 import { clearGazeCalibration } from '../../input/drivers/GazeDriver';
 import { afterRecordingsWiped } from '../../state/messageBank';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
+import { isMyVoiceBoard } from '../../messageBank/myVoiceBoard';
 import { Tile } from '../Tile';
 import { Choice, Row, Stepper, Toggle } from './controls';
 
@@ -315,8 +316,8 @@ function BoardsSection() {
   const root = useApp((s) => s.settings.rootBoardId);
   return (
     <>
-      <Row title="Home board" hint="Import / export of .obf and .obz boards arrives in Stage 3">
-        <Choice id="board" groupOrder={20} value={root} onChange={(id) => { switchRootBoard(id); closeSettings(); }} options={Object.values(boards).map((b) => ({ value: b.id, label: b.name ?? b.id }))} />
+      <Row title="Home board" hint="“My voice” is always on the side. Import / export of .obf and .obz boards arrives in Stage 3">
+        <Choice id="board" groupOrder={20} value={root} onChange={(id) => { switchRootBoard(id); closeSettings(); }} options={Object.values(boards).filter((b) => !isMyVoiceBoard(b.id)).map((b) => ({ value: b.id, label: b.name ?? b.id }))} />
       </Row>
     </>
   );

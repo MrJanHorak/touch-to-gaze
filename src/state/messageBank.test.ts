@@ -7,6 +7,8 @@ import { DAILY_CARE_BOARD, FAMILY_BOARD } from '../obf/starterBoards';
 import { PROMPTS } from '../messageBank/library';
 import { dayKey } from '../messageBank/planner';
 import { encodeWav } from '../messageBank/audio';
+import { MY_VOICE_ID, PER_PAGE, pageId } from '../messageBank/myVoiceBoard';
+import { toggleMyVoice } from './actions';
 // Node's Blob survives fake-indexeddb's structured clone (jsdom's does not); real browsers store Blobs natively.
 import { Blob as NodeBlob } from 'node:buffer';
 
@@ -92,5 +94,36 @@ describe('message bank', () => {
     expect(r.linkedButtons).toBe(0);
     expect(clipForMessage('Your favourite saying or catchphrase')).toBeUndefined();
     expect(getApp().bankClips).toHaveLength(1);
+  });
+
+  it('keeps the My voice board in step with the recordings', async () => {
+    expect(getApp().boards[MY_VOICE_ID]!.buttons.some((b) => b.id === 'mv-record')).toBe(true); // empty state
+    const { id } = await keepRecording(wav(), { text: 'Your favourite saying or catchphrase', kind: 'yours', source: 'recorded' });
+    const board = getApp().boards[MY_VOICE_ID]!;
+    const btn = board.buttons.find((b) => b.id === `mv-${id}`)!;
+    expect(board.sounds.find((x) => x.id === btn.sound_id)?.ext_ttg_clip_id).toBe(id);
+    expect(board.buttons.some((b) => b.id === 'mv-record')).toBe(false);
+    // Generated, so never written to storage.
+    expect(await getBoard(MY_VOICE_ID)).toBeUndefined();
+    await deleteRecording(id);
+    expect(getApp().boards[MY_VOICE_ID]!.buttons.some((b) => b.id === `mv-${id}`)).toBe(false);
+  });
+
+  it('the side tile opens My voice and takes you back again', async () => {
+    getApp().set({ boardStack: [DAILY_CARE_BOARD.id] });
+    toggleMyVoice();
+    expect(getApp().boardStack).toEqual([DAILY_CARE_BOARD.id, MY_VOICE_ID]);
+    toggleMyVoice();
+    expect(getApp().boardStack).toEqual([DAILY_CARE_BOARD.id]);
+  });
+
+  it('if the page you are on disappears, you are stepped back safely', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i <= PER_PAGE; i++) ids.push((await keepRecording(wav(), { text: `Phrase ${i}`, source: 'recorded' })).id);
+    expect(getApp().boards[pageId(1)]).toBeDefined();
+    getApp().set({ boardStack: [DAILY_CARE_BOARD.id, MY_VOICE_ID, pageId(1)] });
+    await deleteRecording(ids.at(-1)!);
+    expect(getApp().boards[pageId(1)]).toBeUndefined();
+    expect(getApp().boardStack).toEqual([DAILY_CARE_BOARD.id, MY_VOICE_ID]);
   });
 });

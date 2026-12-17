@@ -12,7 +12,7 @@ export const OBF_FORMAT = 'open-board-0.1' as const;
 export type ObfSpecAction = ':space' | ':home' | ':speak' | ':clear' | ':backspace' | ':shift' | ':capitalize' | ':lowercase';
 
 /** App-specific actions, namespaced per the spec's `ext_` rule. */
-export type TtgAction = 'ext_ttg_snooze' | 'ext_ttg_back' | 'ext_ttg_settings';
+export type TtgAction = 'ext_ttg_snooze' | 'ext_ttg_back' | 'ext_ttg_settings' | 'ext_ttg_message_bank';
 
 export type ObfAction = ObfSpecAction | TtgAction | `+${string}` | `ext_${string}`;
 

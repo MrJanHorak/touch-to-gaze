@@ -1,13 +1,16 @@
 import { useApp } from '../state/store';
-import { openSettings, snooze } from '../state/actions';
+import { openSettings, snooze, toggleMyVoice } from '../state/actions';
+import { isMyVoiceBoard } from '../messageBank/myVoiceBoard';
 import { INPUT_MODE_LABELS } from '../types/input';
 import { Tile } from './Tile';
 import { CameraIndicator } from './CameraIndicator';
 
-/** Persistent, oversized Pause tile plus Settings — same place in every mode. */
+/** Persistent, oversized Pause tile, My voice and Settings — same place in every mode. */
 export function SideControls() {
   const mode = useApp((s) => s.settings.inputMode);
   const status = useApp((s) => s.driverStatus);
+  const recordings = useApp((s) => s.bankClips.length);
+  const onMyVoice = useApp((s) => s.boardStack.some(isMyVoiceBoard));
   return (
     <aside className="flex min-h-0 w-[15vw] min-w-40 flex-col gap-2">
       <Tile
@@ -26,7 +29,25 @@ export function SideControls() {
           <span>Pause gaze</span>
         </span>
       </Tile>
-      <Tile id="side-settings" label="Settings" group="side" groupOrder={900} order={1} preview="settings" onActivate={() => openSettings()} className="flex-1 text-xl">
+      {/* Same place in every mode and on every board: the person's own recordings, one look away. */}
+      <Tile
+        id="side-my-voice"
+        label={onMyVoice ? 'Leave My voice' : `My voice, ${recordings} recordings`}
+        group="side"
+        groupOrder={900}
+        order={1}
+        preview="my voice"
+        selected={onMyVoice}
+        onActivate={toggleMyVoice}
+        className="h-[18vh] min-h-24 text-xl"
+        bg={onMyVoice ? undefined : '#2c4a3e'}
+      >
+        <span className="pointer-events-none flex flex-col items-center gap-1">
+          <span>{onMyVoice ? '◂ Back' : '● My voice'}</span>
+          <span className="text-sm font-normal text-muted">{onMyVoice ? 'to my board' : recordings ? `${recordings} recordings` : 'none yet'}</span>
+        </span>
+      </Tile>
+      <Tile id="side-settings" label="Settings" group="side" groupOrder={900} order={2} preview="settings" onActivate={() => openSettings()} className="flex-1 text-xl">
         <span className="pointer-events-none flex flex-col items-center gap-1">
           <span className="text-3xl">⚙</span>
           <span>Settings</span>

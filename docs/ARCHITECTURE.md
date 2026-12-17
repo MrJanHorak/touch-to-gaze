@@ -42,7 +42,7 @@
 | `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |
 | `src/vision/` | `MediaPipeTracker` (one camera + FaceLandmarker, shared, ref-counted), pure maths: `headPose`, `gazeFeatures`, `gazeCalibration` |
 | `src/state/gazeCalibrationFlow.ts` | Calibration sequence (dots, timing, retries) and one-dot start-up check, in their own `calibration` target scope |
-| `src/messageBank/` | Phrase library, daily planner, audio helpers (WAV, trim, level), linking rules, microphone recorder |
+| `src/messageBank/` | Phrase library, daily planner, audio helpers (WAV, trim, level), linking rules, microphone recorder, generated "My voice" board |
 | `src/state/messageBank.ts` | Recordings and progress: keep, link to boards, typed-message lookup, export zip, privacy wipe |
 | `src/state/gazePositions.ts` | Saved gaze calibrations per position (load, pick, rename, forget, persist); rules in `src/vision/gazeProfiles.ts` |
 | `src/boot.ts` | Load settings/boards, seed starters, start input |

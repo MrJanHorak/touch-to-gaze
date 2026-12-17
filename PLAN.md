@@ -40,7 +40,7 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
   - **Found 2026-12-16:** the browser build of `phonon-tts` cannot make a voice from recordings; it only loads ready-made voice `.safetensors` files. Phonon's `scripts/clone-voice.py` makes one from ~10 s of clear speech, but needs a Gradium account and API key (a cloud step). So "your own voice" on-device = clone once (with consent) elsewhere, then import the file here; after that it speaks offline. The voice-file import UI matters more than expected.
 - [ ] `ElevenLabsEngine` (`elevenlabs-byok`): streaming endpoint, `eleven_flash_v2_5`, consent gate, key in `secrets` store, offline fallback (R-18, R-21)
 - [x] Message bank (R-19, D-015): Settings → Voice → *Record messages in my voice*. 340-phrase library in our own words across 17 topics (`src/messageBank/library.ts`), including "your own words" prompts and legacy messages; a daily goal (default 10) with a gentle "rest your voice" card and *Record 5 more anyway*; topics, Later, Not for me; record in the app (no noise suppression) or import from a handheld recorder or phone; level check; silence trimmed; stored as 16-bit mono WAV; links itself to every board button that says the same thing, and a typed message that matches a banked phrase plays the recording; *My recordings* to play or delete; *Export all* as a zip of WAVs + `messages.csv` for safe keeping or voice banking ("double dipping").
-  - [ ] A "My voice" board: own-words recordings (stories, nicknames) can be played from *My recordings* but not yet from a board. Generate a paged board of them, or add binding in the Stage 3 board editor.
+  - [x] "My voice" board (D-016): generated from the recordings, opened from a side tile that is in the same place in every mode and on every board; Yes / No / Back / Snooze / Speak in the starter boards' cells; recordings oldest first so nothing moves when one is added; own-words recordings in a different colour; *More ▸* pages; never stored, rebuilt on every change.
   - [ ] Real-world test: record with a real microphone and a handheld-recorder import; check the level thresholds feel right.
 - [ ] Legacy / post-mortem voice preference in Privacy (R-22)
 - [ ] Optional BYOK LLM `ExpansionProvider` with consent (R-14)
@@ -48,7 +48,13 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 ## Stage 3 — Accessibility & OBF audit ⬜
 
 - [ ] `.obf` import/export; `.obz` (JSZip) import/export with bundled images + sound clips; round-trip tests (R-24)
-- [ ] Board editor operable without fine touch (add/rename/recolour cells, bind clips)
+- [ ] Board editor operable without fine touch (add/rename/recolour cells, bind clips). Requested by the owner 2026-12-16 ("should people be able to make their own boards?" → yes). Design notes:
+  - Two ways in: *quick edit* on the board itself for the person (long dwell on a cell → change words / pick a recording / move / remove), and a fuller editor for family and SLPs.
+  - Everything from Tiles; typing uses the app's own keyboard (no text fields).
+  - New boards start from a template (4×4 with Yes / No / Back / Snooze / Speak already in their usual cells), so muscle memory survives custom boards (R-01).
+  - Pin a recording from *My voice* onto any board.
+  - Undo for every change; never lose a board (keep the previous version).
+  - Export / import `.obf` / `.obz` so an SLP can prepare boards elsewhere (R-24).
 - [ ] Audit: every drawer/modal fully navigable by switch and webcam gaze, no traps (R-12); automated test that walks scan groups through every settings section
 - [ ] Screen-size calibration (credit-card width) for accurate px/cm
 - [ ] Screen reader pass (labels, live regions); prefers-reduced-motion respected

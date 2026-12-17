@@ -6,6 +6,7 @@ import { clearGazeCalibration, GazeDriver } from '../input/drivers/GazeDriver';
 import { activatePosition, activePosition, deletePosition, renamePosition } from './gazePositions';
 import { cancelGazeCalibration, runGazeCalibration } from './gazeCalibrationFlow';
 import { clipForMessage } from './messageBank';
+import { isMyVoiceBoard, MY_VOICE_ID } from '../messageBank/myVoiceBoard';
 import { bumpUsage } from '../storage/db';
 import { learnPhrase } from '../prediction/usage';
 import { buttonActions, buttonText } from '../obf/validate';
@@ -110,6 +111,8 @@ export function runAction(a: string): void {
       return snooze();
     case 'ext_ttg_settings':
       return openSettings();
+    case 'ext_ttg_message_bank':
+      return openMessageBank();
   }
 }
 
@@ -210,6 +213,17 @@ export function forgetGazePosition(id: string): void {
 export function recentreHead(): void {
   HeadPoseDriver.active?.recentre();
   getApp().set({ notice: 'Look at the middle of the screen for a moment' });
+}
+
+/**
+ * Side tile: open the "My voice" board, or, if it is already showing, go back
+ * to where the user was (same tile toggles, so it is easy to undo by gaze).
+ */
+export function toggleMyVoice(): void {
+  const { boardStack, set } = getApp();
+  const at = boardStack.findIndex(isMyVoiceBoard);
+  if (at > 0) set({ boardStack: boardStack.slice(0, at), boardQuadrant: null });
+  else openBoard(MY_VOICE_ID);
 }
 
 /** Open the message bank (from Settings → Voice). Closing it returns to Settings. */

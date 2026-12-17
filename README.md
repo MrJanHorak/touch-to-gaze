@@ -16,7 +16,7 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself the first time and reports its accuracy. After that it is remembered, separately for each position you use (wheelchair, bed, recliner, up to four). Each session starts with one dot that picks the right one; a full calibration only runs for a position it hasn't seen before, and small drift corrects itself as you select tiles. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
 | **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
 | **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
-| **Voice** | The device's built-in voice, offline. **Message bank:** record phrases in your own voice while you can, a few a day, guided by a 340-phrase list across 17 topics (everyday words, care needs, love and names, humour, sounds, legacy messages and more). Recordings play automatically on matching board buttons (marked *● my voice*) and when you type the same words, and can be exported as WAV files. A synthesised voice of your own is in progress. |
+| **Voice** | The device's built-in voice, offline. **Message bank:** record phrases in your own voice while you can, a few a day, guided by a 340-phrase list across 17 topics (everyday words, care needs, love and names, humour, sounds, legacy messages and more). Recordings play automatically on matching board buttons (marked *● my voice*) and when you type the same words, every recording is on the **My voice** board (side tile, same place in every mode), and they can be exported as WAV files. A synthesised voice of your own is in progress. |
 | **Safety** | Large, always-visible *Pause*. Waking needs a hold and then a confirm in the opposite corner. Several layers stop accidental selections while you are just looking around. |
 | **Offline** | Installable app (PWA). Boards, keyboard, prediction, device voice and the camera models work with no network. |
 
@@ -38,6 +38,8 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Message bank tips:** little and often, with a daily goal you choose. | **Recording:** one phrase at a time, with coaching. Import from a handheld recorder too. |
 | ![Message bank topics: 17 topics with how many are recorded](docs/screenshots/message-bank-topics.png) | ![Message bank: That's 5 today. Well done. Rest your voice now.](docs/screenshots/message-bank-rest.png) |
 | **Topics:** pick one, or let today's mix choose the most useful first. | **Rest:** after the day's goal it suggests stopping, without forcing it. |
+| ![My voice board: every recording, own-words ones in brown, Yes No Back Snooze Speak in their usual places](docs/screenshots/my-voice-board.png) | |
+| **My voice:** every recording one look away. Yes, No, Snooze and Speak stay where they always are. | |
 
 ## Try it
 
@@ -84,8 +86,9 @@ The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
    - ⬜ Testing both camera modes with real users
    - ⬜ Your own voice on-device (Phonon), and optionally ElevenLabs with your own key
    - ✅ Message banking: guided phrase list, a few a day, record or import, plays on matching buttons, export as WAV
+   - ✅ My voice board with every recording
    - ⬜ Wishes for your voice data after death
-3. **Stage 3: accessibility audit:** board editor, board import/export (`.obf` / `.obz`), screen-reader pass, and a usability session with an SLP and people living with ALS/MND
+3. **Stage 3: accessibility audit:** board editor (make and change your own boards by gaze, switch or touch), board import/export (`.obf` / `.obz`), screen-reader pass, and a usability session with an SLP and people living with ALS/MND
 
 Details and open questions are in [`PLAN.md`](PLAN.md).
 
