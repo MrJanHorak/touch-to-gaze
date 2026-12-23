@@ -53,3 +53,30 @@ describe('abbreviation expansion', () => {
     expect(predict('i', opts(3)).length).toBeLessThanOrEqual(3);
   });
 });
+
+describe('suggestions with the person’s vocabulary', () => {
+  it('does not repeat phrases already on the board', async () => {
+    const { buildVocabulary } = await import('./vocabulary');
+    const vocab = buildVocabulary({ starterWords: STARTER_WORDS, phrases: STARTER_PHRASES, learned: new Map() });
+    const exclude = new Set(['i need water']);
+    const p = predict('i n w', { ...opts(), vocab, exclude });
+    expect(p.some((x) => x.label === 'I need water')).toBe(false);
+  });
+
+  it('offers the next word after a space, and a fix for a slip', async () => {
+    const { buildVocabulary } = await import('./vocabulary');
+    const vocab = buildVocabulary({ starterWords: STARTER_WORDS, phrases: STARTER_PHRASES, learned: new Map([['I need water', 2]]) });
+    expect(predict('I need ', { ...opts(), vocab })[0]?.label).toBe('water');
+    expect(predict('I need w', { ...opts(), vocab })[0]?.label).toBe('water');
+    const fix = predict('I need watwr', { ...opts(), vocab })[0];
+    expect(fix).toMatchObject({ kind: 'correction', label: 'water', apply: 'I need water ' });
+  });
+
+  it('never offers spelling fixes for an abbreviation that expands', async () => {
+    const { buildVocabulary } = await import('./vocabulary');
+    const vocab = buildVocabulary({ starterWords: STARTER_WORDS, phrases: STARTER_PHRASES, learned: new Map() });
+    const p = predict('inw', { ...opts(), vocab });
+    expect(p[0]?.label).toBe('I need water');
+    expect(p.some((x) => x.kind === 'correction')).toBe(false);
+  });
+});

@@ -10,7 +10,10 @@ import { ZoneKeyboard } from './ZoneKeyboard';
  */
 export function KeyboardArea() {
   const mode = useApp((s) => s.settings.inputMode);
-  const style = useApp((s) => s.settings.gazeKeyboard);
-  if (!requiresCoarseKeyboard(mode)) return <QwertyKeyboard />;
+  const gazeStyle = useApp((s) => s.settings.gazeKeyboard);
+  const pointerStyle = useApp((s) => s.settings.pointerKeyboard);
+  // Head pointer and eye trackers may choose larger keys; coarse webcam gaze never gets QWERTY.
+  const style = requiresCoarseKeyboard(mode) ? gazeStyle : mode === 'head' || mode === 'precision-dwell' ? pointerStyle : 'qwerty';
+  if (style === 'qwerty') return <QwertyKeyboard />;
   return style === 'zones' ? <ZoneKeyboard /> : <QuadrantZoomKeyboard />;
 }

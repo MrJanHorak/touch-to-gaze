@@ -1,3 +1,5 @@
+import { completions, isKnownPrefix, nextWords, tokens, type Vocabulary } from './vocabulary';
+import { suggestCorrections } from './autocorrect';
 /**
  * SpeakFaster-style abbreviation expansion, fully offline.
  *
@@ -16,7 +18,7 @@ export interface Prediction {
   label: string;
   /** Resulting full utterance if chosen. */
   apply: string;
-  kind: 'phrase' | 'word';
+  kind: 'phrase' | 'word' | 'correction';
 }
 
 export interface ExpansionProvider {
@@ -104,16 +106,27 @@ function midSentence(s: string): string {
 export interface PredictOptions {
   phrases: string[];
   words: string[];
+  /** The person's vocabulary (learned words, next-word pairs). Falls back to `words`. */
+  vocab?: Vocabulary;
+  /** Phrases already on the board in front of the person: one look away, so not suggested again. */
+  exclude?: Set<string>;
   /** Local usage counts keyed by exact phrase text. */
   usage?: Map<string, number>;
   max: number;
 }
 
+/** Lower-case words only, for comparing a suggestion with what is on the board. */
+export function normalizePhrase(s: string): string {
+  return tokens(s).join(' ');
+}
+
 export function predict(buffer: string, opts: PredictOptions): Prediction[] {
   const out: Prediction[] = [];
   const seen = new Set<string>();
+  const exclude = opts.exclude ?? new Set<string>();
   const push = (p: Prediction) => {
     const k = p.apply.toLowerCase();
+    if (p.kind === 'phrase' && exclude.has(normalizePhrase(p.label))) return;
     if (!seen.has(k) && out.length < opts.max) {
       seen.add(k);
       out.push(p);
@@ -141,19 +154,28 @@ export function predict(buffer: string, opts: PredictOptions): Prediction[] {
     }
   }
 
-  // Word completion for the last partial token.
   const last = /([\p{L}']+)$/u.exec(buffer);
+  const before = last?.[1] ? buffer.slice(0, buffer.length - last[1].length) : buffer;
+  const prevWord = tokens(before).at(-1) ?? null;
+
   if (last && last[1]) {
-    const partial = last[1].toLowerCase();
-    const before = buffer.slice(0, buffer.length - last[1].length);
-    for (const w of opts.words) {
-      if (w.toLowerCase().startsWith(partial) && w.toLowerCase() !== partial) {
-        push({ label: w, apply: `${before}${w} `, kind: 'word' });
-      }
+    const partial = last[1];
+    const lower = partial.toLowerCase();
+    // A typing slip? Offer the likely word first (shown in its own colour) —
+    // unless the letters are an abbreviation that already expanded into phrases.
+    const expanded = out.some((p) => p.kind === 'phrase');
+    if (opts.vocab && !expanded && lower.length >= 3 && !isKnownPrefix(opts.vocab, lower)) {
+      for (const c of suggestCorrections(lower, opts.vocab, 2)) push({ label: c.word, apply: `${before}${c.word} `, kind: 'correction' });
     }
+    // Completions: the person's own words first, then ones that fit after the previous word.
+    const list = opts.vocab ? completions(opts.vocab, lower, prevWord, opts.max) : opts.words.filter((w) => w.toLowerCase().startsWith(lower) && w.toLowerCase() !== lower);
+    for (const w of list) push({ label: w, apply: `${before}${w} `, kind: 'word' });
+  } else if (opts.vocab && buffer.trim() !== '' && /\s$/.test(buffer) && prevWord) {
+    // After a space: what usually comes next.
+    for (const w of nextWords(opts.vocab, prevWord, opts.max)) push({ label: w, apply: `${buffer}${w} `, kind: 'word' });
   }
 
-  // Empty buffer: offer most-used phrases as quick replies.
+  // Empty message: the person's most-used phrases as quick replies.
   if (buffer.trim() === '') {
     [...usage.entries()]
       .sort((a, b) => b[1] - a[1])

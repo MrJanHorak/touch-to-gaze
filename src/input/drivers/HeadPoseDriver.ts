@@ -1,7 +1,7 @@
 import type { InputContext, InputDriver, ScreenPoint } from '../../types/input';
 import { faceTracker, type FaceFrame } from '../../vision/MediaPipeTracker';
 import { anglesFromMatrix, CentreCalibrator, mapHeadToScreen, type HeadAngles } from '../../vision/headPose';
-import { PointSmoother } from '../smoothing';
+import { OneEuroPoint, STEADINESS } from '../smoothing';
 
 /**
  * Head pointer (R-03): head turn → pointer, via MediaPipe's facial
@@ -20,8 +20,8 @@ export class HeadPoseDriver implements InputDriver {
   private unsubscribe: (() => void) | null = null;
   private centre: HeadAngles | null = null;
   private calibrator = new CentreCalibrator();
-  // Light smoothing plus a tremor deadzone; dwell needs the pointer to sit still.
-  private smoother = new PointSmoother(0.35, 3);
+  // Adaptive smoothing: steady when nearly still (dwell), responsive when moving on purpose.
+  private smoother = new OneEuroPoint();
 
   get status(): string {
     return this.ctx?.getSettings().cameraConsent === false
@@ -75,7 +75,9 @@ export class HeadPoseDriver implements InputDriver {
       width: window.innerWidth,
       height: window.innerHeight,
     });
-    const smoothed = this.smoother.push(p.x, p.y);
+    const level = STEADINESS[s.headSteadiness] ?? STEADINESS.medium;
+    this.smoother.configure(level.minCutoff, level.beta);
+    const smoothed = this.smoother.push(p.x, p.y, f.timestamp);
     const point: ScreenPoint = { x: smoothed.x, y: smoothed.y, timestamp: f.timestamp, confidence: 1 };
     this.ctx.emitPoint(point);
   };

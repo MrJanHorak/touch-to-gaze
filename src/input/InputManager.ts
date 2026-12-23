@@ -4,6 +4,7 @@ import { getApp, useApp } from '../state/store';
 import { softClick } from '../audio/feedback';
 import { voice } from '../voice/VoiceManager';
 import { DwellController } from './dwell';
+import { insideWithMargin, stickyMargin } from './smoothing';
 import { Scanner } from './scanner';
 import { TargetRegistry } from './targets';
 import { minTargetPx, usesDwell } from './geometry';
@@ -151,9 +152,17 @@ export class InputManager {
       // Looking at a rest area (message text, zone centre) never selects anything.
       const under = typeof document !== 'undefined' ? document.elementFromPoint(p.x, p.y) : null;
       if (!under?.closest('[data-rest]')) {
-        // Snap-to-item: forgive misses up to a quarter of the minimum target size.
-        const snap = s.inputMode === 'webcam-gaze' ? minTargetPx(s.inputMode, s.viewingDistanceCm, s.pxPerCm, s.simulatedErrorDeg) / 4 : 8;
-        hitId = this.registry.hitTest(p.x, p.y, snap)?.id ?? null;
+        // Sticky targets: a small wobble past the edge of the tile being dwelled on keeps it.
+        const cur = getApp().focusId;
+        const curEl = cur && this.registry.isLive(cur) ? this.registry.get(cur)?.el : undefined;
+        const r = curEl?.getBoundingClientRect();
+        if (cur && r && insideWithMargin(r, p.x, p.y, stickyMargin(r.width, r.height))) {
+          hitId = cur;
+        } else {
+          // Snap-to-item: forgive misses up to a quarter of the minimum target size.
+          const snap = s.inputMode === 'webcam-gaze' ? minTargetPx(s.inputMode, s.viewingDistanceCm, s.pxPerCm, s.simulatedErrorDeg) / 4 : 8;
+          hitId = this.registry.hitTest(p.x, p.y, snap)?.id ?? null;
+        }
       }
     }
     const r = this.dwell.update(hitId, now);

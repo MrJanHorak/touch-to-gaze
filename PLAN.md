@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** Vision side done 2026-12-16. Voice strategy reset 2026-12-23 for families (D-020): the person's voice is now made inside the app, on the device, with Kyutai Pocket TTS. Needs `npm run voice-model` once, then a real-hardware test (speed and likeness). Both camera modes still need testing with a real face and camera. The Autonomy stage follows Stage 2.
+**Current stage: Stage 2 in progress.** 2026-12-23: the owner tested the offline voice on his computer — it works and sounds like him (D-020 confirmed). His head-pointer test led to D-021 (steadier pointer, sticky keys, larger-key option, learning suggestions, slip-aware auto-correct). Next: prepare common phrases in the person's voice ahead of time; then the helper area for making a voice. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -38,7 +38,7 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 - [x] Camera consent + status UI (tile-based); camera never starts without a visible indicator
 - [x] ~~`PhononEngine` (D-017)~~ replaced the same day by Pocket TTS (D-020): Phonon's browser build cannot make a voice from recordings.
 - [x] **Offline own voice, made on the device (D-020):** `PocketEngine` (pocket-tts-onnx, Kyutai Pocket TTS), same-origin files only, gapless `PcmPlayer`, cancel-safe; *Make my voice from my recordings* (earliest recordings first) or *Use an old video or voicemail* (helper); voice levelled to match the built-in voices; *Remove my voice*; wiped with clips; *Test speed* in Developer with plain advice; cross-origin isolation for CPU threads; device voice speaks while it loads or if it fails
-  - [ ] **Owner, once:** `npm install` (dependencies changed), then `npm run voice-model` on a computer with internet (about 218 MB), `npm run dev`, *Settings → Voice → Offline voice → Get ready*, *Developer → Test speed*, then make your own voice from the message bank (record ~6–15 s of phrases first) and listen with *Test*.
+  - [x] **Owner test 2026-12-23:** installed, voice made from the message bank, sounds like him. (Fixed on the way: the model manifest holds 16-character checksum prefixes; `fetch-voice-model` now accepts a matching prefix and saves full checksums in `SOURCE.json`.)
   - [ ] Test on a typical family laptop, a Chromebook and an Android tablet; record speed results here. iPad/Safari runs single-threaded.
   - [ ] **Next (planned, D-020):** prepare in advance: while idle, generate the person's most-used and most-likely phrases (and every board button) in their voice and keep them as clips, so most speech is instant even on slow computers; label them "made in my voice", never as real recordings.
   - [ ] Helper area: a calm step-by-step "Make my voice" screen (consent wording, listen and compare, try again) instead of two tiles in Settings.
@@ -86,13 +86,23 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [ ] Offline test: install PWA, go offline, reboot, speak
 - [ ] Usability session with an SLP and at least one person living with ALS/MND before calling anything "done"
 
+## Owner feedback 2026-12-23 (head pointer test) — D-021
+
+- [x] Head pointer too quick / jittery → One Euro smoothing, *Steadiness* setting, default range 20°, sticky targets
+- [x] Keyboard too small for head movement → *Keyboard: compact / larger keys / largest keys* for head pointer and eye trackers
+- [x] Suggestions repeated board phrases → phrases on the current board are left out
+- [x] Learning → word use and word order learned from what the person says; next-word prediction; completions that fit the previous word
+- [x] Misspellings from head movement spoke wrongly → slip-aware auto-correct on space / Speak, undo with backspace, amber "fix:" suggestions, toggle in Timing
+- [ ] Owner: try *Steadiness: Medium* then *Strong*, and *Head movement* 20–25°; report which felt right, to set better defaults
+- [ ] Next for typing: a "Say it again / I meant…" repair phrase set; spelled-out numbers and names in the voice's pronunciation list
+
 ## Found while building Stage 2
 
 - [x] **Calibration is lost on every reload** → decided (D-013): saved on the device; one-dot start-up check; drift corrected from every selection; full calibration only when things have clearly moved.
 - [x] Calibrations per position (wheelchair, bed, recliner), picked by the one-dot start-up check; new positions calibrated automatically; Settings → Positions (D-014).
 - [ ] Snap radius under webcam gaze still uses the *simulated* error setting; switch it to the measured calibration accuracy.
 - [ ] The overview of the board quadrant zoom looks like real buttons; watch for this in user testing.
-- [ ] Flaky test (found 2026-12-23): `messageBank.test.ts › exports every recording` fails now and then when two recordings get the same `createdAt` millisecond and swap order. Make `createdAt` strictly increasing in `keepRecording`. No effect on real use (order is stable there).
+- [x] Flaky test (found 2026-12-23): two recordings in the same millisecond could swap order. Fixed: `createdAt` is now strictly increasing.
 - [ ] On the owner's computer, `node_modules/@types/node/v8.d.ts` is cut off, so `npm run typecheck` fails there. Fix: delete `node_modules` and run `npm ci`.
 - [ ] Small follow-ups from D-018: per-board "tiles add to the message" option; dimmed look for spoken text.
 

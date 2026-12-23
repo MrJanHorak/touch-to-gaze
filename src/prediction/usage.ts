@@ -1,8 +1,13 @@
 import { listUsage } from '../storage/db';
+import { buildVocabulary, type Vocabulary } from './vocabulary';
+import { STARTER_PHRASES, STARTER_WORDS } from './phrases';
 
 /** In-memory mirror of local phrase usage, used to rank and learn predictions. */
 export const phraseUsage = new Map<string, number>();
 export const learnedPhrases: string[] = [];
+/** Words the person kept by undoing an auto-correction this session (e.g. a name). */
+const keptWords = new Set<string>();
+let version = 0;
 
 export async function loadUsage(): Promise<void> {
   try {
@@ -10,6 +15,7 @@ export async function loadUsage(): Promise<void> {
       phraseUsage.set(u.text, u.count);
       if (!learnedPhrases.includes(u.text)) learnedPhrases.push(u.text);
     }
+    version++;
   } catch {
     /* IndexedDB unavailable (private mode): predictions still work from the starter list */
   }
@@ -18,4 +24,28 @@ export async function loadUsage(): Promise<void> {
 export function learnPhrase(text: string): void {
   phraseUsage.set(text, (phraseUsage.get(text) ?? 0) + 1);
   if (!learnedPhrases.includes(text)) learnedPhrases.push(text);
+  version++;
+}
+
+/** Remember a word the person insisted on, so it is not corrected again. */
+export function keepWord(word: string): void {
+  keptWords.add(word.toLowerCase());
+  version++;
+}
+
+let cache: { key: string; vocab: Vocabulary } | null = null;
+
+/**
+ * The person's vocabulary, rebuilt only when something they said (or the boards)
+ * changed. `boardTexts` adds words from board buttons, such as names on a family board.
+ */
+export function getVocabulary(boardTexts: string[] = []): Vocabulary {
+  const key = `${version}|${boardTexts.length}|${boardTexts.join('\u0001').length}`;
+  if (cache?.key !== key) {
+    cache = {
+      key,
+      vocab: buildVocabulary({ starterWords: STARTER_WORDS, phrases: STARTER_PHRASES, learned: phraseUsage, extra: [...boardTexts, ...keptWords] }),
+    };
+  }
+  return cache.vocab;
 }

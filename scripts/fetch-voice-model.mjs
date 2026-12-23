@@ -30,6 +30,15 @@ async function sha256Of(file) {
   return h.digest('hex');
 }
 
+/**
+ * The manifest may hold the full SHA-256 or (as pocket-tts-onnx's does) its first
+ * 16+ hex characters. Accept a matching prefix of at least 16 characters.
+ */
+function digestMatches(actual, expected) {
+  const e = String(expected).toLowerCase();
+  return e.length >= 16 && /^[0-9a-f]+$/.test(e) && actual.startsWith(e);
+}
+
 async function download(url, to) {
   const r = await fetch(url);
   if (!r.ok || !r.body) throw new Error(`download failed (${r.status}): ${url}`);
@@ -52,17 +61,21 @@ async function main() {
   const total = files.reduce((n, f) => n + (f.bytes ?? 0), 0);
   console.log(`fetch-voice-model: ${REPO}@${rev.slice(0, 7)}/${FOLDER}, about ${(total / 1e6).toFixed(0)} MB, into ${dest}`);
 
+  const verified = {};
   for (const f of files) {
     const to = join(dest, f.file);
-    if (existsSync(to) && f.sha256 && (await sha256Of(to)) === f.sha256) {
-      console.log(`  ✓ ${f.file} (already here)`);
-      continue;
+    if (existsSync(to) && f.sha256) {
+      const have = await sha256Of(to);
+      if (digestMatches(have, f.sha256)) {
+        verified[f.file] = have;
+        console.log(`  ✓ ${f.file} (already here, checksum OK)`);
+        continue;
+      }
     }
     await download(base + f.file, to);
-    if (f.sha256) {
-      const got = await sha256Of(to);
-      if (got !== f.sha256) throw new Error(`${f.file}: checksum mismatch (expected ${f.sha256}, got ${got})`);
-    }
+    const got = await sha256Of(to);
+    if (f.sha256 && !digestMatches(got, f.sha256)) throw new Error(`${f.file}: checksum mismatch (expected ${f.sha256}…, got ${got})`);
+    verified[f.file] = got;
     console.log(`  ↓ ${f.file}${f.sha256 ? ' (checksum OK)' : ''}`);
   }
 
@@ -77,6 +90,8 @@ async function main() {
         source: `${HUB}/${REPO}/tree/${rev}/${FOLDER}`,
         revision: rev,
         bytes: total,
+        // Full SHA-256 of every file as downloaded, for later integrity checks.
+        sha256: verified,
       },
       null,
       2,

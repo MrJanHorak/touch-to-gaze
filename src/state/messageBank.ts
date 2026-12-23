@@ -29,6 +29,13 @@ export interface ClipMeta {
 
 let index = new Map<string, string>();
 
+/** Strictly increasing timestamps, so recordings made in the same millisecond keep their order. */
+let lastCreatedAt = 0;
+function nextCreatedAt(): number {
+  lastCreatedAt = Math.max(Date.now(), lastCreatedAt + 1);
+  return lastCreatedAt;
+}
+
 function toMeta(c: MessageClip): ClipMeta {
   return { id: c.id, text: c.text ?? c.label, promptId: c.promptId, category: c.category, match: c.match, kind: c.kind, createdAt: c.createdAt, durationMs: c.durationMs, source: c.source };
 }
@@ -77,7 +84,7 @@ export async function keepRecording(
     blob: wav,
     mimeType: wav.type || 'audio/wav',
     durationMs: meta.durationMs,
-    createdAt: Date.now(),
+    createdAt: nextCreatedAt(),
     promptId: meta.promptId,
     category: meta.category,
     match: meta.match,

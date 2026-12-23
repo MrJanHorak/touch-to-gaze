@@ -8,7 +8,10 @@ import { cancelGazeCalibration, runGazeCalibration } from './gazeCalibrationFlow
 import { clipForMessage } from './messageBank';
 import { isMyVoiceBoard, MY_VOICE_ID } from '../messageBank/myVoiceBoard';
 import { bumpUsage } from '../storage/db';
-import { learnPhrase } from '../prediction/usage';
+import { getVocabulary, keepWord, learnPhrase, learnedPhrases } from '../prediction/usage';
+import { autoCorrectWord } from '../prediction/autocorrect';
+import { matchesInitials } from '../prediction/abbreviation';
+import { STARTER_PHRASES } from '../prediction/phrases';
 import { buttonActions, buttonText } from '../obf/validate';
 import type { ObfBoard, ObfButton } from '../types/obf';
 import type { InputMode } from '../types/input';
@@ -16,34 +19,83 @@ import type { InputMode } from '../types/input';
 /* All user-visible behaviour lives here so every input mode triggers identical logic. */
 
 let utteranceSpoken = false;
+/** The last automatic spelling fix, so an immediate backspace can undo it. */
+let lastFix: { after: string; restore: string; original: string } | null = null;
+
+/** All words on the installed boards (e.g. names on a family board), so they count as known words. */
+export function boardWords(): string[] {
+  const out: string[] = [];
+  for (const b of Object.values(getApp().boards)) for (const btn of b.buttons) out.push(btn.vocalization ?? btn.label ?? '');
+  return out;
+}
+
+/** Fix an obvious slip in the word at the end of `text`, if auto-correct is on. */
+function correctLastWord(text: string): { text: string; original: string } | null {
+  if (!getApp().settings.autoCorrect) return null;
+  const m = /([\p{L}']+)$/u.exec(text);
+  if (!m?.[1]) return null;
+  const word = m[1];
+  // A compact abbreviation such as "inw" is not a misspelling.
+  if (word.length <= 6 && [...learnedPhrases, ...STARTER_PHRASES].some((p) => matchesInitials(word.toLowerCase(), p))) return null;
+  const fixed = autoCorrectWord(word, getVocabulary(boardWords()));
+  if (!fixed || fixed === word) return null;
+  return { text: text.slice(0, text.length - word.length) + fixed, original: word };
+}
 
 export function typeText(s: string): void {
   const { utterance, set } = getApp();
   // After speaking, the next keystroke starts a fresh utterance (no extra "Clear" needed).
-  const base = utteranceSpoken ? '' : utterance;
+  let base = utteranceSpoken ? '' : utterance;
   utteranceSpoken = false;
+  lastFix = null;
+  if (s === ' ') {
+    const fix = correctLastWord(base);
+    if (fix) {
+      const restore = base;
+      base = fix.text;
+      lastFix = { after: base + s, restore, original: fix.original };
+    }
+  }
   set({ utterance: base + s });
 }
 
 export function setUtterance(s: string): void {
   utteranceSpoken = false;
+  lastFix = null;
   getApp().set({ utterance: s });
 }
 
 export function backspace(): void {
   utteranceSpoken = false;
   const { utterance, set } = getApp();
+  // Backspace right after an automatic fix puts back exactly what was typed, and
+  // remembers that word (often a name) so it is not "fixed" again.
+  if (lastFix && utterance === lastFix.after) {
+    keepWord(lastFix.original);
+    set({ utterance: lastFix.restore });
+    lastFix = null;
+    return;
+  }
+  lastFix = null;
   set({ utterance: utterance.slice(0, -1) });
 }
 
 export function clearUtterance(): void {
   utteranceSpoken = false;
+  lastFix = null;
   getApp().set({ utterance: '' });
 }
 
 export function speakUtterance(): void {
-  const text = getApp().utterance.trim();
+  let text = getApp().utterance.trim();
   if (!text) return;
+  // A last word left unfinished (no space yet) gets the same slip check before it is spoken.
+  const fix = correctLastWord(text);
+  if (fix) {
+    text = fix.text;
+    getApp().set({ utterance: text });
+  }
+  lastFix = null;
   utteranceSpoken = true;
   // If these exact words are banked, say them in the person's own recorded voice.
   void voice.say(text, clipForMessage(text));

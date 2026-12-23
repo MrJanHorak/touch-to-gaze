@@ -119,6 +119,16 @@ function InputSection() {
           <Toggle id="head-flip" label="Flip left/right" groupOrder={22} value={s.headInvertX} onChange={(v) => update({ headInvertX: v })} />
         </Row>
       )}
+      {s.inputMode === 'head' && (
+        <Row title="Steadiness" hint="Steadier: less wobble while you hold still, a little slower to follow">
+          <Choice id="head-steady" groupOrder={23} value={s.headSteadiness} onChange={(v) => update({ headSteadiness: v })} options={[{ value: 'light', label: 'Light' }, { value: 'medium', label: 'Medium' }, { value: 'strong', label: 'Strong' }]} />
+        </Row>
+      )}
+      {(s.inputMode === 'head' || s.inputMode === 'precision-dwell') && (
+        <Row title="Keyboard" hint="Larger keys take two steps: pick a group of letters, then the letter">
+          <Choice id="pointer-kb" groupOrder={24} value={s.pointerKeyboard} onChange={(v) => update({ pointerKeyboard: v })} options={[{ value: 'qwerty', label: 'Compact keyboard' }, { value: 'quadrant', label: 'Larger keys' }, { value: 'zones', label: 'Largest keys' }]} />
+        </Row>
+      )}
       {s.inputMode === 'webcam-gaze' && (
         <Row title="Calibration and lost tracking" hint="Fewer dots is quicker. Pause after this long without seeing your eyes.">
           <Choice id="calib-points" groupOrder={22} value={s.gazeCalibrationPoints} onChange={(v) => update({ gazeCalibrationPoints: v })} options={[{ value: 5, label: '5 dots' }, { value: 9, label: '9 dots' }]} />
@@ -243,6 +253,9 @@ function TimingSection() {
       </Row>
       <Row title="Wake hold" hint="Deliberate hold needed to leave Pause">
         <Stepper id="wake" label="wake hold" groupOrder={21} value={s.wakeHoldMs} display={`${(s.wakeHoldMs / 1000).toFixed(2)} s`} min={1000} max={4000} step={250} onChange={(v) => update({ wakeHoldMs: v })} />
+      </Row>
+      <Row title="Typing help" hint="Fixes obvious slips (a neighbouring key, a doubled letter) when a word is finished. Backspace straight after undoes it and keeps your word.">
+        <Toggle id="auto-correct" label="Auto-correct" groupOrder={22} value={s.autoCorrect} onChange={(v) => update({ autoCorrect: v })} />
       </Row>
       <Row title="Selection feedback" hint="Soft click + quiet spoken preview, so you look away to check less">
         <Toggle id="audio-fb" label="Auditory feedback" groupOrder={22} value={s.auditoryFeedback} onChange={(v) => update({ auditoryFeedback: v })} />

@@ -8,7 +8,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | --- | --- | --- | --- |
 | R-01 | One invariant layout across all input modes; board cell coordinates never move. | Abandonment is driven by usability and relearning; 30–75% of people with ALS develop some cognitive change. Muscle memory lowers load. | ✅ |
 | R-02 | Five input modes share one store: `touch`, `switch`, `head`, `webcam-gaze`, `precision-dwell`. | Motor decline forces sequential access changes. | ✅ all five modes real (webcam gaze and head pointer via MediaPipe, 2026-12-15); needs testing with real users |
-| R-03 | Head pointer: MediaPipe FaceLandmarker transformation matrix, 1-click centre calibration, EMA smoothing, tremor deadzone. | Head tracking is the usual step between switches and gaze. | ✅ `HeadPoseDriver`, `src/vision/headPose.ts` (auto-centre + Settings re-centre) |
+| R-03 | Head pointer: MediaPipe FaceLandmarker transformation matrix, 1-click centre calibration, EMA smoothing, tremor deadzone. | Head tracking is the usual step between switches and gaze. | ✅ `HeadPoseDriver`, `src/vision/headPose.ts` (auto-centre + Settings re-centre); One Euro smoothing, steadiness setting, sticky targets, larger-key option (D-021) |
 | R-04 | Never a dense QWERTY under webcam gaze; use Quadrant Zoom (2-step) or 4–8 Look Zones. | RGB webcams: ~3–4.2° error → ~7–9 cm targets at 60 cm. | ✅ |
 | R-05 | Target sizing derived from angular error × viewing distance; dev overlay shows targets that are too small. | `60 cm × tan(θ)` geometry in the research. | ✅ |
 | R-05a | Phrase board must also be usable under webcam gaze (cells are ~4 cm on a laptop, need ~7 cm). | Same geometry. | ✅ board quadrant zoom (`src/obf/quadrants.ts`, `PhraseGrid`); needs a test with real webcam gaze |
@@ -29,7 +29,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 
 | ID | Requirement | Why | Status |
 | --- | --- | --- | --- |
-| R-13 | Abbreviation expansion (`i n w` / `inw` → "I need water") fully offline, plus word completion and local learning. | SpeakFaster: −57% motor actions, 20–30 WPM vs ~7–10 WPM. | ✅ |
+| R-13 | Abbreviation expansion (`i n w` / `inw` → "I need water") fully offline, plus word completion and local learning. | SpeakFaster: −57% motor actions, 20–30 WPM vs ~7–10 WPM. | ✅ + learns the person's words and word order, next-word prediction, slip-aware auto-correct with undo (D-021) |
 | R-14 | Optional BYOK LLM expansion behind `ExpansionProvider`, with consent. | Better expansions when online. | ⬜ Stage 2+ |
 
 ## Voice

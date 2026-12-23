@@ -38,6 +38,12 @@ export interface Settings {
   headRangeDeg: number;
   /** Swap left/right for cameras or mounts that flip the image. */
   headInvertX: boolean;
+  /** Head pointer smoothing: steadier = less jitter, a little more lag. */
+  headSteadiness: import('../input/smoothing').Steadiness;
+  /** Keyboard for head pointer and eye-tracker modes: compact, or larger keys in two steps. */
+  pointerKeyboard: 'qwerty' | GazeKeyboardStyle;
+  /** Fix obvious typing slips when a word is finished (never names already used). */
+  autoCorrect: boolean;
 
   /** Webcam gaze: pause after this many seconds without usable gaze (0 = never). */
   gazeAutoPauseSec: number;
@@ -80,8 +86,11 @@ export const DEFAULT_SETTINGS: Settings = {
   pxPerCm: 37.8, // CSS reference pixel (96 dpi); calibrate per screen
   cameraConsent: false,
   cameraConsentAt: null,
-  headRangeDeg: 15,
+  headRangeDeg: 20,
   headInvertX: false,
+  headSteadiness: 'medium',
+  pointerKeyboard: 'qwerty',
+  autoCorrect: true,
   gazeAutoPauseSec: 15,
   gazeCalibrationPoints: 9,
   bankDailyGoal: 10,
