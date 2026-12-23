@@ -15,13 +15,14 @@
     "check": "npm run vision-assets && npm run typecheck && npm run test && vite build",
     "vision-assets": "node scripts/copy-vision-assets.mjs",
     "predev": "npm run vision-assets",
-    "prebuild": "npm run vision-assets"
+    "prebuild": "npm run vision-assets",
+    "voice-model": "node scripts/fetch-voice-model.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",
     "idb": "^8.0.4",
     "jszip": "^3.10.2",
-    "phonon-tts": "^0.9.0",
+    "pocket-tts-onnx": "^0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

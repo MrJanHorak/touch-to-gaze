@@ -63,6 +63,7 @@ Open the printed URL.
 | --- | --- |
 | `npm run dev` | Development server (copies the MediaPipe runtime into `public/` first) |
 | `npm test` | Unit tests (Vitest) |
+| `npm run voice-model` | Once, with internet: download the offline voice (Kyutai Pocket TTS, CC BY 4.0) into `public/models/` and verify it (D-020) |
 | `npm run check` | Typecheck, tests and production build: run before every commit |
 | `npm run build` | Production build with an offline service worker |
 
@@ -105,3 +106,9 @@ Start with [`AGENTS.md`](AGENTS.md), then [`PLAN.md`](PLAN.md). Requirements are
 ## Licence
 
 GPL-3.0-or-later (see `package.json`).
+
+## Hosting notes
+
+- Serve every page with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`, as `npm run dev` and `npm run preview` do. Without them the offline voice still works, on one CPU thread, several times slower.
+- Run `npm run voice-model` before building, so the offline voice is served with the app.
+- Credits: the offline voice uses Kyutai's Pocket TTS (CC BY 4.0) as exported to ONNX by thewh1teagle/pocket-tts-onnx.

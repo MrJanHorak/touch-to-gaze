@@ -10,7 +10,8 @@ Voice and face data are biometric data under Illinois BIPA and GDPR Article 9; s
 4. **Cloud is opt-in.** A cloud TTS or LLM request happens only after the user has (a) supplied their own key and (b) agreed to a plain-language consent screen naming the provider, what is sent (text only), and how to revoke. Record `consentedAt` with the key.
 5. **Keys:** stored only in the local `secrets` IndexedDB store. Never hardcoded, never in URLs, never logged, never exported in board files.
 6. **Recordings:** message-bank clips live in the local `clips` store; progress (skipped prompts, counts per day) in `bank`. The microphone is used only while *Record* is active, with a visible red indicator. *Export all recordings* builds a zip on the device and downloads it; nothing is uploaded. Exporting in an `.obz` is likewise an explicit user action.
-7. **Wipe:** *Settings → Privacy → Delete voice clips, keys & calibration* clears `clips`, `secrets`, `calibration` and `bank` after a confirm, and removes recordings from board buttons. Keep it working and keep it one confirm away.
+7. **Offline voice (D-020):** the voice model and runtime are served from this app's own origin only. The person's voice is made **on the device** from a short sample of their speech (message-bank recordings, or a file a helper chooses); the sample (WAV, ≤ 20 s) is biometric: stored only in the local `voices` store, never transmitted or exported, and deleted by the wipe and by *Remove my voice*. Kyutai's model terms forbid cloning a voice without explicit, lawful consent: make the voice only with the person's agreement (or, if they can no longer give it, according to wishes they expressed earlier).
+8. **Wipe:** *Settings → Privacy → Delete voice clips, keys & calibration* clears `clips`, `voices`, `secrets`, `calibration` and `bank` after a confirm, and removes recordings from board buttons. Keep it working and keep it one confirm away.
 
 ## Legacy / post-mortem preference (Stage 2)
 

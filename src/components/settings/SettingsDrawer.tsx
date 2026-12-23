@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, type SettingsSection } from '../../state/store';
 import { addGazePosition, calibrateGaze, openMessageBank, closeSettings, forgetGazePosition, nameGazePosition, selectGazePosition, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
 import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
@@ -8,6 +8,9 @@ import { voice } from '../../voice/VoiceManager';
 import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
 import { clearGazeCalibration } from '../../input/drivers/GazeDriver';
 import { afterRecordingsWiped } from '../../state/messageBank';
+import { SPEED_MESSAGES, afterVoiceFilesWiped, bankSpeechMs, chooseVoiceEngine, makeVoiceFromFile, makeVoiceFromRecordings, pickOfflineVoice, prepareOfflineVoice, removePersonalVoice, testVoiceSpeed } from '../../state/voiceActions';
+import { PERSONAL_VOICE_ID } from '../../voice/engines/PocketEngine';
+import { REFERENCE_MIN_MS } from '../../voice/offlineVoiceModel';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
 import { isMyVoiceBoard } from '../../messageBank/myVoiceBoard';
 import { Tile } from '../Tile';
@@ -268,19 +271,22 @@ function VoiceSection() {
 
   return (
     <>
-      <Row title="Voice engine" hint="Own-voice engines arrive in Stage 2">
+      <Row title="Voice engine" hint="If a voice can't speak, the device voice takes over at once">
         <Choice
           id="engine"
           groupOrder={20}
           value={s.voiceEngine}
-          onChange={(v) => update({ voiceEngine: v })}
+          onChange={chooseVoiceEngine}
           options={[
             { value: 'webspeech', label: 'Device voice' },
-            { value: 'local-wasm', label: 'Offline own voice', disabled: true },
+            { value: 'local-wasm', label: 'Offline voice' },
             { value: 'elevenlabs-byok', label: 'ElevenLabs (own key)', disabled: true },
           ]}
         />
       </Row>
+      {s.voiceEngine === 'local-wasm' ? (
+        <OfflineVoiceRows />
+      ) : (
       <Row title="Device voice" hint={`${voices.length} available`}>
         <Tile id="voice-prev" label="Previous voice" scope="settings" group="voice-pick" groupOrder={21} order={0} disabled={voices.length < 2} onActivate={() => pick(idx - 1)} className="w-28 text-3xl">
           ◀
@@ -293,6 +299,7 @@ function VoiceSection() {
           🔊 Test
         </Tile>
       </Row>
+      )}
       <Row title="Message bank" hint="Record phrases in your own voice while you can. They play instead of the device voice.">
         <Tile id="bank-open" label={`Record messages, ${banked} saved`} scope="settings" group="bank-open" groupOrder={22} onActivate={openMessageBank} className="flex-1 text-xl">
           <span className="pointer-events-none flex flex-col items-center">
@@ -304,8 +311,110 @@ function VoiceSection() {
       <Row title="Volume">
         <Stepper id="volume" label="volume" groupOrder={23} value={s.volume} display={`${Math.round(s.volume * 100)}%`} min={0.1} max={1} step={0.1} onChange={(v) => update({ volume: v })} />
       </Row>
-      <Row title="Speaking rate">
+      <Row title="Speaking rate" hint={s.voiceEngine === 'local-wasm' ? 'Device voice only: the offline voice speaks at its natural pace' : undefined}>
         <Stepper id="rate" label="speaking rate" groupOrder={24} value={s.rate} display={`${s.rate.toFixed(1)}×`} min={0.5} max={2} step={0.1} onChange={(v) => update({ rate: v })} />
+      </Row>
+    </>
+  );
+}
+
+const OFFLINE_STATUS: Record<string, string> = {
+  unchecked: 'Checking…',
+  'not-installed': 'Not installed on this computer',
+  idle: 'Not loaded yet',
+  loading: 'Getting ready…',
+  ready: 'Ready, works offline',
+  error: 'Could not start',
+};
+
+/** Offline voice (Pocket TTS): get it ready, pick a voice, and make the person's own voice on this device. */
+function OfflineVoiceRows() {
+  const ov = useApp((st) => st.offlineVoice);
+  const chosen = useApp((st) => st.settings.offlineVoiceName);
+  const bankClips = useApp((st) => st.bankClips);
+  const bankMs = useMemo(() => bankSpeechMs(), [bankClips]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [removeArmed, setRemoveArmed] = useState(false);
+  const current = ov.voices.find((v) => v.id === (chosen ?? (ov.personalReady ? PERSONAL_VOICE_ID : ''))) ?? ov.voices.find((v) => !v.personal);
+  const mb = ov.bytes ? ` (about ${Math.round(ov.bytes / 1e6)} MB, once)` : '';
+  const status = ov.status === 'loading' && ov.progress !== null ? `Getting ready… ${Math.round(ov.progress * 100)}%` : (OFFLINE_STATUS[ov.status] ?? ov.status);
+  const canPrepare = ov.status === 'idle' || ov.status === 'error';
+  const usable = ov.status !== 'not-installed' && ov.status !== 'unchecked';
+  const enough = bankMs >= REFERENCE_MIN_MS;
+
+  return (
+    <>
+      <Row
+        title="Offline voice"
+        hint={ov.status === 'not-installed' ? 'A helper runs `npm run voice-model` once on the computer that serves the app' : `Speaks without internet${mb}. The device voice speaks until it is ready.`}
+      >
+        <Tile id="offline-prepare" label={canPrepare ? 'Get offline voice ready' : status} scope="settings" group="offline-voice" groupOrder={21} order={0} disabled={!canPrepare} onActivate={() => void prepareOfflineVoice()} className="w-56 text-lg">
+          <span className="pointer-events-none flex flex-col items-center">
+            <span>{canPrepare ? (ov.status === 'error' ? '↻ Try again' : '⬇ Get ready') : status}</span>
+            {canPrepare && <span className="text-sm font-normal text-muted">{status}</span>}
+          </span>
+        </Tile>
+        <Tile id="offline-prev" label="Previous offline voice" scope="settings" group="offline-voice" groupOrder={21} order={1} disabled={ov.voices.length < 2} onActivate={() => pickOfflineVoice(-1)} className="w-24 text-3xl">
+          ◀
+        </Tile>
+        <div className="flex min-w-0 flex-1 items-center justify-center truncate rounded-2xl bg-panel px-3 text-xl">{current ? current.label : '—'}</div>
+        <Tile id="offline-next" label="Next offline voice" scope="settings" group="offline-voice" groupOrder={21} order={2} disabled={ov.voices.length < 2} onActivate={() => pickOfflineVoice(1)} className="w-24 text-3xl">
+          ▶
+        </Tile>
+        <Tile id="offline-test" label="Test voice" scope="settings" group="offline-voice" groupOrder={21} order={3} disabled={ov.status !== 'ready'} onActivate={() => void voice.say('Hello, this is my voice. I am glad you are here.')} className="w-32 text-xl">
+          🔊 Test
+        </Tile>
+      </Row>
+      <Row title="My voice" hint={`Made on this device from a few seconds of their speech; nothing is uploaded. Only with the person's consent.${ov.encoderBytes && !ov.personalReady ? ` First time: about ${Math.round(ov.encoderBytes / 1e6)} MB more.` : ''}`}>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="audio/*,video/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void makeVoiceFromFile(f);
+          }}
+        />
+        <Tile
+          id="voice-from-bank"
+          label={enough ? 'Make my voice from my recordings' : 'Record a few more phrases to make your voice'}
+          scope="settings"
+          group="my-voice"
+          groupOrder={22}
+          order={0}
+          disabled={!usable || !enough || ov.personalBusy}
+          onActivate={() => void makeVoiceFromRecordings()}
+          className="flex-1 text-lg"
+        >
+          <span className="pointer-events-none flex flex-col items-center">
+            <span>{ov.personalBusy ? 'Making your voice…' : `🎙 ${ov.personalReady ? 'Make it again' : 'Make my voice'} from my recordings`}</span>
+            <span className="text-sm font-normal text-muted">
+              {enough ? `Uses the earliest ${Math.round(Math.min(bankMs, 15000) / 1000)} s of recordings` : `${Math.round(bankMs / 1000)} of ${REFERENCE_MIN_MS / 1000} s recorded`}
+            </span>
+          </span>
+        </Tile>
+        {/* A file picker only opens from a real tap or click, so this step is for a helper. */}
+        <Tile id="voice-from-file" label="Use an old video or voicemail (helper)" scope="settings" group="my-voice" groupOrder={22} order={1} disabled={!usable || ov.personalBusy} onActivate={() => fileRef.current?.click()} className="flex-1 text-lg">
+          <span className="pointer-events-none flex flex-col items-center">
+            <span>📂 Use an old video or voicemail</span>
+            <span className="text-sm font-normal text-muted">For a helper · them alone, speaking clearly</span>
+          </span>
+        </Tile>
+        {ov.personalReady && (
+          <>
+            {/* Cancel takes the arming tile's place; the destructive confirm sits elsewhere (D-004). */}
+            <Tile id={removeArmed ? 'voice-remove-cancel' : 'voice-remove'} label={removeArmed ? 'Keep my voice' : 'Remove my voice'} scope="settings" group="my-voice" groupOrder={22} order={2} onActivate={() => setRemoveArmed(!removeArmed)} className="w-48 text-lg">
+              {removeArmed ? 'Keep it' : '🗑 Remove…'}
+            </Tile>
+            {removeArmed && (
+              <Tile id="voice-remove-confirm" label="Yes, remove my voice" scope="settings" group="my-voice" groupOrder={22} order={3} onActivate={() => { setRemoveArmed(false); void removePersonalVoice(); }} className="w-48 text-lg" bg="#7a2e2e">
+                Yes, remove
+              </Tile>
+            )}
+          </>
+        )}
       </Row>
     </>
   );
@@ -337,10 +446,37 @@ function DeveloperSection() {
       <Row title="Viewing distance">
         <Stepper id="dist" label="viewing distance" groupOrder={22} value={s.viewingDistanceCm} display={`${s.viewingDistanceCm} cm`} min={30} max={100} step={5} onChange={(v) => update({ viewingDistanceCm: v })} />
       </Row>
+      <Row title="Offline voice speed" hint="Measures this computer: time to first sound and speed compared with real speech">
+        <SpeedTest />
+      </Row>
       <Row title="Overlays">
         <Toggle id="show-pointer" label="Show pointer" groupOrder={23} value={s.showPointer} onChange={(v) => update({ showPointer: v })} />
         <Toggle id="show-geom" label="Show target sizes" groupOrder={23} value={s.showTargetGeometry} onChange={(v) => update({ showTargetGeometry: v })} />
       </Row>
+    </>
+  );
+}
+
+function SpeedTest() {
+  const ov = useApp((st) => st.offlineVoice);
+  const r = ov.speed;
+  return (
+    <>
+      <Tile id="speed-test" label="Test voice speed" scope="settings" group="speed" groupOrder={22} disabled={ov.status === 'not-installed' || ov.status === 'loading'} onActivate={() => void testVoiceSpeed()} className="w-56 text-lg">
+        ⏱ Test speed
+      </Tile>
+      <div className="flex min-w-0 flex-1 flex-col justify-center rounded-2xl bg-panel px-4 text-lg" aria-live="polite">
+        {r ? (
+          <>
+            <span>{SPEED_MESSAGES[r.verdict]}</span>
+            <span className="text-sm text-muted">
+              First sound after {(r.firstAudioMs / 1000).toFixed(1)} s · {r.rtf < 1 ? `${(1 / r.rtf).toFixed(1)}× faster than speech` : `${r.rtf.toFixed(1)}× slower than speech`} · {r.threads === 'several' ? 'several CPU threads' : 'one CPU thread (the server does not send the isolation headers)'}
+            </span>
+          </>
+        ) : (
+          <span className="text-muted">{ov.status === 'not-installed' ? 'Install the offline voice first.' : 'Not tested yet.'}</span>
+        )}
+      </div>
     </>
   );
 }
@@ -354,7 +490,8 @@ function PrivacySection() {
       const r = await deleteAllVoiceClipsAndKeys();
       clearGazeCalibration();
       await afterRecordingsWiped();
-      set({ notice: `Deleted ${r.clips} voice clip(s), ${r.keys} key(s)${r.calibration ? ' and the gaze calibration' : ''} from this device.` });
+      afterVoiceFilesWiped();
+      set({ notice: `Deleted ${r.clips} voice clip(s), ${r.voices} voice file(s), ${r.keys} key(s)${r.calibration ? ' and the gaze calibration' : ''} from this device.` });
     } catch {
       set({ notice: 'Could not delete: storage unavailable.' });
     }
@@ -366,7 +503,7 @@ function PrivacySection() {
         <p>Everything stays on this device. Camera frames and face landmarks are processed locally and never saved or sent anywhere. Only the gaze calibration (a set of numbers, no images) is saved, so you don’t have to repeat it.</p>
         <p>Cloud voices and AI suggestions are off unless you add your own key and give consent (Stage 2).</p>
       </div>
-      <Row title="Delete voice clips, keys & gaze calibration" hint="Removes every personal recording, stored API key and the saved gaze calibration. Boards and settings stay.">
+      <Row title="Delete voice clips, keys & gaze calibration" hint="Removes every personal recording, voice file, stored API key and the saved gaze calibration. Boards and settings stay.">
         {/* Cancel takes the spot the user is already looking at; Confirm is elsewhere. */}
         <Tile
           id={armed ? 'wipe-cancel' : 'wipe-arm'}

@@ -8,6 +8,7 @@ import { input } from './input/InputManager';
 import { snooze } from './state/actions';
 import { runGazeCalibration, runQuickCheck } from './state/gazeCalibrationFlow';
 import { loadMessageBank } from './state/messageBank';
+import { bootOfflineVoice } from './state/voiceActions';
 import type { ObfBoard } from './types/obf';
 
 /** Load persisted state, seed starter boards, start input. Works with no network. */
@@ -37,6 +38,8 @@ export async function boot(): Promise<void> {
   getApp().set({ boards: byId, boardStack: [root], settingsLoaded: true });
   // After boards are in the store, so new recordings can link to their buttons.
   await loadMessageBank();
+  // In the background: the device voice speaks until the offline voice is ready.
+  bootOfflineVoice();
 
   // Persist settings on change (debounced).
   let t: ReturnType<typeof setTimeout> | undefined;

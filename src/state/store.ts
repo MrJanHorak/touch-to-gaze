@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { DEFAULT_SETTINGS, type Settings } from '../types/settings';
 import type { ObfBoard } from '../types/obf';
+import { INITIAL_OFFLINE_VOICE } from '../voice/engines/PocketEngine';
 
 /** off → starting → on ⇄ no-face; denied / unavailable / error are terminal until retried. */
 export type CameraState = 'off' | 'starting' | 'on' | 'no-face' | 'denied' | 'unavailable' | 'error';
@@ -55,6 +56,9 @@ export interface AppState {
   gazeProfiles: import('../vision/gazeProfiles').ProfileSummary[];
   gazeProfileId: string | null;
 
+  /** Offline voice (Pocket TTS) download / load state, voices, the person's own voice and the speed check. */
+  offlineVoice: import('../voice/engines/PocketEngine').OfflineVoiceState;
+
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
 
@@ -84,6 +88,7 @@ export const useApp = create<AppState>()((set) => ({
   notice: null,
   camera: 'off',
   cameraStream: null,
+  offlineVoice: INITIAL_OFFLINE_VOICE,
   calibration: null,
   gazeAccuracyPx: null,
   bankClips: [],

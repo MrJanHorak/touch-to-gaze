@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** Vision side done 2026-12-16 (head pointer, webcam gaze, saved calibrations per position); voice side next. Both camera modes still need testing with a real face and camera.
+**Current stage: Stage 2 in progress.** Vision side done 2026-12-16. Voice strategy reset 2026-12-23 for families (D-020): the person's voice is now made inside the app, on the device, with Kyutai Pocket TTS. Needs `npm run voice-model` once, then a real-hardware test (speed and likeness). Both camera modes still need testing with a real face and camera. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -36,14 +36,39 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 - [x] Webcam gaze: iris landmarks 468–477 + eyeLook blendshapes + head pose → ridge regression, 5 or 9 point calibration (auto-starts when a face is first seen), held-out accuracy shown in Settings. Built as `GazeDriver` + `src/vision/gaze*.ts` (D-012) rather than a `GazeProvider`, which stays for alternatives such as WebEyeTrack. **Needs a test with a real face and camera.**
 - [x] Ptosis / dropped-frame handling: confidence from eye-openness blendshapes; hold last point within grace; "tracking lost" indicator; auto-pause after N seconds without a face — one-eye fallback models; calibration stops early if the eyes can't be seen
 - [x] Camera consent + status UI (tile-based); camera never starts without a visible indicator
-- [ ] `PhononEngine` (`local-wasm`): streamed PCM into `AudioContext`, cancel via `AbortController`; voice-file import UI
-  - **Found 2026-12-16:** the browser build of `phonon-tts` cannot make a voice from recordings; it only loads ready-made voice `.safetensors` files. Phonon's `scripts/clone-voice.py` makes one from ~10 s of clear speech, but needs a Gradium account and API key (a cloud step). So "your own voice" on-device = clone once (with consent) elsewhere, then import the file here; after that it speaks offline. The voice-file import UI matters more than expected.
+- [x] ~~`PhononEngine` (D-017)~~ replaced the same day by Pocket TTS (D-020): Phonon's browser build cannot make a voice from recordings.
+- [x] **Offline own voice, made on the device (D-020):** `PocketEngine` (pocket-tts-onnx, Kyutai Pocket TTS), same-origin files only, gapless `PcmPlayer`, cancel-safe; *Make my voice from my recordings* (earliest recordings first) or *Use an old video or voicemail* (helper); voice levelled to match the built-in voices; *Remove my voice*; wiped with clips; *Test speed* in Developer with plain advice; cross-origin isolation for CPU threads; device voice speaks while it loads or if it fails
+  - [ ] **Owner, once:** `npm install` (dependencies changed), then `npm run voice-model` on a computer with internet (about 218 MB), `npm run dev`, *Settings → Voice → Offline voice → Get ready*, *Developer → Test speed*, then make your own voice from the message bank (record ~6–15 s of phrases first) and listen with *Test*.
+  - [ ] Test on a typical family laptop, a Chromebook and an Android tablet; record speed results here. iPad/Safari runs single-threaded.
+  - [ ] **Next (planned, D-020):** prepare in advance: while idle, generate the person's most-used and most-likely phrases (and every board button) in their voice and keep them as clips, so most speech is instant even on slow computers; label them "made in my voice", never as real recordings.
+  - [ ] Helper area: a calm step-by-step "Make my voice" screen (consent wording, listen and compare, try again) instead of two tiles in Settings.
 - [ ] `ElevenLabsEngine` (`elevenlabs-byok`): streaming endpoint, `eleven_flash_v2_5`, consent gate, key in `secrets` store, offline fallback (R-18, R-21)
 - [x] Message bank (R-19, D-015): Settings → Voice → *Record messages in my voice*. 340-phrase library in our own words across 17 topics (`src/messageBank/library.ts`), including "your own words" prompts and legacy messages; a daily goal (default 10) with a gentle "rest your voice" card and *Record 5 more anyway*; topics, Later, Not for me; record in the app (no noise suppression) or import from a handheld recorder or phone; level check; silence trimmed; stored as 16-bit mono WAV; links itself to every board button that says the same thing, and a typed message that matches a banked phrase plays the recording; *My recordings* to play or delete; *Export all* as a zip of WAVs + `messages.csv` for safe keeping or voice banking ("double dipping").
   - [x] "My voice" board (D-016): generated from the recordings, opened from a side tile that is in the same place in every mode and on every board; Yes / No / Back / Snooze / Speak in the starter boards' cells; recordings oldest first so nothing moves when one is added; own-words recordings in a different colour; *More ▸* pages; never stored, rebuilt on every change.
   - [ ] Real-world test: record with a real microphone and a handheld-recorder import; check the level thresholds feel right.
 - [ ] Legacy / post-mortem voice preference in Privacy (R-22)
 - [ ] Optional BYOK LLM `ExpansionProvider` with consent (R-14)
+
+## Autonomy stage — watch, listen, message (after Stage 2) ⬜
+
+Goal: the person can choose what to watch, hear and say to whom, on their own, without leaving the safety of the app (D-019, R-25–R-30). Rules for every item: Help and Pause stay on top at fixed positions; while watching, controls hide until a deliberate gesture; nothing private is logged or shown to caregivers; each networked service is opt-in with a consent screen and its host added to the CSP.
+
+### A. Inside the app (no installs)
+- [ ] *Watch & Listen* area in the keyboard region's slot (board positions unchanged), opened from a side tile
+- [ ] YouTube via the IFrame Player API: big play/pause, back/forward 10 s, volume, next; favourites list built from Tiles
+- [ ] Internet radio and podcasts (RSS) with favourites; local music and video files from the device
+- [ ] Spotify via the Web Playback SDK: Premium only; Development Mode allows 5 authorised users per developer, so a family registers its own app (document the steps); show a plain message for non-Premium accounts
+- [ ] Watching mode: controls hidden; bring back with a long look at a corner or the two-step wake; auto-pause when no face is seen (reuse the tracker)
+- [ ] Messages: write with the app keyboard + prediction, then hand off via the system share sheet / `mailto:` / `sms:`; recent recipients as Tiles
+
+### B. Browser extension companion (Chrome / Edge)
+- [ ] Overlay our dwell tiles on Netflix, Prime Video, Amazon Music, Spotify Web, WhatsApp Web and webmail; press each site's own keyboard shortcuts (Netflix: Space, F, arrows, M, S)
+- [ ] Make site buttons and links dwell-selectable with snap-to-item
+- [ ] Shared settings with the app (dwell time, Pause, Help)
+
+### C. Desktop companion (only if B is not enough)
+- [ ] Drive the system pointer from our head / gaze tracker (as Project Gameface does), launch apps, media keys
+- [ ] Meanwhile point people to free system options: Windows eye control (needs an IR tracker), Apple Eye Tracking (iPad/iPhone), Project Gameface (Windows/Android head mouse)
 
 ## Stage 3 — Accessibility & OBF audit ⬜
 
@@ -67,6 +92,9 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 - [x] Calibrations per position (wheelchair, bed, recliner), picked by the one-dot start-up check; new positions calibrated automatically; Settings → Positions (D-014).
 - [ ] Snap radius under webcam gaze still uses the *simulated* error setting; switch it to the measured calibration accuracy.
 - [ ] The overview of the board quadrant zoom looks like real buttons; watch for this in user testing.
+- [ ] Flaky test (found 2026-12-23): `messageBank.test.ts › exports every recording` fails now and then when two recordings get the same `createdAt` millisecond and swap order. Make `createdAt` strictly increasing in `keepRecording`. No effect on real use (order is stable there).
+- [ ] On the owner's computer, `node_modules/@types/node/v8.d.ts` is cut off, so `npm run typecheck` fails there. Fix: delete `node_modules` and run `npm ci`.
+- [ ] Small follow-ups from D-018: per-board "tiles add to the message" option; dimmed look for spoken text.
 
 ## Later / ideas
 
@@ -83,7 +111,9 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
    - **a. Board quadrant zoom** (recommended): in webcam-gaze, the board shows four 2×2 quadrants; dwell zooms one to full size. Positions stay relative, so muscle memory survives.
    - b. Show only the top-left 2×2 core (Yes/No/Help/Suction) enlarged in webcam-gaze.
    - c. Rely on snap-to-item and accept errors.
-2. **Phrase tiles speak immediately** (current) vs. add to the message first. Current choice favours urgent needs; could become a per-board setting.
-3. **After Speak**, the next keystroke starts a new message (current). Alternative: auto-clear.
-4. **Licence.** `package.json` says GPL-3.0-or-later (matches OptiKey/Cboard). Confirm before publishing.
+2. ✅ **DECIDED 2026-12-23 (D-018): phrase tiles keep speaking immediately.** Add a per-board option "tiles add to the message" for sentence-building boards.
+3. ✅ **DECIDED 2026-12-23 (D-018): after Speak, the next letter starts a new message; Speak repeats.** Add a dimmed look for spoken text.
+4. ✅ **DECIDED 2026-12-23 (D-018): stay GPL-3.0-or-later for now.** Revisit (MPL-2.0 / Apache-2.0) only if an App Store build becomes a real plan; get legal advice before publishing.
 5. ✅ **DECIDED 2026-12-15: keep gaze calibration between sessions** (owner: "the easiest option for the ALS user"). See D-013.
+6. ✅ **DECIDED 2026-12-23 (D-020): family-first voice, made on the device with Pocket TTS.** VoxCPM (owner's `voiceover-automation` + `voxcpm-realtime`) and ElevenLabs stay as optional upgrades.
+7. **Where to host the voice model for families** (new, D-020). The model file is ~177 MB, larger than many free static hosts accept for a single file. Options: (a) download it from Hugging Face on first use (a public file download; no personal data is sent, but it is a third-party request and needs its host in the CSP and a line in the privacy notes); (b) an object store on the app's own domain (e.g. Cloudflare R2 behind the same domain); (c) a desktop build that ships the files. Decide before the first public release.

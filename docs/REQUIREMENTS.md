@@ -38,7 +38,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | --- | --- | --- | --- |
 | R-15 | Offline-first PWA; speaking always works with no network. | Hospitals, transit, outages. | ✅ (service worker + device voice) |
 | R-16 | `VoiceEngine` abstraction with automatic fallback (cloud → local → device). | Never leave the user voiceless. | ✅ manager; engines below |
-| R-17 | `local-wasm` own voice via `phonon-tts`, streaming, cancellable with `AbortController`. | Own voice, offline, no per-character billing. | ⬜ Stage 2 |
+| R-17 | Offline own voice, streaming, cancellable; the person's voice made on the device from a short sample. | Own voice, offline, free, no cloud step for families. | 🟡 Pocket TTS engine, in-app voice making (recordings or an old video/voicemail), speed check, fallback built (D-020); not yet heard on real hardware |
 | R-18 | `elevenlabs-byok` streaming for Impact Program / Bridging Voice users; auto-fallback offline. | Free Pro licences exist for people with ALS. | ⬜ Stage 2 |
 | R-19 | Message banking: record/upload clips, bind to board buttons, "my voice" badge, instant playback. | Authentic laughter, "I love you". | ✅ record/import, guided library + daily goal, auto-link to matching buttons and typed messages, export (D-015); own-words recordings not yet on a board |
 
@@ -56,3 +56,15 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | ID | Requirement | Why | Status |
 | --- | --- | --- | --- |
 | R-24 | Boards are Open Board Format `open-board-0.1`; `.obf` and `.obz` import/export round-trip including audio. | No vendor lock-in; boards travel between apps. | 🟡 parser/validator + starter boards; import/export Stage 3 |
+
+## Autonomy (D-019)
+
+| ID | Requirement | Why | Status |
+| --- | --- | --- | --- |
+| R-25 | The person can choose and control music, radio, podcasts and video themselves, from the same layout and with every input mode. | Long hours alone; dignity and choice. Established AAC suites (Grid 3, TD Control) include this. | ⬜ |
+| R-26 | While watching, controls stay out of the way: hidden until a deliberate gesture (long look at a corner or the two-step wake), so watching never presses anything. | Midas touch; Windows eye control pauses for the same reason. | ⬜ |
+| R-27 | Help and Pause stay reachable on top of any media or site, at fixed positions. | Safety must never depend on leaving a video. | ⬜ |
+| R-28 | The person can write messages and email with the app's keyboard and prediction, and send them themselves. | Independence and privacy. | ⬜ |
+| R-29 | Messages and media choices are private: not shown to or approved by caregivers, not logged. | Personhood. | ⬜ |
+| R-30 | Each networked service is opt-in, named on a consent screen, and added to the CSP in the same change (D-011). | Privacy rule 4. | ⬜ |
+

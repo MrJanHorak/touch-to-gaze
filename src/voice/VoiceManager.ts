@@ -1,6 +1,7 @@
 import type { SpeakOptions, VoiceEngine, VoiceEngineId } from '../types/voice';
 import { MessageBankEngine } from './engines/MessageBankEngine';
 import { WebSpeechEngine } from './engines/WebSpeechEngine';
+import { PocketEngine } from './engines/PocketEngine';
 import { getApp } from '../state/store';
 
 /**
@@ -9,15 +10,21 @@ import { getApp } from '../state/store';
  * Cloud engines are skipped automatically when the device is offline, so the
  * user is never left without a voice in a hospital basement or on a train.
  *
- * Stage 2 registers `local-wasm` (phonon-tts) and `elevenlabs-byok` here.
+ * `local-wasm` (Pocket TTS, own voice made on this device) is registered here; `elevenlabs-byok` comes next.
  */
 export class VoiceManager {
   private engines = new Map<VoiceEngineId, VoiceEngine>();
   private abort: AbortController | null = null;
   readonly messageBank = new MessageBankEngine();
+  /** The offline own-voice engine; settings and boot drive its download and voices. */
+  readonly offline = new PocketEngine(
+    () => getApp().settings.offlineVoiceName,
+    (offlineVoice) => getApp().set({ offlineVoice }),
+  );
 
   constructor() {
     this.register(new WebSpeechEngine(() => getApp().settings.webVoiceURI));
+    this.register(this.offline);
   }
 
   register(engine: VoiceEngine): void {

@@ -1,0 +1,91 @@
+// Downloads the offline voice model once, into public/models/pocket-tts-en/, so the
+// app serves it itself and never contacts another host for it (D-011, D-020).
+//
+//   npm run voice-model
+//
+// Model: Kyutai Pocket TTS (CC BY 4.0), English, as exported to ONNX by
+// thewh1teagle/pocket-tts-onnx: the speech model, its tokenizer and voices, and the
+// voice encoder that lets the app make a voice from the person's own recordings.
+// Kyutai's terms forbid cloning a voice without explicit, lawful consent.
+//
+// The folder on Hugging Face is resolved to a commit and every file is checked
+// against the SHA-256 in its manifest. Safe to re-run: verified files are skipped.
+import { createHash } from 'node:crypto';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
+
+const REPO = 'thewh1teagle/pocket-tts-onnx';
+const FOLDER = 'en';
+const HUB = 'https://huggingface.co';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dest = join(root, 'public', 'models', 'pocket-tts-en');
+
+async function sha256Of(file) {
+  const h = createHash('sha256');
+  await pipeline(createReadStream(file), h);
+  return h.digest('hex');
+}
+
+async function download(url, to) {
+  const r = await fetch(url);
+  if (!r.ok || !r.body) throw new Error(`download failed (${r.status}): ${url}`);
+  mkdirSync(dirname(to), { recursive: true });
+  const part = `${to}.part`;
+  await pipeline(Readable.fromWeb(r.body), createWriteStream(part));
+  renameSync(part, to);
+}
+
+async function main() {
+  const info = await (await fetch(`${HUB}/api/models/${REPO}/revision/main`)).json();
+  const rev = info.sha;
+  if (!rev) throw new Error(`could not resolve ${REPO} on Hugging Face`);
+  const base = `${HUB}/${REPO}/resolve/${rev}/${FOLDER}/`;
+
+  const manifest = await (await fetch(`${base}manifest.json`)).json();
+  if (!manifest?.model?.file || !manifest?.assets?.file) throw new Error('unexpected manifest.json');
+  if (!manifest.encoder) throw new Error('this export has no voice encoder, so it cannot make a voice from recordings');
+  const files = [manifest.model, manifest.assets, manifest.encoder];
+  const total = files.reduce((n, f) => n + (f.bytes ?? 0), 0);
+  console.log(`fetch-voice-model: ${REPO}@${rev.slice(0, 7)}/${FOLDER}, about ${(total / 1e6).toFixed(0)} MB, into ${dest}`);
+
+  for (const f of files) {
+    const to = join(dest, f.file);
+    if (existsSync(to) && f.sha256 && (await sha256Of(to)) === f.sha256) {
+      console.log(`  ✓ ${f.file} (already here)`);
+      continue;
+    }
+    await download(base + f.file, to);
+    if (f.sha256) {
+      const got = await sha256Of(to);
+      if (got !== f.sha256) throw new Error(`${f.file}: checksum mismatch (expected ${f.sha256}, got ${got})`);
+    }
+    console.log(`  ↓ ${f.file}${f.sha256 ? ' (checksum OK)' : ''}`);
+  }
+
+  writeFileSync(join(dest, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  writeFileSync(
+    join(dest, 'SOURCE.json'),
+    JSON.stringify(
+      {
+        model: 'Kyutai Pocket TTS (English), ONNX export',
+        license: 'CC BY 4.0 — attribution: Kyutai (pocket-tts) and thewh1teagle (ONNX export)',
+        terms: 'Kyutai prohibits voice cloning without explicit and lawful consent.',
+        source: `${HUB}/${REPO}/tree/${rev}/${FOLDER}`,
+        revision: rev,
+        bytes: total,
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+  console.log('fetch-voice-model: done. Start the app and choose Settings → Voice → Offline voice.');
+}
+
+main().catch((e) => {
+  console.error(`fetch-voice-model: ${e.message}`);
+  process.exit(1);
+});

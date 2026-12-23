@@ -21,10 +21,25 @@ interface TtgDB extends DBSchema {
   calibration: { key: string; value: SavedGazeCalibration };
   /** Message-bank progress: skipped / later prompts and recordings per day (D-015). */
   bank: { key: string; value: BankProgress };
+  /** The person's voice sample for the offline voice (D-020). Biometric: wiped with clips. */
+  voices: { key: string; value: VoiceFile };
+}
+
+/** A short sample of the person's speech (16-bit WAV) that their offline voice is made from. */
+export interface VoiceFile {
+  id: string;
+  name: string;
+  /** WAV audio of the sample, up to ~20 s. */
+  blob: Blob;
+  createdAt: number;
+  /** Made from message-bank recordings, or from a file a helper chose (old video, voicemail). */
+  source?: 'bank' | 'file';
+  /** Message-bank recordings it was made from. */
+  clipIds?: string[];
 }
 
 const DB_NAME = 'touch-to-gaze';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBPDatabase<TtgDB>> | null = null;
 
@@ -41,6 +56,7 @@ export function db(): Promise<IDBPDatabase<TtgDB>> {
       }
       if (oldVersion < 2) d.createObjectStore('calibration');
       if (oldVersion < 3) d.createObjectStore('bank');
+      if (oldVersion < 4) d.createObjectStore('voices', { keyPath: 'id' });
     },
   });
   return dbPromise;
@@ -79,6 +95,17 @@ export async function deleteClip(id: string): Promise<void> {
   await (await db()).delete('clips', id);
 }
 
+/* Personal offline-voice files */
+export async function listVoiceFiles(): Promise<VoiceFile[]> {
+  return (await db()).getAll('voices');
+}
+export async function putVoiceFile(v: VoiceFile): Promise<void> {
+  await (await db()).put('voices', v);
+}
+export async function deleteVoiceFile(id: string): Promise<void> {
+  await (await db()).delete('voices', id);
+}
+
 /* Message-bank progress */
 export async function loadBankProgress(): Promise<BankProgress | undefined> {
   return (await db()).get('bank', 'progress');
@@ -115,13 +142,21 @@ export async function deleteGazeCalibration(id?: string): Promise<void> {
   else await d.delete('calibration', id);
 }
 
-/** The one-tap privacy wipe: personal recordings, every stored API key and the gaze calibration. */
-export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; keys: number; calibration: boolean }> {
+/** The one-tap privacy wipe: personal recordings, personal voice files, every stored API key and the gaze calibration. */
+export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; voices: number; keys: number; calibration: boolean }> {
   const d = await db();
   const clips = await d.count('clips');
+  const voices = await d.count('voices');
   const keys = await d.count('secrets');
   const calibration = (await d.count('calibration')) > 0;
-  const tx = d.transaction(['clips', 'secrets', 'calibration', 'bank'], 'readwrite');
-  await Promise.all([tx.objectStore('clips').clear(), tx.objectStore('secrets').clear(), tx.objectStore('calibration').clear(), tx.objectStore('bank').clear(), tx.done]);
-  return { clips, keys, calibration };
+  const tx = d.transaction(['clips', 'voices', 'secrets', 'calibration', 'bank'], 'readwrite');
+  await Promise.all([
+    tx.objectStore('clips').clear(),
+    tx.objectStore('voices').clear(),
+    tx.objectStore('secrets').clear(),
+    tx.objectStore('calibration').clear(),
+    tx.objectStore('bank').clear(),
+    tx.done,
+  ]);
+  return { clips, voices, keys, calibration };
 }

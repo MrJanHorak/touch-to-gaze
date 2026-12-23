@@ -50,6 +50,8 @@ export interface Settings {
   /* Voice */
   voiceEngine: VoiceEngineId;
   webVoiceURI: string | null;
+  /** Offline voice to speak with: 'mine', a built-in voice name, or null = the person's own if made, else the standard voice. */
+  offlineVoiceName: string | null;
   volume: number;
   rate: number;
 
@@ -85,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bankDailyGoal: 10,
   voiceEngine: 'webspeech',
   webVoiceURI: null,
+  offlineVoiceName: null,
   volume: 1,
   rate: 1,
   rootBoardId: 'ttg-daily-care',
