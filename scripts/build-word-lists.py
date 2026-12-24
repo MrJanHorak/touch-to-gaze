@@ -6,7 +6,8 @@
 
 Frequencies: wordfreq by Robyn Speer (data CC BY-SA 4.0). They come from the web, so they hold
 typos and missing accents; a word is kept only if a spelling dictionary accepts it:
-igerman98 (GPL-2 or -3) for German, Dictionnaires orthographiques francais (MPL 2.0) for French.
+igerman98 (GPL-2 or -3) for German, Dictionnaires orthographiques francais (MPL 2.0) for French,
+RLA-ES (GPL-3, LGPL-3 or MPL-1.1) for Spanish.
 German words that are only correct with a capital (nouns, names) keep it.
 
 Output: four lists, most common first, matching the ranks in src/prediction/dictionary.ts.

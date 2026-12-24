@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STARTER_BOARDS } from '../../obf/starterBoards';
 import { buildContent, ENGLISH } from '../content';
 import de from './de';
+import es from './es';
 import fr from './fr';
 import { LANGUAGES, loadPack, localeFor } from './index';
 
@@ -110,6 +111,21 @@ describe('regions', () => {
     for (const l of ['fr-BE', 'fr-CH', 'fr-CA']) expect(of(fr, l).content.phrases).toContain("Qu'est-ce qu'on mange au souper");
   });
 
+  it('Mexico and the United States use their own words, with the right article', () => {
+    expect(of(es, 'es-ES').content.phrases).toEqual(expect.arrayContaining(['Necesito mi móvil', 'Ponme las gafas', 'Te echo de menos']));
+    for (const l of ['es-MX', 'es-US']) {
+      const { content, messages } = of(es, l);
+      expect(content.phrases).toEqual(expect.arrayContaining(['Necesito mi celular', 'Ponme los lentes', 'Te extraño']));
+      const shown = [content.phrases, content.words, content.boards, content.prompts.map((p) => [p.text, p.hint, p.match]), Object.values(messages)];
+      expect(JSON.stringify(shown)).not.toMatch(/gafas|móvil|vídeo|echo de menos|echado de menos/i);
+    }
+  });
+
+  it('Spanish questions keep their marks, and are found without them', () => {
+    const { otherAddress } = of(es, 'es-ES').content;
+    expect(otherAddress.get('puedes ayudarme')?.text).toBe('¿Puede ayudarme?');
+  });
+
   it('Canada puts no space before a question mark, France does', () => {
     expect(button(of(fr, 'fr-CA'), 'f-day').label).toBe('Ta journée était bien?');
     expect(button(of(fr, 'fr-FR'), 'f-day').label).toBe('Ta journée était bien\u00a0?');
@@ -130,9 +146,9 @@ describe('regions', () => {
   });
 
   it('boards need neither du nor Sie for care, so they are right for whoever comes', () => {
-    for (const p of [de, fr]) expect(JSON.stringify([p.care, p.family])).not.toMatch(/\{[^{}"]*\|/);
-    for (const c of [of(de, 'de-DE'), of(fr, 'fr-FR')])
-      for (const b of c.content.boards[0]!.buttons.filter((x) => x.id !== 'love')) expect(`${b.label} ${b.vocalization ?? ''}`).not.toMatch(/(?<!\p{L})(du|dich|dir|Sie|Ihnen|tu|te|toi|vous)(?!\p{L}| mal)/u);
+    for (const p of [de, es, fr]) expect(JSON.stringify([p.care, p.family])).not.toMatch(/\{[^{}"]*\|/);
+    for (const c of [of(de, 'de-DE'), of(es, 'es-ES'), of(fr, 'fr-FR')])
+      for (const b of c.content.boards[0]!.buttons.filter((x) => x.id !== 'love')) expect(`${b.label} ${b.vocalization ?? ''}`).not.toMatch(/(?<!\p{L})(du|dich|dir|Sie|Ihnen|tu|te|toi|vous|tú|ti|usted)(?!\p{L}| mal)/u);
   });
 
   it('a first start follows the browser’s language and region', () => {
@@ -141,5 +157,7 @@ describe('regions', () => {
     expect(localeFor(['de-LI'])).toBe('de-DE');
     expect(localeFor(['ja', 'fr-CA'])).toBe('fr-CA');
     expect(localeFor(['ja'])).toBe('en-US');
+    expect(localeFor(['es-US'])).toBe('es-US');
+    expect(localeFor(['es-CO'])).toBe('es-MX');
   });
 });

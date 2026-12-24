@@ -1,0 +1,22 @@
+{
+  "name": "Español",
+  "draft": true,
+  "regions": {
+    "es-ES": "España",
+    "es-MX": "México",
+    "es-US": "Estados Unidos"
+  },
+  "voice": "spanish",
+  "lastResort": {
+    "about": "La aplicación ha tenido un problema. Estos botones siguen hablando. Otra persona puede pulsar «Empezar de nuevo».",
+    "again": "Empezar de nuevo",
+    "phrases": [
+      "Sí",
+      "No",
+      "Necesito ayuda ahora mismo, por favor.",
+      "Necesito una aspiración, por favor.",
+      "Me cuesta respirar.",
+      "Tengo dolor."
+    ]
+  }
+}

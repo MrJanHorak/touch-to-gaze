@@ -35,6 +35,8 @@ export function localeFor(preferred: readonly string[]): string {
     const exact = LOCALES.find((l) => l.toLowerCase() === p.toLowerCase());
     if (exact) return exact;
     const lang = LANGUAGES.find((l) => l.code === p.slice(0, 2).toLowerCase());
+    // Spanish from anywhere in the Americas (es-CO, es-419) is closer to Mexico's than to Spain's.
+    if (lang?.code === 'es' && p.length > 2) return 'es-MX';
     if (lang) return lang.locales[0]!.locale;
   }
   return 'en-US';

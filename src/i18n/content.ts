@@ -103,7 +103,7 @@ function boardsFrom(p: LanguagePack, c: Choice, region: Region): ObfBoard[] {
   return [make(DAILY_CARE_BOARD, p.care), make(FAMILY_BOARD, p.family)];
 }
 
-const plain = (s: string): string => s.toLowerCase().replace(/’/g, "'").replace(/[\s.!?,]+/g, ' ').trim();
+const plain = (s: string): string => s.toLowerCase().replace(/’/g, "'").replace(/[\s.!?,¿¡]+/g, ' ').trim();
 
 function addressPairs(p: LanguagePack, c: Choice, region: Region): Content['otherAddress'] {
   const pairs: Content['otherAddress'] = new Map();

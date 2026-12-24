@@ -51,24 +51,28 @@ The app starts in the browser's language if it has it. To change it, choose the 
 | English | US | In use |
 | German | Germany, Austria, Switzerland | **First draft**, not yet checked by native speakers and speech therapists |
 | French | France, Belgium, Switzerland, Canada | **First draft**, not yet checked by native speakers and speech therapists |
+| Spanish | Spain, Mexico, United States | **First draft**, not yet checked by native speakers and speech therapists |
 
 A language changes everything together: app text, starter boards, phrases, recording ideas, keyboard, spelling help and the voice. Yes, No, Help, Suction, Pain, Speak and Pause stay in the same place in every language. Boards you have changed yourself are never overwritten.
 
+**The word lists come with the app.** German, French and Spanish each have 60,000 words for spelling help and word suggestions. The right list loads by itself with the language and works without internet; there is nothing to download. Only the offline voice is a separate download (`npm run voice-model -- de fr es`).
+
 **Phrases are written for each language, not translated word for word.** Some differences that matter:
 
-- **Who you are talking to.** German and French have two words for "you". The app always starts with the close form, *du* and *tu*, because most talk is with family and friends. When a sentence also has a polite form, one tile above the board offers it: *Sie: Können Sie mir helfen*. Care buttons need neither, so they are right for whoever comes to help. Customs differ: in French-speaking care *vous* is [generally expected](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf) between staff and patients, while in Quebec *tu* at a first meeting is [much more common](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement). The app itself speaks to you politely (*Sie*, *vous*).
-- **Who is speaking.** In French, *fatigué* or *fatiguée* depends on the speaker, so you choose once.
+- **Who you are talking to.** German, French and Spanish have two words for "you". The app always starts with the close form, *du*, *tu* and *tú*, because most talk is with family and friends. When a sentence also has a polite form, one tile above the board offers it: *Sie: Können Sie mir helfen*. Care buttons need neither, so they are right for whoever comes to help. Customs differ: in French-speaking care *vous* is [generally expected](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf) between staff and patients, while in Quebec *tu* at a first meeting is [much more common](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement). The app itself speaks to you politely (*Sie*, *vous*, *usted*).
+- **Who is speaking.** In French and Spanish, *fatigué* or *fatiguée*, *cansado* or *cansada* depends on the speaker, so you choose once.
 - **Love has more than one phrase.** In German, *Ich liebe dich* is mostly for a partner. The family board says *Ich hab dich lieb*, for children, parents and friends.
 - **Asking for care.** German requests such as *Bitte absaugen* (suction, please) are short, polite and right for everyone.
 - **The same word can mean something else next door.** *Dîner* is the evening meal in France but [the midday meal in Belgium, Switzerland and Quebec](https://vitrinelinguistique.oqlf.gouv.qc.ca/redirection/ficheuid/26511882), where the evening meal is *souper*. A *Sessel* is an armchair in Germany and [an ordinary chair in Austria](https://de.wiktionary.org/wiki/Sessel).
-- **Everyday words.** Pillow: *Kissen*, in Austria *Polster*. Mobile phone: *portable*, *GSM* (Belgium), *natel* (Switzerland), *cellulaire* (Canada). Hospital: *Krankenhaus*, in Switzerland *Spital*.
+- **Everyday words.** Pillow: *Kissen*, in Austria *Polster*. Mobile phone: *portable*, *GSM* (Belgium), *natel* (Switzerland), *cellulaire* (Canada). Hospital: *Krankenhaus*, in Switzerland *Spital*. Glasses: *gafas* in Spain, *lentes* in Mexico and the United States.
+- **How one asks about the day.** Spain says *¿Cómo te ha ido hoy?*, Mexico *¿Cómo te fue hoy?*
 - **Spelling.** Switzerland writes [ss, never ß](https://ata-divisions.org/GLD/wp-content/uploads/Deutsch-ist-nicht-gleich-Deutsch-Rainer-Dykowski.pdf); its keyboard and spelling help do the same. Accents, umlauts and the capitals of German nouns are filled in as you type: `muede` → *müde*, `jai` → *j'ai*.
 - **Dialect is yours.** No computer voice speaks your Swiss German, Bavarian or Québécois. The message bank asks for phrases just as you really say them.
 
 **Want to help?** No programming needed for either:
 
-- **Check German or French:** the checklist is in [`docs/LANGUAGES.md`](docs/LANGUAGES.md).
-- **Add your language:** step by step in [`docs/ADDING-A-LANGUAGE.md`](docs/ADDING-A-LANGUAGE.md). It starts with one command: `npm run language -- new es "Español" es-ES "España"`.
+- **Check German, French or Spanish:** the checklist is in [`docs/LANGUAGES.md`](docs/LANGUAGES.md).
+- **Add your language:** step by step in [`docs/ADDING-A-LANGUAGE.md`](docs/ADDING-A-LANGUAGE.md). It starts with one command: `npm run language -- new it "Italiano" it-IT "Italia"`.
 
 | | |
 | --- | --- |
@@ -97,7 +101,7 @@ Open the printed URL.
 | `npm run dev` | Development server (copies the MediaPipe runtime into `public/` first) |
 | `npm test` | Unit tests (Vitest) |
 | `npm run voice-model` | Once, with internet: download the English offline voice (Kyutai Pocket TTS, CC BY 4.0) into `public/models/` and verify it (D-020) |
-| `npm run voice-model -- de fr` | The same for German and French (add `en` to fetch all three) |
+| `npm run voice-model -- de fr es` | The same for German, French and Spanish (name only the ones you need) |
 | `npm run language -- check de` | What a language still lacks (also `new` and `update`) |
 | `npm run check` | Typecheck, tests and production build: run before every commit |
 | `npm run build` | Production build with an offline service worker |
@@ -125,7 +129,7 @@ The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
    - ✅ My voice board with every recording
    - ✅ Wishes for your voice data after death
    - ✅ Backup and restore, own music, radio and podcasts
-   - ✅ German and French first drafts; ⬜ checked by native speakers
+   - ✅ German, French and Spanish first drafts; ⬜ checked by native speakers
 3. **Stage 3: accessibility audit:** ✅ board editor and board sharing (`.obf` / `.obz`); ⬜ screen-reader pass and a usability session with an SLP and people living with ALS/MND
 
 Details and open questions are in [`PLAN.md`](PLAN.md).
@@ -150,4 +154,4 @@ GPL-3.0-or-later (see `package.json`).
 - Run `npm run voice-model` before building, so the offline voice is served with the app.
 - Credits: the offline voice uses Kyutai's Pocket TTS (CC BY 4.0) as exported to ONNX by thewh1teagle/pocket-tts-onnx.
 - Spelling help uses English word lists from SCOWL, Copyright 2000-2016 by Kevin Atkinson (and the contributors named in its notice), via the `wordlist-english` package; see `node_modules/wordlist-english/Copyright` for the full permission notice.
-- The German and French word lists (`src/i18n/packs/*/words.json`) are made from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (data CC BY-SA 4.0), keeping only words accepted by the igerman98 dictionary (Björn Jacke, GPL-2.0 or GPL-3.0) for German and the *Dictionnaires orthographiques français* (Grammalecte / Dicollecte, MPL 2.0) for French. The lists are shared under CC BY-SA 4.0. `scripts/build-word-lists.py` rebuilds them.
+- The German, French and Spanish word lists (`src/i18n/packs/*/words.json`) are made from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (data CC BY-SA 4.0), keeping only words accepted by the igerman98 dictionary (Björn Jacke, GPL-2.0 or GPL-3.0) for German and the *Dictionnaires orthographiques français* (Grammalecte / Dicollecte, MPL 2.0) for French, and the LibreOffice Spanish dictionary by RLA-ES (GPL-3.0, LGPL-3.0 or MPL 1.1) for Spanish. The lists are shared under CC BY-SA 4.0. `scripts/build-word-lists.py` rebuilds them.

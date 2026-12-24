@@ -69,7 +69,7 @@ describe('changing language', () => {
   });
 });
 
-describe('typing in German and French', () => {
+describe('typing in German, French and Spanish', () => {
   const fixed = (w: string) => autoCorrectWord(w, getVocabulary()) ?? w;
 
   it('German: capitals and umlauts come by themselves; compound words are left alone', async () => {
@@ -89,6 +89,17 @@ describe('typing in German and French', () => {
     await loadDictionary('de-CH');
     expect(fixed('Strasse')).toBe('Strasse');
     expect(fixed('strasse')).toBe('Strasse');
+  });
+
+  it('Spanish: accents and ñ come by themselves; words that exist both ways are left alone', async () => {
+    await chooseLanguage({ locale: 'es-MX' });
+    await loadDictionary('es-MX');
+    expect(fixed('manana')).toBe('mañana');
+    expect(fixed('adios')).toBe('adiós');
+    expect(fixed('tambien')).toBe('también');
+    expect(fixed('esta')).toBe('esta');
+    expect(fixed('celular')).toBe('celular');
+    expect(predict('n a', { phrases: getContent().phrases, words: getContent().words, vocab: getVocabulary(), max: 6 }).map((s) => s.label)).toContain('Necesito agua');
   });
 
   it('French: accents and apostrophes come by themselves', async () => {

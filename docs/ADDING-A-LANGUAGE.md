@@ -7,7 +7,7 @@ There are two kinds of work, and they can be two different people:
 - **Words** (most of it): what people in your country really say. No programming. You write into a few text files, or into a table that someone else copies in.
 - **A little setup** (half an hour): running a few commands and sending the result.
 
-**If you only do words:** ask for a table by opening an [issue](https://github.com/MrJanHorak/touch-to-gaze/issues) with your language and region. If you'd rather correct German or French than start a language, use the checklist in [LANGUAGES.md](LANGUAGES.md).
+**If you only do words:** ask for a table by opening an [issue](https://github.com/MrJanHorak/touch-to-gaze/issues) with your language and region. If you'd rather correct German, French or Spanish than start a language, use the checklist in [LANGUAGES.md](LANGUAGES.md).
 
 ## Before you start
 
@@ -17,7 +17,7 @@ There are two kinds of work, and they can be two different people:
 
 ## Step by step
 
-You need [Node 22 or later](https://nodejs.org) and Git. The example is Spanish.
+You need [Node 22 or later](https://nodejs.org) and Git. The example is Italian; the German, French and Spanish folders show finished ones.
 
 ### 1. Start the language
 
@@ -25,10 +25,10 @@ You need [Node 22 or later](https://nodejs.org) and Git. The example is Spanish.
 git clone https://github.com/MrJanHorak/touch-to-gaze
 cd touch-to-gaze
 npm install
-npm run language -- new es "Español" es-ES "España"
+npm run language -- new it "Italiano" it-IT "Italia"
 ```
 
-`es` is the two-letter code of the language, `es-ES` is language and region. This makes one folder, `src/i18n/packs/es/`. Everything about your language lives there. You don't need to change anything else.
+`it` is the two-letter code of the language, `it-IT` is language and region. This makes one folder, `src/i18n/packs/it/`. Everything about your language lives there. You don't need to change anything else.
 
 ### 2. The urgent phrases (`index.ts`, `care`)
 
@@ -41,7 +41,7 @@ help: ['', ''], // 'Help now': 'I need help right now, please.'
 The first is written on the button (about 12 letters fit best), the second is spoken:
 
 ```ts
-help: ['Ayuda', 'Necesito ayuda ahora, por favor.'],
+help: ['Aiuto', 'Ho bisogno di aiuto subito, per favore.'],
 ```
 
 - **Say it the way people say it**, not the way the English says it. A carer who has never seen the app must know at once what to do.
@@ -51,14 +51,14 @@ help: ['Ayuda', 'Necesito ayuda ahora, por favor.'],
 
 ### 3. The family board and phrases (`index.ts`, `family`, `phrases`, `words`)
 
-- The family board always uses the close form: *tú*, not *usted*.
+- The family board always uses the close form: *tu*, not *Lei*.
 - `phrases`: at least 110 everyday sentences. Cover needs, comfort, greetings, love, and repairing a misunderstanding ("That's not what I meant"). **Don't translate the English list.** Imagine a day.
 - If a sentence differs between the familiar and the polite "you", write both as `{familiar|polite}`:
   ```ts
-  '{¿Puedes|¿Puede} ayudarme?'
+  '{Puoi|Può} aiutarmi?'
   ```
   The app always starts with the first, and offers the second on one tile. Fill in `address` with the two words.
-- If a word changes with the speaker's gender, write `[cansado|cansada]` and set `gendered: true`.
+- If a word changes with the speaker's gender, write `[stanco|stanca]` and set `gendered: true`.
 
 ### 4. Ideas for the message bank (`say`, `yours`)
 
@@ -66,7 +66,7 @@ What would someone want to record in their own voice while they still can? Every
 
 ### 5. The keyboard (`regions`, `quadrants`, `zones`)
 
-- `keys`: three rows, as on the usual keyboard in your region, with letters like ñ if they have a key.
+- `keys`: three rows, as on the usual keyboard in your region, with letters like ò if they have a key.
 - `extra`: a few signs beside the space bar. Between them, `keys` and `extra` need every letter from a to z, and `.` and `?`.
 - `zones`: all letters, most frequent in your language first, for typing by eye.
 - Missing accents can be filled in by the spelling help, so rare ones need no key.
@@ -74,14 +74,14 @@ What would someone want to record in their own voice while they still can? Every
 More regions? Add them to `about.json` and `index.ts`, with only the words that differ:
 
 ```ts
-'es-MX': { keys: [...], extra: "...", swaps: [['móvil', 'celular']] },
+'it-CH': { keys: [...], extra: "...", swaps: [['cellulare', 'natel']] },
 ```
 
 ### 6. The text of the app (`messages.json`)
 
 English on the left, yours on the right. The app shows English for anything still empty, so you can do it in parts.
 
-- Speak **to the person politely** (*usted*, *Sie*, *vous*). They need help with many things; the app must not talk down to them.
+- Speak **to the person politely** (*Lei*, *Sie*, *vous*, *usted*). They need help with many things; the app must not talk down to them.
 - Plain words, short sentences. Tired eyes read this.
 - Keep `{0}` and `{1}`: numbers and names go there. You may move them.
 - Keep signs such as ▶ and ✓.
@@ -93,7 +93,7 @@ English on the left, yours on the right. The app shows English for anything stil
 ### 8. Look at it
 
 ```bash
-npm run language -- check es      # what is missing or looks wrong
+npm run language -- check it      # what is missing or looks wrong
 npm run dev                       # then Settings → 🌐
 ```
 
@@ -107,9 +107,9 @@ Try the boards, type a few sentences, and open every part of the settings. Is an
 
 ```bash
 npm run check                     # must pass
-git checkout -b language-es
-git add src/i18n/packs/es
-git commit -m "Add Spanish, first draft"
+git checkout -b language-it
+git add src/i18n/packs/it
+git commit -m "Add Italian, first draft"
 ```
 
 Then push to your own copy on GitHub and open a pull request. Say who wrote it, which region they are from, and who has checked it.

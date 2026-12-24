@@ -139,7 +139,9 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [ ] Native speakers check both (checklist in `docs/LANGUAGES.md`); then remove the draft mark
 - [x] Guide and starter command for people adding a language (`docs/ADDING-A-LANGUAGE.md`); a language is one folder
 - [ ] Needed first for more languages: right-to-left layout; more than two plural forms
-- [ ] More languages the offline voice supports: Spanish, Italian, Portuguese
+- [x] Spanish first draft: Spain, Mexico, United States (D-035)
+  - [ ] Owner: `npm run voice-model -- es`, listen; find a native speaker to check it
+- [ ] More languages the offline voice supports: Italian, Portuguese
 
 ---
 
