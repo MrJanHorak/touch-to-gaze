@@ -1,5 +1,6 @@
 import { listUsage } from '../storage/db';
 import { buildVocabulary, type Vocabulary } from './vocabulary';
+import { getDictionary, onDictionaryChange } from './dictionary';
 import { STARTER_PHRASES, STARTER_WORDS } from './phrases';
 
 /** In-memory mirror of local phrase usage, used to rank and learn predictions. */
@@ -27,6 +28,12 @@ export function learnPhrase(text: string): void {
   version++;
 }
 
+/** Words the person kept earlier (saved in settings as `myWords`). */
+export function loadKeptWords(words: string[]): void {
+  for (const w of words) keptWords.add(w.toLowerCase());
+  version++;
+}
+
 /** Remember a word the person insisted on, so it is not corrected again. */
 export function keepWord(word: string): void {
   keptWords.add(word.toLowerCase());
@@ -34,6 +41,9 @@ export function keepWord(word: string): void {
 }
 
 let cache: { key: string; vocab: Vocabulary } | null = null;
+onDictionaryChange(() => {
+  version++;
+});
 
 /**
  * The person's vocabulary, rebuilt only when something they said (or the boards)
@@ -44,7 +54,7 @@ export function getVocabulary(boardTexts: string[] = []): Vocabulary {
   if (cache?.key !== key) {
     cache = {
       key,
-      vocab: buildVocabulary({ starterWords: STARTER_WORDS, phrases: STARTER_PHRASES, learned: phraseUsage, extra: [...boardTexts, ...keptWords] }),
+      vocab: buildVocabulary({ starterWords: STARTER_WORDS, phrases: STARTER_PHRASES, learned: phraseUsage, extra: [...boardTexts, ...keptWords], dictionary: getDictionary() }),
     };
   }
   return cache.vocab;

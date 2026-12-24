@@ -165,7 +165,7 @@ export function predict(buffer: string, opts: PredictOptions): Prediction[] {
     // unless the letters are an abbreviation that already expanded into phrases.
     const expanded = out.some((p) => p.kind === 'phrase');
     if (opts.vocab && !expanded && lower.length >= 3 && !isKnownPrefix(opts.vocab, lower)) {
-      for (const c of suggestCorrections(lower, opts.vocab, 2)) push({ label: c.word, apply: `${before}${c.word} `, kind: 'correction' });
+      for (const c of suggestCorrections(lower, opts.vocab, 3)) push({ label: c.word, apply: `${before}${c.word} `, kind: 'correction' });
     }
     // Completions: the person's own words first, then ones that fit after the previous word.
     const list = opts.vocab ? completions(opts.vocab, lower, prevWord, opts.max) : opts.words.filter((w) => w.toLowerCase().startsWith(lower) && w.toLowerCase() !== lower);

@@ -53,6 +53,8 @@ export interface AppState {
   bankOpen: boolean;
   /** The step-by-step "Make my voice" screen; `start` = which step it opened on. */
   voiceStudio: { start: 'consent' | 'wishes' } | null;
+  /** The last automatic spelling fix, while it can still be undone (shown as "keep …" in the strip). */
+  autoFix: { after: string; restore: string; original: string; fixed: string } | null;
 
   /** Saved gaze positions (names and accuracy only) and which one is in use. */
   gazeProfiles: import('../vision/gazeProfiles').ProfileSummary[];
@@ -101,6 +103,7 @@ export const useApp = create<AppState>()((set) => ({
   bankProgress: { skipped: [], later: [], days: {} },
   bankOpen: false,
   voiceStudio: null,
+  autoFix: null,
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

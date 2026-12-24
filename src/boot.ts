@@ -1,8 +1,9 @@
+import { loadDictionary } from './prediction/dictionary';
 import { getApp, useApp } from './state/store';
 import { listBoards, loadSettings, putBoard, saveSettings } from './storage/db';
 import { STARTER_BOARDS } from './obf/starterBoards';
 import { parseObf } from './obf/validate';
-import { loadUsage } from './prediction/usage';
+import { loadUsage, loadKeptWords } from './prediction/usage';
 import { DEFAULT_SETTINGS } from './types/settings';
 import { input } from './input/InputManager';
 import { snooze } from './state/actions';
@@ -27,6 +28,7 @@ export async function boot(): Promise<void> {
       }
     }
     await loadUsage();
+    loadKeptWords(getApp().settings.myWords);
   } catch (err) {
     // Storage blocked (e.g. some private modes): run from built-in boards, nothing persisted.
     console.warn('[boot] storage unavailable', err);
@@ -42,6 +44,8 @@ export async function boot(): Promise<void> {
   // In the background: the device voice speaks until the offline voice is ready.
   bootOfflineVoice();
   bootPreparation();
+  // The English word list (for spelling help) loads after the first screen.
+  void loadDictionary();
 
   // Persist settings on change (debounced).
   let t: ReturnType<typeof setTimeout> | undefined;

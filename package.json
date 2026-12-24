@@ -25,6 +25,7 @@
     "pocket-tts-onnx": "^0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "wordlist-english": "^1.2.1",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

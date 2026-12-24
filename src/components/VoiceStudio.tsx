@@ -251,16 +251,16 @@ function Studio({ start }: { start: 'consent' | 'wishes' }) {
             note={error ?? (!installed ? 'The offline voice is not installed on this computer yet. A helper runs “npm run voice-model” once.' : undefined)}
             warn={!!error || !installed}
           >
-            <Tile id="vs-src-bank" label={enough ? 'From my recordings' : 'From my recordings: record a few more first'} scope={S} group="vs-src" groupOrder={20} order={0} disabled={!installed || !enough} onActivate={() => void fromRecordings()} className="flex-1 text-xl">
+            <Tile id="vs-src-read" label="Read a short passage now, usually sounds best" scope={S} group="vs-src" groupOrder={20} order={0} disabled={!installed} onActivate={() => { setError(null); setStep('reading'); }} className="flex-1 text-xl">
+              <span className="pointer-events-none flex flex-col items-center px-2">
+                <span>📖 Read a short passage now</span>
+                <span className="text-base font-normal text-muted">Usually sounds best · about 20 s</span>
+              </span>
+            </Tile>
+            <Tile id="vs-src-bank" label={enough ? 'From my recordings' : 'From my recordings: record a few more first'} scope={S} group="vs-src" groupOrder={20} order={1} disabled={!installed || !enough} onActivate={() => void fromRecordings()} className="flex-1 text-xl">
               <span className="pointer-events-none flex flex-col items-center px-2">
                 <span>🎙 From my recordings</span>
                 <span className="text-base font-normal text-muted">{enough ? `Uses the earliest ${Math.round(Math.min(bankMs, 15000) / 1000)} s` : `${Math.round(bankMs / 1000)} of ${REFERENCE_MIN_MS / 1000} s recorded`}</span>
-              </span>
-            </Tile>
-            <Tile id="vs-src-read" label="Read a short passage now" scope={S} group="vs-src" groupOrder={20} order={1} disabled={!installed} onActivate={() => { setError(null); setStep('reading'); }} className="flex-1 text-xl">
-              <span className="pointer-events-none flex flex-col items-center px-2">
-                <span>📖 Read a short passage now</span>
-                <span className="text-base font-normal text-muted">About 20 seconds</span>
               </span>
             </Tile>
             {/* A file picker only opens from a real tap or click, so this is for a helper. */}

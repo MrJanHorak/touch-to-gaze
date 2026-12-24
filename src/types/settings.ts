@@ -61,6 +61,8 @@ export interface Settings {
   preparePhrases: boolean;
   /** Fix obvious typing slips when a word is finished (never names already used). */
   autoCorrect: boolean;
+  /** Words the person kept after undoing an auto-correction (names, own words); never corrected again. */
+  myWords: string[];
 
   /** Webcam gaze: pause after this many seconds without usable gaze (0 = never). */
   gazeAutoPauseSec: number;
@@ -108,6 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
   headSteadiness: 'medium',
   pointerKeyboard: 'qwerty',
   autoCorrect: true,
+  myWords: [],
   preparePhrases: true,
   legacyVoiceWish: null,
   legacyVoiceWishAt: null,

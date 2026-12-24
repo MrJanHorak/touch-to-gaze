@@ -10,7 +10,18 @@ export interface Vocabulary {
   words: Map<string, number>;
   /** previous word → (next word → weight) */
   bigrams: Map<string, Map<string, number>>;
+  /** A broad English word list (rank 0.5–3), once loaded: real words are never "fixed". */
+  dictionary?: Map<string, number>;
 }
+
+/** A real word: one the person uses, or one in the English word list. */
+export function isKnownWord(v: Vocabulary, word: string): boolean {
+  const w = word.toLowerCase();
+  return v.words.has(w) || !!v.dictionary?.has(w);
+}
+
+/** Dictionary-only words rank below every word the person or the starter lists use. */
+export const DICTIONARY_WEIGHT = 0.2;
 
 export function tokens(text: string): string[] {
   return text
@@ -31,6 +42,7 @@ export interface VocabularySources {
   learned: Map<string, number>;
   /** Other words to know (board buttons, words the person kept after an undo). */
   extra?: string[];
+  dictionary?: Map<string, number> | null;
 }
 
 /** Weight of one spoken use of a phrase: personal use outranks any starter list. */
@@ -57,7 +69,7 @@ export function buildVocabulary(src: VocabularySources): Vocabulary {
   for (const p of src.phrases) learnText(p, 0.5);
   for (const w of src.extra ?? []) for (const t of tokens(w)) add(t, 1);
   for (const [p, count] of src.learned) learnText(p, LEARNED_WEIGHT * count);
-  return { words, bigrams };
+  return { words, bigrams, dictionary: src.dictionary ?? undefined };
 }
 
 /** Likely next words after `prev`, best first. */
@@ -78,6 +90,12 @@ export function completions(v: Vocabulary, partial: string, prev: string | null,
   for (const [w, weight] of v.words) {
     if (w.length > p.length && w.startsWith(p)) out.push({ w, s: weight + 100 * (follow?.get(w) ?? 0) });
   }
+  // Common English words the person hasn't used yet ("hel" → hello), after their own words.
+  if (v.dictionary && p.length >= 2) {
+    for (const [w, rank] of v.dictionary) {
+      if (rank >= 2 && w.length > p.length && w.startsWith(p) && !v.words.has(w) && !w.includes("'")) out.push({ w, s: DICTIONARY_WEIGHT * rank });
+    }
+  }
   return out
     .sort((a, b) => b.s - a.s || a.w.length - b.w.length || a.w.localeCompare(b.w))
     .slice(0, max)
@@ -87,5 +105,7 @@ export function completions(v: Vocabulary, partial: string, prev: string | null,
 export function isKnownPrefix(v: Vocabulary, partial: string): boolean {
   const p = partial.toLowerCase();
   for (const w of v.words.keys()) if (w.startsWith(p)) return true;
+  // Only common words count here, so "helo" (start of the rare "helot") still gets spelling suggestions.
+  if (v.dictionary) for (const [w, rank] of v.dictionary) if (rank >= 2 && w.startsWith(p)) return true;
   return false;
 }

@@ -20,7 +20,6 @@ import type { InputMode } from '../types/input';
 
 let utteranceSpoken = false;
 /** The last automatic spelling fix, so an immediate backspace can undo it. */
-let lastFix: { after: string; restore: string; original: string } | null = null;
 
 /** All words on the installed boards (e.g. names on a family board), so they count as known words. */
 export function boardWords(): string[] {
@@ -29,8 +28,10 @@ export function boardWords(): string[] {
   return out;
 }
 
+type AppFix = ReturnType<typeof getApp>['autoFix'];
+
 /** Fix an obvious slip in the word at the end of `text`, if auto-correct is on. */
-function correctLastWord(text: string): { text: string; original: string } | null {
+function correctLastWord(text: string): { text: string; original: string; fixed: string } | null {
   if (!getApp().settings.autoCorrect) return null;
   const m = /([\p{L}']+)$/u.exec(text);
   if (!m?.[1]) return null;
@@ -39,7 +40,7 @@ function correctLastWord(text: string): { text: string; original: string } | nul
   if (word.length <= 6 && [...learnedPhrases, ...STARTER_PHRASES].some((p) => matchesInitials(word.toLowerCase(), p))) return null;
   const fixed = autoCorrectWord(word, getVocabulary(boardWords()));
   if (!fixed || fixed === word) return null;
-  return { text: text.slice(0, text.length - word.length) + fixed, original: word };
+  return { text: text.slice(0, text.length - word.length) + fixed, original: word, fixed };
 }
 
 export function typeText(s: string): void {
@@ -47,43 +48,51 @@ export function typeText(s: string): void {
   // After speaking, the next keystroke starts a fresh utterance (no extra "Clear" needed).
   let base = utteranceSpoken ? '' : utterance;
   utteranceSpoken = false;
-  lastFix = null;
+  let autoFix: AppFix = null;
   if (s === ' ') {
     const fix = correctLastWord(base);
     if (fix) {
-      const restore = base;
+      autoFix = { after: fix.text + s, restore: base + s, original: fix.original, fixed: fix.fixed };
       base = fix.text;
-      lastFix = { after: base + s, restore, original: fix.original };
     }
   }
-  set({ utterance: base + s });
+  set({ utterance: base + s, autoFix });
 }
 
 export function setUtterance(s: string): void {
   utteranceSpoken = false;
-  lastFix = null;
-  getApp().set({ utterance: s });
+  getApp().set({ utterance: s, autoFix: null });
 }
 
 export function backspace(): void {
   utteranceSpoken = false;
-  const { utterance, set } = getApp();
-  // Backspace right after an automatic fix puts back exactly what was typed, and
-  // remembers that word (often a name) so it is not "fixed" again.
-  if (lastFix && utterance === lastFix.after) {
-    keepWord(lastFix.original);
-    set({ utterance: lastFix.restore });
-    lastFix = null;
+  const { utterance, set, autoFix } = getApp();
+  // Backspace right after an automatic fix puts back exactly what was typed (without
+  // the space), and remembers that word so it is not "fixed" again.
+  if (autoFix && utterance === autoFix.after) {
+    undoAutoFix();
+    set({ utterance: getApp().utterance.replace(/ $/, '') });
     return;
   }
-  lastFix = null;
-  set({ utterance: utterance.slice(0, -1) });
+  set({ utterance: utterance.slice(0, -1), autoFix: null });
+}
+
+/**
+ * "Keep <word>": undo the last automatic fix and remember the word for good
+ * (saved on this device), so it is never changed again.
+ */
+export function undoAutoFix(): void {
+  const { utterance, autoFix, settings, updateSettings, set } = getApp();
+  if (!autoFix || utterance !== autoFix.after) return;
+  const word = autoFix.original.toLowerCase();
+  keepWord(word);
+  if (!settings.myWords.includes(word)) updateSettings({ myWords: [...settings.myWords, word].slice(-500) });
+  set({ utterance: autoFix.restore, autoFix: null });
 }
 
 export function clearUtterance(): void {
   utteranceSpoken = false;
-  lastFix = null;
-  getApp().set({ utterance: '' });
+  getApp().set({ utterance: '', autoFix: null });
 }
 
 export function speakUtterance(): void {
@@ -95,7 +104,7 @@ export function speakUtterance(): void {
     text = fix.text;
     getApp().set({ utterance: text });
   }
-  lastFix = null;
+  getApp().set({ autoFix: null });
   utteranceSpoken = true;
   // If these exact words are banked, say them in the person's own recorded voice.
   void voice.say(text, clipForMessage(text));

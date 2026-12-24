@@ -112,3 +112,4 @@ GPL-3.0-or-later (see `package.json`).
 - Serve every page with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`, as `npm run dev` and `npm run preview` do. Without them the offline voice still works, on one CPU thread, several times slower.
 - Run `npm run voice-model` before building, so the offline voice is served with the app.
 - Credits: the offline voice uses Kyutai's Pocket TTS (CC BY 4.0) as exported to ONNX by thewh1teagle/pocket-tts-onnx.
+- Spelling help uses English word lists from SCOWL, Copyright 2000-2016 by Kevin Atkinson (and the contributors named in its notice), via the `wordlist-english` package; see `node_modules/wordlist-english/Copyright` for the full permission notice.

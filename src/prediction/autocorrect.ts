@@ -1,4 +1,4 @@
-import type { Vocabulary } from './vocabulary';
+import { DICTIONARY_WEIGHT, isKnownWord, type Vocabulary } from './vocabulary';
 
 /**
  * Spelling help that understands *how* people using a head pointer, eye tracker
@@ -19,29 +19,64 @@ export function areNeighbours(a: string, b: string): boolean {
   return Math.abs(pa.r - pb.r) <= 1 && Math.abs(pa.c - pb.c) <= 1;
 }
 
+/** The same, as a lookup table by character code (for the hot loop below). */
+const NEAR = new Uint8Array(128 * 128);
+for (const a of POS.keys()) for (const b of POS.keys()) if (areNeighbours(a, b)) NEAR[a.charCodeAt(0) * 128 + b.charCodeAt(0)] = 1;
+const near = (a: number, b: number) => a < 128 && b < 128 && NEAR[a * 128 + b] === 1;
+
 /** Weighted Damerau–Levenshtein distance tuned for pointer typing slips. */
 export function slipDistance(typed: string, word: string): number {
-  const a = typed.toLowerCase();
-  const b = word.toLowerCase();
+  return boundedSlipDistance(typed.toLowerCase(), word.toLowerCase(), Infinity);
+}
+
+// Three rolling rows, reused (this runs over tens of thousands of words per keystroke).
+let r0 = new Float64Array(32);
+let r1 = new Float64Array(32);
+let r2 = new Float64Array(32);
+
+/**
+ * The same distance for lower-case input, giving up early (returning Infinity)
+ * as soon as every path already costs more than `limit`.
+ */
+function boundedSlipDistance(a: string, b: string, limit: number): number {
   const n = a.length;
   const m = b.length;
-  const d: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
-  for (let i = 0; i <= n; i++) d[i]![0] = i;
-  for (let j = 0; j <= m; j++) d[0]![j] = j;
-  for (let i = 1; i <= n; i++) {
-    for (let j = 1; j <= m; j++) {
-      const ca = a[i - 1]!;
-      const cb = b[j - 1]!;
-      const sub = ca === cb ? 0 : areNeighbours(ca, cb) ? 0.5 : 1;
-      // An extra repeated letter (dwell fired twice) or a missed double letter is cheap.
-      const del = i > 1 && a[i - 2] === ca ? 0.5 : 1;
-      const ins = j > 1 && b[j - 2] === cb ? 0.5 : 1;
-      let v = Math.min(d[i - 1]![j]! + del, d[i]![j - 1]! + ins, d[i - 1]![j - 1]! + sub);
-      if (i > 1 && j > 1 && ca === b[j - 2] && a[i - 2] === cb) v = Math.min(v, d[i - 2]![j - 2]! + 0.75);
-      d[i]![j] = v;
-    }
+  if (m + 1 > r0.length) {
+    r0 = new Float64Array(m + 1);
+    r1 = new Float64Array(m + 1);
+    r2 = new Float64Array(m + 1);
   }
-  return d[n]![m]!;
+  let prev2 = r0; // row i-2
+  let prev = r1; // row i-1
+  let cur = r2; // row i
+  for (let j = 0; j <= m; j++) prev[j] = j;
+  let lastMin = 0;
+  for (let i = 1; i <= n; i++) {
+    const ca = a.charCodeAt(i - 1);
+    const caPrev = i > 1 ? a.charCodeAt(i - 2) : -1;
+    cur[0] = i;
+    let rowMin = cur[0];
+    for (let j = 1; j <= m; j++) {
+      const cb = b.charCodeAt(j - 1);
+      const cbPrev = j > 1 ? b.charCodeAt(j - 2) : -2;
+      const sub = ca === cb ? 0 : near(ca, cb) ? 0.5 : 1;
+      // An extra repeated letter (dwell fired twice) or a missed double letter is cheap.
+      const del = caPrev === ca ? 0.5 : 1;
+      const ins = cbPrev === cb ? 0.5 : 1;
+      let v = Math.min(prev[j]! + del, cur[j - 1]! + ins, prev[j - 1]! + sub);
+      if (i > 1 && j > 1 && ca === cbPrev && caPrev === cb) v = Math.min(v, prev2[j - 2]! + 0.75);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    // Two rows in a row over the limit: no path (not even a swap, which spans two rows) can come back.
+    if (rowMin > limit && lastMin > limit) return Infinity;
+    lastMin = rowMin;
+    const t = prev2;
+    prev2 = prev;
+    prev = cur;
+    cur = t;
+  }
+  return prev[m]!;
 }
 
 export interface Correction {
@@ -61,11 +96,14 @@ export function suggestCorrections(typed: string, v: Vocabulary, max = 3): Corre
   if (t.length < 2) return [];
   const limit = suggestLimit(t.length);
   const out: Correction[] = [];
-  for (const [w, weight] of v.words) {
-    if (w === t || Math.abs(w.length - t.length) > 2) continue;
-    const cost = slipDistance(t, w);
+  const consider = (w: string, weight: number) => {
+    if (w === t || Math.abs(w.length - t.length) > 2) return;
+    const cost = boundedSlipDistance(t, w, limit);
     if (cost <= limit) out.push({ word: w, cost, weight });
-  }
+  };
+  for (const [w, weight] of v.words) consider(w, weight);
+  // Common English words too (not the rarest), so "helo" → hello works before it was ever said.
+  if (v.dictionary) for (const [w, rank] of v.dictionary) if (rank >= 1 && !v.words.has(w)) consider(w, DICTIONARY_WEIGHT * rank);
   const score = (c: Correction) => c.cost - 0.15 * Math.log1p(c.weight);
   return out.sort((a, b) => score(a) - score(b) || a.word.localeCompare(b.word)).slice(0, max);
 }
@@ -85,12 +123,16 @@ function matchCase(original: string, fixed: string): string {
  */
 export function autoCorrectWord(typed: string, v: Vocabulary): string | null {
   const t = typed.toLowerCase();
-  if (t.length < 3 || /[\d]/.test(t) || v.words.has(t)) return null;
+  // A real word is never changed, even if the person hasn't used it yet.
+  if (t.length < 3 || /[\d]/.test(t) || isKnownWord(v, t)) return null;
+  // Until the word list has loaded, too many real words look unknown: don't guess.
+  if (!v.dictionary) return null;
   const [best, second] = suggestCorrections(t, v, 2);
   if (!best) return null;
-  const budget = t.length <= 4 ? 0.5 : 1;
+  // Only small, typical pointer slips are fixed by themselves; bigger differences are only suggested.
+  const budget = t.length <= 4 ? 0.5 : t.length <= 7 ? 0.75 : 1;
   if (best.cost > budget) return null;
-  // Two equally close words (e.g. "hwlp" → help / held)? Take the clearly more common one, else leave it.
-  if (second && second.cost === best.cost && second.weight * 2 > best.weight) return null;
+  // Two equally close words ("helo" → help or hello?) is a guess: leave it, and offer both in the strip.
+  if (second && second.cost === best.cost) return null;
   return matchCase(typed, best.word);
 }

@@ -3,7 +3,7 @@ import { useApp } from '../state/store';
 import { normalizePhrase, predict } from '../prediction/abbreviation';
 import { STARTER_PHRASES, STARTER_WORDS } from '../prediction/phrases';
 import { getVocabulary, learnedPhrases, phraseUsage } from '../prediction/usage';
-import { boardWords, setUtterance } from '../state/actions';
+import { boardWords, setUtterance, undoAutoFix } from '../state/actions';
 import { buttonText } from '../obf/validate';
 import { requiresCoarseKeyboard } from '../input/geometry';
 import { Tile } from './Tile';
@@ -15,6 +15,8 @@ export function PredictionStrip() {
   const slots = requiresCoarseKeyboard(mode) ? 3 : 5;
   const boards = useApp((s) => s.boards);
   const board = useApp((s) => s.boards[s.boardStack[s.boardStack.length - 1] ?? '']);
+  const autoFix = useApp((s) => s.autoFix);
+  const undoable = autoFix && autoFix.after === utterance ? autoFix : null;
 
   const preds = useMemo(() => {
     // Phrases already on the board in front of the person are one look away: don't repeat them here.
@@ -25,16 +27,27 @@ export function PredictionStrip() {
       vocab: getVocabulary(boardWords()),
       usage: phraseUsage,
       exclude,
-      max: slots,
+      max: undoable ? slots - 1 : slots,
     });
     // `boards` changes when boards or recordings change; `board` when the person moves between boards.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [utterance, slots, board, boards]);
+  }, [utterance, slots, board, boards, undoable]);
 
   return (
     <div className="grid min-h-0 gap-2" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>
       {Array.from({ length: slots }, (_, i) => {
-        const p = preds[i];
+        // Right after an automatic spelling fix, the first slot puts back what was typed.
+        if (undoable && i === 0) {
+          return (
+            <Tile key="undo" id="pred-0" label={`Keep ${undoable.original}, not ${undoable.fixed}`} group="predictions" groupOrder={200} order={0} preview={undoable.original} onActivate={undoAutoFix} className="text-[clamp(1rem,1.8vw,1.6rem)] text-scan">
+              <span className="pointer-events-none line-clamp-2">
+                <span className="mr-1 text-sm font-normal text-muted">keep:</span>
+                {undoable.original}
+              </span>
+            </Tile>
+          );
+        }
+        const p = preds[undoable ? i - 1 : i];
         return (
           <Tile
             key={i}
