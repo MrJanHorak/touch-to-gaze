@@ -1,3 +1,4 @@
+import { YES_NO } from '../obf/edit';
 import { otherAddress } from '../i18n/content';
 import { currentLanguage, currentLocale, t } from '../i18n';
 import { getApp, type SettingsSection } from './store';
@@ -58,6 +59,13 @@ export function typeText(s: string): void {
     }
   }
   set({ utterance: base + s, autoFix });
+}
+
+/** Put whole words at the end of the message, with spaces around them. */
+function addWords(words: string): void {
+  const { utterance, utteranceSpoken, set } = getApp();
+  const base = utteranceSpoken ? '' : utterance;
+  set({ utterance: `${base}${base && !/\s$/.test(base) ? ' ' : ''}${words.trim()} `, utteranceSpoken: false, autoFix: null });
 }
 
 export function setUtterance(s: string): void {
@@ -157,6 +165,8 @@ export function pressBoardButton(board: ObfBoard, b: ObfButton): void {
   // Quick phrases speak immediately: no extra "Speak" selection for urgent needs.
   const text = buttonText(b);
   const clip = clipIdFor(board, b);
+  // On a board of sentence parts the words go into the message. Yes, No and the person's own recordings always speak.
+  if (board.ext_ttg_tiles_to_message && text && !clip && !YES_NO.has(b.id) && !YES_NO.has(text.toLowerCase())) return addWords(text);
   if (text || clip) {
     // A board in another language is spoken in that language.
     void voice.say(text, clip, spokenLocale(board));

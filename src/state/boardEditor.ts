@@ -217,6 +217,12 @@ export async function removeChosen(): Promise<void> {
 
 export const editBoard = (id: string): void => show(id);
 
+/** The starter boards hold the urgent needs, so theirs always speak at once. */
+export function toggleTilesToMessage(): void {
+  const b = board();
+  if (b && !isStarter(b.id)) void apply([edit.setTilesToMessage(b, !b.ext_ttg_tiles_to_message)]);
+}
+
 export function makeHome(): void {
   const e = editor();
   if (!e) return;

@@ -20,7 +20,7 @@ import {
   shareBoard,
   stopEditing,
   useVersion as bringBack,
-  type EditorState,
+  type EditorState, toggleTilesToMessage,
 } from '../state/boardEditor';
 import { isOwnVoice } from '../state/messageBank';
 import { useApp } from '../state/store';
@@ -82,6 +82,7 @@ function useItems(e: EditorState): MenuItem[] {
       return [
         { id: 'rename', label: t('Rename this board'), act: () => goTo('rename') },
         { id: 'home', label: home === e.boardId ? t('This is the home board') : t('Make it the home board'), selected: home === e.boardId, disabled: home === e.boardId, act: makeHome },
+        { id: 'to-message', label: t('Tiles add to the message'), sub: isStarter(e.boardId) ? t('Built-in boards speak at once') : board?.ext_ttg_tiles_to_message ? t('On: choose Speak to say it') : t('Off: tiles speak at once'), selected: !!board?.ext_ttg_tiles_to_message, disabled: isStarter(e.boardId), act: toggleTilesToMessage },
         { id: 'share', label: t('Share this board…'), sub: t('For a therapist or another app'), act: () => goTo('share') },
         { id: 'open-file', label: t('Open a shared board'), sub: t('For a helper to choose the file'), act: () => {} },
         // The starter boards hold the urgent needs, so they can be changed but not deleted.

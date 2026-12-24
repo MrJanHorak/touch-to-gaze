@@ -475,6 +475,9 @@ function LanguageSection() {
   );
 }
 
+/** Every bank card in the world is this wide (ISO/IEC 7810). */
+const BANK_CARD_CM = 8.56;
+
 function DeveloperSection() {
   const s = useApp((st) => st.settings);
   const update = useApp((st) => st.updateSettings);
@@ -482,9 +485,20 @@ function DeveloperSection() {
     <>
       <Row title={t('Simulate gaze error')} hint={t('Adds webcam-like error to the mouse in Webcam gaze mode')}>
         <Toggle id="sim" label={t('Simulate gaze error (±{0}° at {1} cm)', s.simulatedErrorDeg, s.viewingDistanceCm)} groupOrder={20} value={s.simulateGazeError} onChange={(v) => update({ simulateGazeError: v, ...(v ? { inputMode: 'webcam-gaze' as const } : {}) })} />
+        <Stepper id="sim-deg" label={t('error angle')} groupOrder={20} value={s.simulatedErrorDeg} display={`±${s.simulatedErrorDeg.toFixed(1)}°`} min={0.5} max={6} step={0.5} onChange={(v) => update({ simulatedErrorDeg: v })} />
       </Row>
-      <Row title={t('Error size')}>
-        <Stepper id="sim-deg" label={t('error angle')} groupOrder={21} value={s.simulatedErrorDeg} display={`±${s.simulatedErrorDeg.toFixed(1)}°`} min={0.5} max={6} step={0.5} onChange={(v) => update({ simulatedErrorDeg: v })} />
+      <Row title={t('Screen size')} hint={t('Hold a bank card flat on the screen, along the green bar, and change it until both are the same length')}>
+        <Stepper
+          id="px-cm"
+          label={t('screen size')}
+          groupOrder={21}
+          value={s.pxPerCm}
+          display={<span role="img" aria-label={t('Bar as long as a bank card')} className="block h-10 rounded-lg bg-accent" style={{ width: BANK_CARD_CM * s.pxPerCm }} />}
+          min={20}
+          max={90}
+          step={0.5}
+          onChange={(v) => update({ pxPerCm: v })}
+        />
       </Row>
       <Row title={t('Viewing distance')}>
         <Stepper id="dist" label={t('viewing distance')} groupOrder={22} value={s.viewingDistanceCm} display={t('{0} cm', s.viewingDistanceCm)} min={30} max={100} step={5} onChange={(v) => update({ viewingDistanceCm: v })} />

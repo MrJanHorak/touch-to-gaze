@@ -183,6 +183,12 @@ export function createBoard(id: string, name: string, clips: ClipRef[]): ObfBoar
 }
 
 /** Rename a board, and the doors to it that still carry its old name. */
+/** Tiles speak at once, or add their words to the message. */
+export function setTilesToMessage(board: ObfBoard, on: boolean): ObfBoard {
+  const { ext_ttg_tiles_to_message: _was, ...rest } = board;
+  return on ? { ...rest, ext_ttg_tiles_to_message: true } : rest;
+}
+
 export function renameBoard(boards: ObfBoard[], id: string, text: string): ObfBoard[] {
   const name = clean(text);
   const old = boards.find((b) => b.id === id)?.name;

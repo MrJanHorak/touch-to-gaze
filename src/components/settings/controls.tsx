@@ -23,7 +23,7 @@ interface StepperProps {
   id: string;
   label: string;
   value: number;
-  display: string;
+  display: ReactNode;
   min: number;
   max: number;
   step: number;

@@ -5,8 +5,9 @@ import { input } from '../input/InputManager';
 import { buttonAt } from '../obf/edit';
 import { STARTER_BOARDS } from '../obf/starterBoards';
 import { hasAuthenticClip } from '../state/actions';
-import { goTo, openShared, startEditing, type EditorStep } from '../state/boardEditor';
+import { goTo, openShared, startEditing, stopEditing, type EditorStep } from '../state/boardEditor';
 import { getApp } from '../state/store';
+import type { ObfBoard } from '../types/obf';
 import * as store from '../storage/db';
 import { expectNoTraps, reachableBySwitch } from '../test/noTraps';
 import { render } from '../test/render';
@@ -86,6 +87,35 @@ describe('editing on the board itself', () => {
     expect(getApp().boardStack.at(-1)).toBe(id);
     await pick('cell-1-0');
     expect(voice.say).toHaveBeenLastCalledWith('play jazz', undefined, 'en-US');
+  });
+
+  it('a board of sentence parts puts words into the message; Yes, No and own recordings still speak (D-033)', async () => {
+    const parts: ObfBoard = {
+      ...STARTER_BOARDS[1]!,
+      id: 'parts',
+      buttons: [{ id: 'yes', label: 'Yes' }, { id: 'a', label: 'I want' }, { id: 'b', label: 'some tea' }, { id: 'c', label: 'Laugh', sound_id: 's' }],
+      sounds: [{ id: 's', ext_ttg_clip_id: 'c0' }],
+      grid: { rows: 1, columns: 4, order: [['yes', 'a', 'b', 'c']] },
+    };
+    act(stopEditing);
+    act(() => getApp().set({ boards: { ...getApp().boards, parts }, boardStack: ['parts'], utterance: '' }));
+    act(startEditing);
+    await pick('ed-board');
+    await pick('ed-to-message');
+    expect(getApp().boards.parts!.ext_ttg_tiles_to_message).toBe(true);
+    act(stopEditing);
+    vi.mocked(voice.say).mockClear();
+    await pick('cell-0-1', 'cell-0-2');
+    expect(getApp().utterance).toBe('I want some tea ');
+    expect(voice.say).not.toHaveBeenCalled();
+    await pick('cell-0-0', 'cell-0-3');
+    expect(voice.say).toHaveBeenCalledTimes(2);
+    expect(getApp().utterance).toBe('I want some tea ');
+    // The boards with the urgent needs always speak at once.
+    act(() => getApp().set({ boardStack: ['ttg-daily-care'] }));
+    act(startEditing);
+    await pick('ed-board');
+    expect(input.registry.isLive('ed-to-message')).toBe(false);
   });
 
   it('chooses a recording from a long list, hears it, and moves the button', async () => {

@@ -85,6 +85,8 @@ export interface ObfBoard {
   grid: ObfGrid;
   images: ObfImage[];
   sounds: ObfSound[];
+  /** Tiles add their words to the message instead of speaking at once: for boards of sentence parts (D-018, D-033). */
+  ext_ttg_tiles_to_message?: boolean;
   [ext: `ext_${string}`]: unknown;
 }
 

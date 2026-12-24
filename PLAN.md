@@ -85,7 +85,8 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
   - [ ] A speech therapist opens a board made here in another AAC app, and sends one back
   - [ ] Change the grid size (fewer, larger buttons); starting ideas for new boards
 - [ ] Audit: every drawer/modal fully navigable by switch and webcam gaze, no traps (R-12); automated test that walks scan groups through every settings section
-- [ ] Screen-size calibration (credit-card width) for accurate px/cm
+- [x] Screen size measured with a bank card (*Settings → Developer → Screen size*), so sizes in cm are true
+  - [ ] Owner: set it once on each screen
 - [x] Automated accessibility scan (axe) of the main screens: contrast, heading, live regions fixed; reduced motion respected everywhere
 - [ ] Try the app with a real screen reader (NVDA, VoiceOver)
 - [ ] Offline test: install PWA, go offline, reboot, speak
@@ -125,7 +126,7 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [ ] The overview of the board quadrant zoom looks like real buttons; watch for this in user testing.
 - [x] Flaky test (found 2026-12-23): two recordings in the same millisecond could swap order. Fixed: `createdAt` is now strictly increasing.
 - [ ] On the owner's computer, `node_modules/@types/node/v8.d.ts` is cut off, so `npm run typecheck` fails there. Fix: delete `node_modules` and run `npm ci`.
-- [ ] Small follow-ups from D-018: per-board "tiles add to the message" option. (Dimmed look for spoken text: done.)
+- [x] Follow-ups from D-018: boards whose tiles add to the message (D-033); dimmed look for spoken text.
 
 ## Languages (D-030)
 
