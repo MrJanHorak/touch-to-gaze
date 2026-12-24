@@ -41,6 +41,13 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'offline-voice-runtime', expiration: { maxEntries: 4 } },
           },
+          {
+            // The two small files that describe the installed voice. Without a copy, the app would think "none" when the server
+            // can't be reached, and the person would lose their own voice just when offline.
+            urlPattern: ({ url }) => /\/models\/pocket-tts-[\w-]+\/(manifest|assets)\.json$/.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'offline-voice-description', networkTimeoutSeconds: 4 },
+          },
         ],
       },
     }),

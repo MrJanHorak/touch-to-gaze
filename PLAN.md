@@ -97,7 +97,10 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [x] Automated accessibility scan (axe) of the main screens: contrast, heading, live regions fixed; reduced motion respected everywhere
 - [ ] Try the app with a real screen reader (NVDA, VoiceOver)
 - [x] Offline in a real browser (2026-12-24): after one visit, restarting, typing, spelling help and changing between English, German and French all work without internet; Listen says plainly that it can't
+- [x] **The offline voice, also the person's own, starts without internet** (found and fixed 2026-12-24): two small description files were not kept, so the app fell back to the device voice. Checked in a real browser with the real model and a stored voice.
 - [ ] The same as an installed app after restarting the computer, listening to the voice
+- [x] The screen stays on while the app is open (R-34)
+  - [ ] Owner: leave the app alone for longer than your screen's usual time, and check that it stays on
 - [ ] Usability session with an SLP and at least one person living with ALS/MND before calling anything "done"
 
 ## Owner feedback 2026-12-23 (head pointer test) — D-021
