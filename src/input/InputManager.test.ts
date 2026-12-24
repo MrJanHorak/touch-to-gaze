@@ -68,14 +68,19 @@ describe('selecting by looking', () => {
     expect(fired).toEqual([]);
   });
 
-  it('what appears in the same place is not selected until the look has moved away', () => {
-    look(200, 600);
-    tile('new', 100); // a menu opens where the tile was
-    look(200, 5000);
-    expect(fired).toEqual(['a']);
+  it('what opens in the same place is not selected until the look has moved away', () => {
+    // As on screen: the tile is replaced by a menu, right where the person is looking.
+    const close = tile('open', 580);
+    m.registry.get('open')!.onActivate = () => {
+      fired.push('open');
+      close();
+      tile('menu', 580);
+    };
+    look(680, 5000);
+    expect(fired).toEqual(['open']);
     look(440, 100);
-    look(200, 600);
-    expect(fired).toHaveLength(2);
+    look(680, 600);
+    expect(fired).toEqual(['open', 'menu']);
   });
 
   it('after a tap or click the same holds', () => {
