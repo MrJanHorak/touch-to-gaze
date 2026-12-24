@@ -1,3 +1,4 @@
+import { msg } from '../../i18n';
 import type { InputContext, InputDriver } from '../../types/input';
 
 /**
@@ -15,7 +16,7 @@ export class SwitchDriver implements InputDriver {
 
   get status(): string {
     const s = this.ctx?.getSettings();
-    return s?.switchCount === 2 ? 'Space = next, Enter = select' : 'Press your switch to start / select';
+    return s?.switchCount === 2 ? 'Space = next, Enter = select' : msg('Press your switch to start / select');
   }
 
   start(ctx: InputContext): void {

@@ -1,3 +1,4 @@
+import { msg, t } from '../i18n';
 import JSZip from 'jszip';
 import { dayKey, type BankProgress } from '../messageBank/planner';
 import { parseObf } from '../obf/validate';
@@ -38,8 +39,8 @@ export interface BackupData {
 /** A message that can be shown to the person as it is. */
 export class BackupError extends Error {}
 
-const NOT_A_BACKUP = 'That file is not a Touch to Gaze backup.';
-const DAMAGED = 'That backup file is damaged or incomplete, so nothing was changed. Try another copy.';
+const NOT_A_BACKUP = msg('That file is not a Touch to Gaze backup.');
+const DAMAGED = msg('That backup file is damaged or incomplete, so nothing was changed. Try another copy.');
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -50,21 +51,21 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' && Number
 
 const readme = (d: BackupData): string =>
   [
-    'Touch to Gaze backup',
-    `Made on ${dayKey(new Date(d.createdAt))}`,
+    t('Touch to Gaze backup'),
+    t('Made on {0}', dayKey(new Date(d.createdAt))),
     '',
-    'To use it: open Touch to Gaze on the new device, then Settings > Boards & backup > Restore a backup, and choose this .zip file as it is.',
+    t('To use it: open Touch to Gaze on the new device, then Settings > Boards & backup > Restore a backup, and choose this .zip file as it is.'),
     '',
-    'The "recordings" folder holds real recordings of the person\'s voice. They play in any audio player.',
+    t('The "recordings" folder holds real recordings of the person’s voice. They play in any audio player.'),
     '',
-    'PRIVATE: this file is not locked. Anyone who has it can hear the recordings and could copy the voice. Keep it somewhere safe.',
+    t('PRIVATE: this file is not locked. Anyone who has it can hear the recordings and could copy the voice. Keep it somewhere safe.'),
     '',
   ].join('\r\n');
 
 export async function writeBackup(d: BackupData, wishes: string | null = null): Promise<Blob> {
   const zip = new JSZip();
   zip.file('READ ME.txt', readme(d));
-  if (wishes) zip.file('My wishes for my voice.txt', wishes);
+  if (wishes) zip.file(`${t('My wishes for my voice')}.txt`, wishes);
   const clips: Json[] = [];
   for (const [i, { blob, ...meta }] of [...d.clips].sort((a, b) => a.createdAt - b.createdAt).entries()) {
     const ext = meta.mimeType.includes('wav') ? 'wav' : safeName(meta.mimeType.split('/')[1]?.split(';')[0] ?? 'audio');
@@ -75,7 +76,7 @@ export async function writeBackup(d: BackupData, wishes: string | null = null): 
   let voice: Json | null = null;
   if (d.voice) {
     const { blob, ...meta } = d.voice;
-    const file = 'voice/My voice sample.wav';
+    const file = 'voice/sample.wav';
     zip.file(file, await blobBytes(blob));
     voice = { ...meta, file };
   }
@@ -91,24 +92,24 @@ export async function readBackup(file: Blob): Promise<BackupData> {
     zip = await JSZip.loadAsync(await blobBytes(file), { checkCRC32: true });
   } catch (err) {
     // A real backup that was cut short or altered, or not a zip at all.
-    throw new BackupError(/corrupt/i.test(String(err)) ? DAMAGED : NOT_A_BACKUP);
+    throw new BackupError(t(/corrupt/i.test(String(err)) ? DAMAGED : NOT_A_BACKUP));
   }
   const entry = zip.file('backup.json');
-  if (!entry) throw new BackupError(NOT_A_BACKUP);
+  if (!entry) throw new BackupError(t(NOT_A_BACKUP));
   let raw: unknown;
   try {
     raw = JSON.parse(await entry.async('string'));
   } catch {
-    throw new BackupError(DAMAGED);
+    throw new BackupError(t(DAMAGED));
   }
-  if (!isObj(raw) || raw.format !== BACKUP_FORMAT) throw new BackupError(NOT_A_BACKUP);
-  if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) throw new BackupError('That backup was made by a newer version of the app. Update the app here first.');
+  if (!isObj(raw) || raw.format !== BACKUP_FORMAT) throw new BackupError(t(NOT_A_BACKUP));
+  if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) throw new BackupError(t('That backup was made by a newer version of the app. Update the app here first.'));
 
   const audio = async (path: unknown, type: string): Promise<Blob> => {
     const f = typeof path === 'string' ? zip.file(path) : null;
-    if (!f) throw new BackupError(DAMAGED);
+    if (!f) throw new BackupError(t(DAMAGED));
     const bytes = await f.async('uint8array');
-    if (!bytes.length) throw new BackupError(DAMAGED);
+    if (!bytes.length) throw new BackupError(t(DAMAGED));
     // Only ever treated as sound, whatever the file claims to be.
     return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: /^audio\/[\w.+-]+$/.test(type) ? type : 'audio/wav' });
   };
@@ -116,9 +117,9 @@ export async function readBackup(file: Blob): Promise<BackupData> {
   try {
     const clips: MessageClip[] = [];
     for (const c of list(raw.clips)) {
-      if (!isObj(c) || !str(c.id)) throw new BackupError(DAMAGED);
+      if (!isObj(c) || !str(c.id)) throw new BackupError(t(DAMAGED));
       const mimeType = str(c.mimeType)?.split(';')[0] ?? 'audio/wav';
-      const text = str(c.text) ?? str(c.label) ?? 'Recording';
+      const text = str(c.text) ?? str(c.label) ?? t('Recording');
       clips.push({
         id: c.id as string,
         label: str(c.label) ?? text,
@@ -137,12 +138,12 @@ export async function readBackup(file: Blob): Promise<BackupData> {
     let voice: VoiceFile | null = null;
     if (isObj(raw.voice)) {
       const v = raw.voice;
-      if (!str(v.id)) throw new BackupError(DAMAGED);
+      if (!str(v.id)) throw new BackupError(t(DAMAGED));
       const k = isObj(v.consent) ? v.consent : null;
       const by = k?.by;
       voice = {
         id: v.id as string,
-        name: str(v.name) ?? 'My voice',
+        name: str(v.name) ?? t('My voice'),
         blob: await audio(v.file, 'audio/wav'),
         createdAt: num(v.createdAt) ?? 0,
         ...(v.source === 'bank' || v.source === 'file' || v.source === 'reading' ? { source: v.source } : {}),
@@ -168,7 +169,7 @@ export async function readBackup(file: Blob): Promise<BackupData> {
         : null,
     };
   } catch (err) {
-    throw err instanceof BackupError ? err : new BackupError(DAMAGED);
+    throw err instanceof BackupError ? err : new BackupError(t(DAMAGED));
   }
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import { input } from '../input/InputManager';
 import { useApp } from '../state/store';
@@ -47,7 +48,7 @@ export function GeometryOverlay() {
         </div>
       ))}
       <div className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded bg-panel px-3 py-1 text-xs text-muted">
-        min target for {s.inputMode}: {(min / s.pxPerCm).toFixed(1)} cm ({deg}° at {s.viewingDistanceCm} cm)
+        {t('Smallest target: {0} cm ({1}° at {2} cm)', (min / s.pxPerCm).toFixed(1), deg, s.viewingDistanceCm)}
       </div>
     </div>
   );

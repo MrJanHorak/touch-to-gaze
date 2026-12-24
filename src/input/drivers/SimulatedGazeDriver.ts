@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { InputMode } from '../../types/input';
 import { errorRadiusCm } from '../geometry';
 import { gaussian } from '../smoothing';
@@ -22,7 +23,7 @@ export class SimulatedGazeDriver extends PointerDwellDriver {
     pxPerCm: number,
     private rand: () => number = Math.random,
   ) {
-    super(mode, `Simulated webcam gaze (±${errorDeg}° at ${distanceCm} cm) — mouse stand-in`, {
+    super(mode, t('Simulated webcam gaze (±{0}° at {1} cm), using the mouse', errorDeg, distanceCm), {
       alpha: 0.3,
       deadzonePx: 1,
     });

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Microphone recording for the message bank (browser only).
  *
@@ -92,7 +93,7 @@ export class MicRecorder {
 /** Plain-language reason a recording could not start. */
 export function micErrorMessage(err: unknown): string {
   const name = err instanceof DOMException ? err.name : '';
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'The microphone is blocked. Allow it in the browser’s site settings, then try again.';
-  if (name === 'NotFoundError') return 'No microphone found. Plug one in, or import recordings from a phone or recorder.';
-  return 'The microphone could not start. Try again, or import a recording instead.';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return t('The microphone is blocked. Allow it in the browser’s site settings, then try again.');
+  if (name === 'NotFoundError') return t('No microphone found. Plug one in, or import recordings from a phone or recorder.');
+  return t('The microphone could not start. Try again, or import a recording instead.');
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import { requiresCoarseKeyboard } from '../input/geometry';
 import { useApp } from '../state/store';
@@ -30,7 +31,7 @@ export function TileMenu(p: { name: string; prefix: string; place: string; items
   const at = Math.min(page, pages - 1);
   const shown = p.items.slice(at * per, at * per + per);
   // More keeps the last place on every page, so it can be selected again without looking for it.
-  if (paged) shown.push(...Array<MenuItem>(per - shown.length).fill({ id: '', label: '', act: () => {} }), { id: 'more', label: at < pages - 1 ? 'More ▸' : '◂ First page', sub: `${at + 1} of ${pages}`, act: () => setPage(at < pages - 1 ? at + 1 : 0) });
+  if (paged) shown.push(...Array<MenuItem>(per - shown.length).fill({ id: '', label: '', act: () => {} }), { id: 'more', label: at < pages - 1 ? t('More ▸') : t('◂ First page'), sub: t('{0} of {1}', at + 1, pages), act: () => setPage(at < pages - 1 ? at + 1 : 0) });
 
   return (
     <section aria-label={p.name} className={`grid h-full min-h-0 grid-cols-2 gap-3 ${coarse ? 'grid-rows-2' : 'grid-rows-4'}`}>

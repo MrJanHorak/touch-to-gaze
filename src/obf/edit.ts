@@ -1,3 +1,4 @@
+import { currentLocale, msg, t } from '../i18n';
 import { relinkBoards, clipSoundId, normalizePhrase } from '../messageBank/linking';
 import { OBF_FORMAT, type ObfBoard, type ObfButton } from '../types/obf';
 import { buttonActions, buttonText } from './validate';
@@ -17,13 +18,19 @@ export interface ClipRef {
 }
 
 export const BUTTON_COLOURS = [
-  { name: 'Green', value: '#2f3d2f' },
-  { name: 'Blue', value: '#26384a' },
-  { name: 'Red', value: '#5a2a2a' },
-  { name: 'Brown', value: '#4a3c2c' },
-  { name: 'Purple', value: '#3b3550' },
-  { name: 'Grey', value: '#34353b' },
+  { id: 'green', name: msg('Green'), value: '#2f3d2f' },
+  { id: 'blue', name: msg('Blue'), value: '#26384a' },
+  { id: 'red', name: msg('Red'), value: '#5a2a2a' },
+  { id: 'brown', name: msg('Brown'), value: '#4a3c2c' },
+  { id: 'purple', name: msg('Purple'), value: '#3b3550' },
+  { id: 'grey', name: msg('Grey'), value: '#34353b' },
 ] as const;
+
+/** Yes and No in every language the app speaks, so a board from any of them is protected. */
+export const YES_NO = new Set(['yes', 'no', 'ja', 'nein', 'oui', 'non']);
+
+/** The built-in daily-care board in any language: ttg-daily-care, ttg-daily-care-de… */
+const isDailyCare = (id: string) => /^ttg-daily-care(-[a-z]{2})?$/.test(id);
 
 /** Urgent needs on the built-in board: their place never changes (R-01, starterBoards.ts). */
 const URGENT = new Set(['help', 'suction', 'pain', 'breathe']);
@@ -46,8 +53,8 @@ const NONE: Allowed = { words: false, recording: false, colour: false, place: fa
 export function allowed(board: ObfBoard, b: ObfButton | null): Allowed {
   if (!b) return ALL;
   if (buttonActions(b).length) return NONE;
-  if (['yes', 'no'].includes(normalizePhrase(buttonText(b)))) return { ...NONE, recording: true };
-  if (board.id === 'ttg-daily-care' && URGENT.has(b.id)) return { ...NONE, words: true, recording: true };
+  if (YES_NO.has(normalizePhrase(buttonText(b)))) return { ...NONE, recording: true };
+  if (isDailyCare(board.id) && URGENT.has(b.id)) return { ...NONE, words: true, recording: true };
   return ALL;
 }
 export const canChange = (board: ObfBoard, b: ObfButton | null): boolean => Object.values(allowed(board, b)).some(Boolean);
@@ -150,14 +157,14 @@ export function createBoard(id: string, name: string, clips: ClipRef[]): ObfBoar
   const board: ObfBoard = {
     format: OBF_FORMAT,
     id,
-    locale: 'en',
-    name: clean(name) || 'New board',
+    locale: currentLocale(),
+    name: clean(name) || t('New board'),
     buttons: [
-      { id: 'yes', label: 'Yes', background_color: green.value },
-      { id: 'no', label: 'No', background_color: red.value },
-      { id: 'back', label: 'Back', action: 'ext_ttg_back', background_color: grey.value },
-      { id: 'snooze', label: 'Snooze gaze', action: 'ext_ttg_snooze', background_color: grey.value },
-      { id: 'speak', label: 'Speak', action: ':speak', background_color: grey.value },
+      { id: 'yes', label: t('Yes'), background_color: green.value },
+      { id: 'no', label: t('No'), background_color: red.value },
+      { id: 'back', label: t('Back'), action: 'ext_ttg_back', background_color: grey.value },
+      { id: 'snooze', label: t('Snooze gaze'), action: 'ext_ttg_snooze', background_color: grey.value },
+      { id: 'speak', label: t('Speak'), action: ':speak', background_color: grey.value },
     ],
     grid: {
       rows: 4,

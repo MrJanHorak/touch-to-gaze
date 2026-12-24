@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useState } from 'react';
 import { useApp } from './state/store';
 import { closeBrokenScreen } from './state/recovery';
@@ -32,8 +33,8 @@ function Loading() {
   }, []);
   return (
     <div className="flex h-dvh flex-col items-center justify-center gap-4 px-8 text-center text-2xl text-muted" role="status">
-      <p>Loading…</p>
-      {slow && <p>If the app is open in another tab or window, please close that one.</p>}
+      <p>{t('Loading…')}</p>
+      {slow && <p>{t('If the app is open in another tab or window, please close that one.')}</p>}
     </div>
   );
 }

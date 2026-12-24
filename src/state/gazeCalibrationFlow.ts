@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { getApp } from './store';
 import { input } from '../input/InputManager';
 import { GazeDriver, MIN_SAMPLES_PER_TARGET } from '../input/drivers/GazeDriver';
@@ -26,7 +27,7 @@ export async function runGazeCalibration(target: 'new' | 'active' | 'auto' = 'au
   const into = target === 'auto' ? (activePosition() ? 'active' : 'new') : target;
   const driver = GazeDriver.active;
   if (running || !driver) {
-    if (!driver) getApp().set({ notice: 'Choose Webcam gaze and allow the camera first' });
+    if (!driver) getApp().set({ notice: t('Choose Webcam gaze and allow the camera first') });
     return;
   }
   const token = { cancelled: false };
@@ -65,10 +66,10 @@ export async function runGazeCalibration(target: 'new' | 'active' | 'auto' = 'au
       const cm = r.errorPx !== null ? r.errorPx / s.pxPerCm : null;
       const where = r.name ? ` for “${r.name}”` : '';
       set({
-        notice: cm !== null ? `Gaze calibrated${where}: about ${cm.toFixed(1)} cm off on average` : `Gaze calibrated${where}`,
+        notice: cm !== null ? t('Gaze calibrated{0}: about {1} cm off on average', where, cm.toFixed(1)) : t('Gaze calibrated{0}', where),
       });
     } else {
-      set({ notice: 'Calibration needs a clearer view of your eyes. Try more light on your face, then calibrate again.' });
+      set({ notice: t('Calibration needs a clearer view of your eyes. Try more light on your face, then calibrate again.') });
     }
   } finally {
     if (token.cancelled || GazeDriver.active !== driver) driver.cancelCalibration();
@@ -114,7 +115,7 @@ export async function runQuickCheck(): Promise<void> {
     const candidates = driver.finishCheck(x, y);
     if (!candidates) {
       driver.skipCheck();
-      set({ notice: 'Couldn’t see your eyes for the check. Using your saved calibration.' });
+      set({ notice: t('Couldn’t see your eyes for the check. Using your saved calibration.') });
       return;
     }
     const pxPerCm = getApp().settings.pxPerCm;
@@ -124,10 +125,10 @@ export async function runQuickCheck(): Promise<void> {
       driver.acceptCheck(match.id, match.offset);
       const now = activePosition();
       // Only worth saying when there is more than one position to choose from.
-      if (now && now.id !== before) set({ notice: `Using your “${now.name}” calibration` });
+      if (now && now.id !== before) set({ notice: t('Using your “{0}” calibration', now.name) });
     } else {
       recalibrate = true;
-      set({ notice: 'This looks like a new position. Let’s calibrate it.' });
+      set({ notice: t('This looks like a new position. Let’s calibrate it.') });
     }
   } finally {
     if (token.cancelled || GazeDriver.active !== driver) {

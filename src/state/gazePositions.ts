@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { getApp } from './store';
 import { GazeModel, type SavedGazeCalibration } from '../vision/gazeCalibration';
 import { deleteGazeCalibration, listGazeCalibrations, saveGazeCalibration } from '../storage/db';
@@ -46,7 +47,7 @@ export function loadPositions(): Promise<void> {
         if (!model) continue; // damaged record: ignore, a new calibration will replace it
         positions.set(id, {
           id,
-          name: c.name ?? 'Usual position', // saved before positions existed
+          name: c.name ?? t('Usual position'), // saved before positions existed
           model,
           screen: c.screen,
           errorPx: c.errorPx,

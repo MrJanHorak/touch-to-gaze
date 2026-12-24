@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useMemo } from 'react';
 import { useApp } from '../state/store';
 import { normalizePhrase, predict } from '../prediction/abbreviation';
@@ -44,9 +45,9 @@ export function PredictionStrip() {
         // Right after an automatic spelling fix, the first slot puts back what was typed.
         if (undoable && i === 0) {
           return (
-            <Tile key="undo" id="pred-0" label={`Keep ${undoable.original}, not ${undoable.fixed}`} group="predictions" groupOrder={200} order={0} preview={undoable.original} onActivate={undoAutoFix} className="text-[clamp(1rem,1.8vw,1.6rem)] text-scan">
+            <Tile key="undo" id="pred-0" label={t('Keep {0}, not {1}', undoable.original, undoable.fixed)} group="predictions" groupOrder={200} order={0} preview={undoable.original} onActivate={undoAutoFix} className="text-[clamp(1rem,1.8vw,1.6rem)] text-scan">
               <span className="pointer-events-none line-clamp-2">
-                <span className="mr-1 text-sm font-normal text-muted">keep:</span>
+                <span className="mr-1 text-sm font-normal text-muted">{t('keep:')}</span>
                 {undoable.original}
               </span>
             </Tile>
@@ -57,7 +58,7 @@ export function PredictionStrip() {
           <Tile
             key={i}
             id={`pred-${i}`}
-            label={p ? p.label : 'No suggestion'}
+            label={p ? p.label : t('No suggestion')}
             group="predictions"
             groupOrder={200}
             order={i}
@@ -67,7 +68,7 @@ export function PredictionStrip() {
             className={`text-[clamp(1rem,1.8vw,1.6rem)] ${p?.kind === 'phrase' ? 'text-accent' : p?.kind === 'correction' ? 'text-scan' : ''}`}
           >
             <span className="pointer-events-none line-clamp-2">
-              {p?.kind === 'correction' && <span className="mr-1 text-sm font-normal text-muted">fix:</span>}
+              {p?.kind === 'correction' && <span className="mr-1 text-sm font-normal text-muted">{t('fix:')}</span>}
               {p ? p.label : ''}
             </span>
           </Tile>

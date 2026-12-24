@@ -131,7 +131,7 @@ describe('what is in the file', () => {
 
   it('is an ordinary zip a family can open: named recordings and a note', async () => {
     const names = Object.keys((await JSZip.loadAsync(await blobBytes(await makeBackup(false)))).files);
-    expect(names).toEqual(expect.arrayContaining(['READ ME.txt', 'My wishes for my voice.txt', 'recordings/0001 Yes.wav', 'recordings/0002 The lake summer.wav', 'voice/My voice sample.wav']));
+    expect(names).toEqual(expect.arrayContaining(['READ ME.txt', 'My wishes for my voice.txt', 'recordings/0001 Yes.wav', 'recordings/0002 The lake summer.wav', 'voice/sample.wav']));
   });
 });
 

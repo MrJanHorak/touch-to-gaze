@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useApp } from '../../state/store';
 import { typeText } from '../../state/actions';
 import { Tile } from '../Tile';
@@ -52,19 +53,19 @@ export function ZoneKeyboard() {
             set({ keyboardGroup: null });
           },
         }
-      : { id: `zone-${i}`, label: `Letters ${g}`, content: g.split('').join(' '), preview: g.slice(0, 3), act: () => set({ keyboardGroup: g }) },
+      : { id: `zone-${i}`, label: t('Letters {0}', g), content: g.split('').join(' '), preview: g.slice(0, 3), act: () => set({ keyboardGroup: g }) },
   );
   zones.push(
     atRoot
-      ? { id: 'zone-last', label: 'Space', content: 'space', preview: 'space', act: () => typeText(' ') }
-      : { id: 'zone-last', label: 'Back', content: '◀ back', preview: 'back', act: () => set({ keyboardGroup: null }) },
+      ? { id: 'zone-last', label: t('Space'), content: t('space'), preview: 'space', act: () => typeText(' ') }
+      : { id: 'zone-last', label: t('Back'), content: t('◀ back'), preview: 'back', act: () => set({ keyboardGroup: null }) },
   );
 
   const positions = POSITIONS[zoneCount];
   const restCells = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((c) => !positions.includes(c));
   const unused = positions.slice(zones.length - 1, -1);
   return (
-    <section aria-label="Gaze zones" className="grid min-h-0 grid-cols-3 grid-rows-3 gap-3">
+    <section aria-label={t('Gaze zones')} className="grid min-h-0 grid-cols-3 grid-rows-3 gap-3">
       {zones.map((z, i) => {
         // Space / Back always sit in the last zone so their position never changes.
         const isLast = i === zones.length - 1;
@@ -94,7 +95,7 @@ export function ZoneKeyboard() {
           style={{ gridRow: Math.floor(c / 3) + 1, gridColumn: (c % 3) + 1 }}
           className="flex items-center justify-center rounded-2xl border border-dashed border-tile-hi text-center text-sm text-muted"
         >
-          {c === 4 ? (atRoot ? 'rest here' : current.split('').join(' ').toUpperCase()) : ''}
+          {c === 4 ? (atRoot ? t('rest here') : current.split('').join(' ').toUpperCase()) : ''}
         </div>
       ))}
       {unused.map((c) => (

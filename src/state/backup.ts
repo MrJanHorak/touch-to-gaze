@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { BackupError, mergeProgress, readBackup, writeBackup, type BackupData } from '../backup/format';
 import { mergeSettings, settingsForBackup } from '../backup/settings';
 import { relinkBoards } from '../messageBank/linking';
@@ -34,7 +35,7 @@ export async function makeBackup(includeSaid: boolean): Promise<Blob> {
   const blob = await writeBackup(data, wishesNote(settings.legacyVoiceWish, settings.legacyVoiceWishAt));
   // A backup that turns out to be unreadable months later is worse than none.
   const back = await readBackup(blob);
-  if (back.clips.length !== data.clips.length || back.boards.length !== data.boards.length || !back.voice !== !data.voice) throw new BackupError('The backup did not pass its check. Please try again.');
+  if (back.clips.length !== data.clips.length || back.boards.length !== data.boards.length || !back.voice !== !data.voice) throw new BackupError(t('The backup did not pass its check. Please try again.'));
   return blob;
 }
 
@@ -42,13 +43,13 @@ export async function saveBackup(includeSaid: boolean): Promise<boolean> {
   try {
     const at = Date.now();
     const blob = await makeBackup(includeSaid);
-    downloadBlob(blob, `Touch to Gaze backup ${dayKey()}.zip`);
+    downloadBlob(blob, `${t('Touch to Gaze backup')} ${dayKey()}.zip`);
     getApp().updateSettings({ lastBackupAt: at });
-    getApp().set({ notice: 'Backup made and checked. Look in Downloads, then copy it to a USB stick or another computer.' });
+    getApp().set({ notice: t('Backup made and checked. Look in Downloads, then copy it to a USB stick or another computer.') });
     return true;
   } catch (err) {
     console.warn('[backup] failed', err);
-    getApp().set({ notice: err instanceof BackupError ? err.message : 'Could not make the backup. This device may be out of space or memory.' });
+    getApp().set({ notice: err instanceof BackupError ? err.message : t('Could not make the backup. This device may be out of space or memory.') });
     return false;
   }
 }
@@ -59,7 +60,7 @@ export async function openBackup(file: Blob): Promise<{ ok: true; data: BackupDa
     return { ok: true, data: await readBackup(file) };
   } catch (err) {
     console.warn('[backup] could not read', err);
-    return { ok: false, message: err instanceof BackupError ? err.message : 'That file could not be opened.' };
+    return { ok: false, message: err instanceof BackupError ? err.message : t('That file could not be opened.') };
   }
 }
 
@@ -104,11 +105,11 @@ export async function restoreBackup(d: BackupData): Promise<boolean> {
     void protectRecordings();
     bootOfflineVoice();
     const keptOwn = localVoice && d.voice && localVoice.id !== d.voice.id;
-    getApp().set({ notice: `Restored. ${clips.length} recording(s) added.${keptOwn ? ' This device already had a voice, so that one was kept.' : ''}` });
+    getApp().set({ notice: t('Restored. {0} recording(s) added.{1}', clips.length, keptOwn ? t(' This device already had a voice, so that one was kept.') : '') });
     return true;
   } catch (err) {
     console.warn('[backup] restore failed', err);
-    getApp().set({ notice: 'Could not restore, so nothing was changed. This device may be out of space.' });
+    getApp().set({ notice: t('Could not restore, so nothing was changed. This device may be out of space.') });
     return false;
   }
 }

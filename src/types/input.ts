@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 /**
  * Input abstraction. Every access method is an InputDriver that feeds the same
  * InputManager, which owns targets, dwell, scanning and the activation gate.
@@ -9,11 +10,11 @@ export type InputMode = 'touch' | 'switch' | 'head' | 'webcam-gaze' | 'precision
 export const INPUT_MODES: readonly InputMode[] = ['touch', 'switch', 'head', 'webcam-gaze', 'precision-dwell'];
 
 export const INPUT_MODE_LABELS: Record<InputMode, string> = {
-  touch: 'Touch',
-  switch: 'Switch scan',
-  head: 'Head pointer',
-  'webcam-gaze': 'Webcam gaze',
-  'precision-dwell': 'Eye tracker / dwell',
+  touch: msg('Touch'),
+  switch: msg('Switch scan'),
+  head: msg('Head pointer'),
+  'webcam-gaze': msg('Webcam gaze'),
+  'precision-dwell': msg('Eye tracker / dwell'),
 };
 
 /** A point in CSS pixels relative to the viewport. */

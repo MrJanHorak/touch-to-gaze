@@ -1,3 +1,4 @@
+import { msg } from '../../i18n';
 import type { InputContext, InputDriver } from '../../types/input';
 import { faceTracker, type FaceFrame } from '../../vision/MediaPipeTracker';
 import { extractGazeFeatures, gazeConfidence, usableEyes } from '../../vision/gazeFeatures';
@@ -74,8 +75,8 @@ export class GazeDriver implements InputDriver {
 
   get status(): string {
     const s = this.ctx?.getSettings();
-    if (s && !s.cameraConsent) return 'Webcam gaze needs the camera: Settings → Input → Allow camera';
-    return activePosition() ? 'Webcam gaze' : 'Webcam gaze: calibration starts when your face is found';
+    if (s && !s.cameraConsent) return msg('Webcam gaze needs the camera: Settings → Input → Allow camera');
+    return activePosition() ? msg('Webcam gaze') : msg('Webcam gaze: calibration starts when your face is found');
   }
 
   start(ctx: InputContext): void {
@@ -262,7 +263,7 @@ export class GazeDriver implements InputDriver {
       if (this.recent.length > 30) this.recent.shift();
       this.lostSince = null;
       this.pauseRequested = false;
-      ctx.setStatus('Webcam gaze');
+      ctx.setStatus(msg('Webcam gaze'));
       ctx.emitPoint({ x: p.x, y: p.y, timestamp: now, confidence: gazeConfidence(g) });
       return;
     }
@@ -275,7 +276,7 @@ export class GazeDriver implements InputDriver {
     }
     ctx.emitPoint(null);
     this.smoother.reset();
-    ctx.setStatus(f ? 'Can’t see your eyes' : 'Can’t see your face');
+    ctx.setStatus(f ? msg('Can’t see your eyes') : msg('Can’t see your face'));
     const limit = ctx.getSettings().gazeAutoPauseSec * 1000;
     if (limit > 0 && !this.pauseRequested && now - this.lostSince >= limit) {
       this.pauseRequested = true;

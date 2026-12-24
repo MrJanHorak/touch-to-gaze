@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 import { CATEGORIES, type Prompt } from './library';
 
 /**
@@ -109,12 +110,12 @@ export function overallProgress(prompts: Prompt[], recorded: ReadonlySet<string>
 
 /** Guidance shown before recording. Own wording, from SLP advice on message banking. */
 export const RECORDING_TIPS: string[] = [
-  'Little and often. About 10 a day is plenty: tiredness shows in your voice.',
-  'Record when your voice is at its best. For many people that is earlier in the day, after a rest.',
-  'Find a quiet room. Turn off the TV and fans, and keep the microphone close and steady.',
-  'Say each one to someone. Picture them, or have them with you. Feeling matters more than perfection.',
-  'Sip water and take breaks. You can always do it again; only the take you keep is saved.',
-  'Skip anything that isn’t you, and add the things only you say.',
-  'A handheld recorder gives the best sound. You can import those recordings here.',
-  'Family can help: they can work the screen while you speak.',
+  msg('Little and often. About 10 a day is plenty: tiredness shows in your voice.'),
+  msg('Record when your voice is at its best. For many people that is earlier in the day, after a rest.'),
+  msg('Find a quiet room. Turn off the TV and fans, and keep the microphone close and steady.'),
+  msg('Say each one to someone. Picture them, or have them with you. Feeling matters more than perfection.'),
+  msg('Sip water and take breaks. You can always do it again; only the take you keep is saved.'),
+  msg('Skip anything that isn’t you, and add the things only you say.'),
+  msg('A handheld recorder gives the best sound. You can import those recordings here.'),
+  msg('Family can help: they can work the screen while you speak.'),
 ];

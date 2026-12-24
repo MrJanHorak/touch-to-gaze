@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { LEGACY_WISH_LABELS, type LegacyVoiceWish } from '../types/settings';
 import JSZip from 'jszip';
 import { blobBytes } from '../util/blobBytes';
@@ -150,19 +151,19 @@ export async function exportRecordings(): Promise<Blob> {
     const ext = c.mimeType.includes('wav') ? 'wav' : (c.mimeType.split('/')[1]?.split(';')[0] ?? 'audio');
     const file = `${String(i + 1).padStart(4, '0')} ${safeName(words)}.${ext}`;
     zip.file(file, await blobBytes(c.blob));
-    rows.push([file, words, categoryById(c.category ?? '')?.label ?? '', new Date(c.createdAt).toISOString()].map(csv).join(','));
+    rows.push([file, words, t(categoryById(c.category ?? '')?.label ?? ''), new Date(c.createdAt).toISOString()].map(csv).join(','));
   }
   zip.file('messages.csv', rows.join('\n') + '\n');
   const note = wishesNote(getApp().settings.legacyVoiceWish, getApp().settings.legacyVoiceWishAt);
-  if (note) zip.file('My wishes for my voice.txt', note);
+  if (note) zip.file(`${t('My wishes for my voice')}.txt`, note);
   return zip.generateAsync({ type: 'blob' });
 }
 
 /** The person's wishes for their voice (R-22), written out for the family copy. */
 export function wishesNote(wish: LegacyVoiceWish | null, at: number | null): string | null {
   if (!wish) return null;
-  const when = at ? ` (noted ${dayKey(new Date(at))})` : '';
-  return `My wishes for my voice after my death${when}:\n\n${LEGACY_WISH_LABELS[wish]}.\n\nThe recordings in this folder are my real voice. A voice made from them can be recreated or deleted; please follow my wishes above.\n`;
+  const title = at ? t('My wishes for my voice after my death (noted {0}):', dayKey(new Date(at))) : t('My wishes for my voice after my death:');
+  return `${title}\n\n${t(LEGACY_WISH_LABELS[wish])}.\n\n${t('The recordings in this folder are my real voice. A voice made from them can be recreated or deleted; please follow my wishes above.')}\n`;
 }
 
 async function setProgress(p: BankProgress): Promise<void> {

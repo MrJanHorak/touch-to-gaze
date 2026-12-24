@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useApp } from '../../state/store';
 import { typeText } from '../../state/actions';
 import { Tile } from '../Tile';
@@ -16,16 +17,16 @@ export function QuadrantZoomKeyboard() {
 
   if (expanded === null) {
     return (
-      <section aria-label="Letter groups" className="grid min-h-0 grid-cols-2 grid-rows-2 gap-3">
+      <section aria-label={t('Letter groups')} className="grid min-h-0 grid-cols-2 grid-rows-2 gap-3">
         {QUADRANTS.map((q, i) => (
           <Tile
             key={q}
             id={`quad-${i}`}
-            label={`Letters ${q.split('').join(' ')}`}
+            label={t('Letters {0}', q.split('').join(' '))}
             group={`quad-r${Math.floor(i / 2)}`}
             groupOrder={400 + Math.floor(i / 2)}
             order={i % 2}
-            preview={`${q[0]} to ${q[q.length - 1]}`}
+            preview={t('{0} to {1}', q[0], q[q.length - 1])}
             onActivate={() => set({ keyboardGroup: q })}
             className="text-[clamp(1.4rem,3vw,3rem)] uppercase tracking-[0.25em]"
           >
@@ -49,18 +50,18 @@ export function QuadrantZoomKeyboard() {
     })),
     {
       id: 'zoom-space',
-      label: 'Space',
-      content: 'space',
+      label: t('Space'),
+      content: t('space'),
       preview: 'space',
       act: () => {
         typeText(' ');
         set({ keyboardGroup: null });
       },
     },
-    { id: 'zoom-back', label: 'Back to letter groups', content: '◀ back', preview: 'back', act: () => set({ keyboardGroup: null }) },
+    { id: 'zoom-back', label: t('Back to letter groups'), content: t('◀ back'), preview: 'back', act: () => set({ keyboardGroup: null }) },
   ];
   return (
-    <section aria-label="Letters" className="grid min-h-0 grid-cols-3 grid-rows-3 gap-3">
+    <section aria-label={t('Letters')} className="grid min-h-0 grid-cols-3 grid-rows-3 gap-3">
       {cells.map((c, i) => (
         <Tile
           key={c.id}

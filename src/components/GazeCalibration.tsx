@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect } from 'react';
 import { useApp } from '../state/store';
 import { cancelGazeCalibration } from '../state/gazeCalibrationFlow';
@@ -23,17 +24,17 @@ export function GazeCalibration() {
   if (!c) return null;
   const textTop = c.y > window.innerHeight * 0.4 && c.y < window.innerHeight * 0.6;
   return (
-    <div className="fixed inset-0 z-50 bg-ink" role="dialog" aria-modal="true" aria-label="Gaze calibration">
+    <div className="fixed inset-0 z-50 bg-ink" role="dialog" aria-modal="true" aria-label={t('Gaze calibration')}>
       <p
         className="pointer-events-none absolute left-1/2 w-[60vw] -translate-x-1/2 text-center text-2xl text-text"
         style={{ top: textTop ? '28%' : '45%' }}
         aria-live="polite"
       >
-        {c.kind === 'check' ? 'Quick check: look at the dot' : 'Look at the dot until it moves'}
-        {c.eyesMissing && <span className="mt-2 block text-lg text-scan">Can’t see your eyes. Face the screen, with light on your face.</span>}
+        {c.kind === 'check' ? t('Quick check: look at the dot') : t('Look at the dot until it moves')}
+        {c.eyesMissing && <span className="mt-2 block text-lg text-scan">{t('Can’t see your eyes. Face the screen, with light on your face.')}</span>}
         {c.total > 1 && (
           <span className="mt-2 block text-lg text-muted">
-            {c.index + 1} of {c.total}
+            {t('{0} of {1}', c.index + 1, c.total)}
           </span>
         )}
       </p>
@@ -52,15 +53,15 @@ export function GazeCalibration() {
       <div className="absolute bottom-[3vh] left-[30vw] h-14 w-40">
       <Tile
         id="calib-cancel"
-        label="Cancel calibration"
+        label={t('Cancel calibration')}
         scope="calibration"
         group="calib"
         groupOrder={1}
-        preview="cancel"
+        preview={t('cancel')}
         onActivate={cancelGazeCalibration}
         className="h-full w-full text-lg"
       >
-        Cancel
+        {t('Cancel')}
       </Tile>
       </div>
     </div>

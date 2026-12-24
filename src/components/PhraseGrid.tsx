@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { ReactNode } from 'react';
 import { getApp, useApp } from '../state/store';
 import { isTyping, pickCell, type EditorState } from '../state/boardEditor';
@@ -43,7 +44,7 @@ export function PhraseGrid() {
 
   if (!zoomed) {
     return (
-      <section aria-label={`${board.name ?? 'Board'}: choose an area`} className="grid min-h-0 grid-cols-2 grid-rows-2 gap-3">
+      <section aria-label={t('{0}: choose an area', board.name ?? t('Board'))} className="grid min-h-0 grid-cols-2 grid-rows-2 gap-3">
         {ranges.map((q, i) => {
           const part = sliceQuadrant(cells, q);
           const size = quadrantSize(q);
@@ -53,7 +54,7 @@ export function PhraseGrid() {
             <Tile
               key={`${board.id}:q${i}`}
               id={`board-quad-${i}`}
-              label={`Phrases: ${labels.filter(Boolean).join(', ') || 'empty places'}`}
+              label={t('Phrases: {0}', labels.filter(Boolean).join(', ') || t('empty places'))}
               disabled={typing}
               group={`board-quad-r${Math.floor(i / 2)}`}
               groupOrder={300 + Math.floor(i / 2)}
@@ -91,7 +92,7 @@ export function PhraseGrid() {
   const back = () => getApp().set({ boardQuadrant: null });
   return (
     <section
-      aria-label={board.name ?? 'Board'}
+      aria-label={board.name ?? t('Board')}
       className="grid min-h-0 gap-3"
       style={{
         gridTemplateColumns: `repeat(${size.cols}, minmax(0, 1fr))`,
@@ -101,15 +102,15 @@ export function PhraseGrid() {
     >
       <Tile
         id="board-quad-back"
-        label="Back to all phrases"
+        label={t('Back to all phrases')}
         group="board-quad-back"
         groupOrder={299}
-        preview="back"
+        preview={t('back')}
         onActivate={back}
         className="text-2xl"
         style={{ gridColumn: `1 / span ${size.cols}` }}
       >
-        ◀ all phrases
+        {t('◀ all phrases')}
       </Tile>
       {sliceQuadrant(cells, zoomed).flatMap((row, rr) =>
         row.map((b, cc) => {
@@ -129,7 +130,7 @@ function key(board: ObfBoard, b: ObfButton | null | undefined, r: number, c: num
 function GridSection(p: { board: ObfBoard; rows: number; cols: number; children: ReactNode }) {
   return (
     <section
-      aria-label={p.board.name ?? 'Board'}
+      aria-label={p.board.name ?? t('Board')}
       className="grid min-h-0 gap-2"
       style={{
         gridTemplateColumns: `repeat(${p.cols}, minmax(0, 1fr))`,
@@ -151,7 +152,7 @@ function EditCell(p: { e: EditorState; board: ObfBoard; b: ObfButton | null | un
   return (
     <Tile
       id={`cell-${r}-${c}`}
-      label={b ? `Edit ${label}` : `Empty place, row ${r + 1}, column ${c + 1}`}
+      label={b ? t('Edit {0}', label) : t('Empty place, row {0}, column {1}', r + 1, c + 1)}
       group={`grid-r${r}`}
       groupOrder={300 + r}
       order={c}
@@ -192,8 +193,8 @@ function Cell(p: { board: ObfBoard; b: ObfButton | null | undefined; r: number; 
       badge={
         // On the generated "My voice" board every button is the person's voice, so the badge would only cover the words.
         hasAuthenticClip(board, b) && !board.ext_ttg_generated ? (
-          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink" title="Authentic clip">
-            ● my voice
+          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink" title={t('Authentic clip')}>
+            {t('● my voice')}
           </span>
         ) : b.load_board ? (
           <span className="text-lg text-muted">▸</span>

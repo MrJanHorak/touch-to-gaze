@@ -1,3 +1,4 @@
+import { currentLocale, t } from '../i18n';
 import { OBF_FORMAT, type ObfBoard, type ObfButton, type ObfSound } from '../types/obf';
 import { clipSoundId, normalizePhrase } from './linking';
 
@@ -50,8 +51,8 @@ export function buildMyVoiceBoards(clips: VoiceClip[]): ObfBoard[] {
   const sorted = [...clips].sort((a, b) => a.createdAt - b.createdAt);
   // A banked "Yes" / "No" goes on the fixed Yes / No cells, not in the list.
   const newest = (word: string) => [...sorted].reverse().find((c) => c.kind !== 'yours' && normalizePhrase(c.text) === word);
-  const yes = newest('yes');
-  const no = newest('no');
+  const yes = newest(normalizePhrase(t('Yes')));
+  const no = newest(normalizePhrase(t('No')));
   const rest = sorted.filter((c) => c !== yes && c !== no);
   const pages = Math.max(1, Math.ceil(rest.length / PER_PAGE));
 
@@ -65,18 +66,18 @@ export function buildMyVoiceBoards(clips: VoiceClip[]): ObfBoard[] {
       return { ...b, sound_id: clipSoundId(clip.id) };
     };
     const buttons: ObfButton[] = [
-      withClip({ id: 'mv-yes', label: 'Yes', background_color: SOCIAL }, yes),
-      withClip({ id: 'mv-no', label: 'No', background_color: URGENT }, no),
-      { id: 'mv-back', label: 'Back', action: 'ext_ttg_back', background_color: CONTROL },
-      { id: 'mv-snooze', label: 'Snooze gaze', action: 'ext_ttg_snooze', background_color: CONTROL },
-      { id: 'mv-speak', label: 'Speak', action: ':speak', background_color: CONTROL },
+      withClip({ id: 'mv-yes', label: t('Yes'), background_color: SOCIAL }, yes),
+      withClip({ id: 'mv-no', label: t('No'), background_color: URGENT }, no),
+      { id: 'mv-back', label: t('Back'), action: 'ext_ttg_back', background_color: CONTROL },
+      { id: 'mv-snooze', label: t('Snooze gaze'), action: 'ext_ttg_snooze', background_color: CONTROL },
+      { id: 'mv-speak', label: t('Speak'), action: ':speak', background_color: CONTROL },
     ];
     if (page < pages - 1) {
-      buttons.push({ id: 'mv-more', label: 'More ▸', load_board: { id: pageId(page + 1), name: `My voice ${page + 2}` }, background_color: CONTROL });
+      buttons.push({ id: 'mv-more', label: t('More ▸'), load_board: { id: pageId(page + 1), name: t('My voice {0}', page + 2) }, background_color: CONTROL });
     }
     if (!rest.length && !yes && !no) {
       // Empty: one cell explains how to fill it, and opens the message bank for a helper.
-      buttons.push({ id: 'mv-record', label: 'Record your voice…', action: 'ext_ttg_message_bank', background_color: CONTROL });
+      buttons.push({ id: 'mv-record', label: t('Record your voice…'), action: 'ext_ttg_message_bank', background_color: CONTROL });
     }
     for (const clip of slice) {
       buttons.push(withClip({ id: `mv-${clip.id}`, label: clip.text, ...(clip.kind === 'yours' ? {} : { vocalization: clip.text }), background_color: clip.kind === 'yours' ? OWN_WORDS : SOCIAL }, clip));
@@ -96,9 +97,9 @@ export function buildMyVoiceBoards(clips: VoiceClip[]): ObfBoard[] {
     return {
       format: OBF_FORMAT,
       id,
-      locale: 'en',
-      name: pages > 1 ? `My voice ${page + 1}` : 'My voice',
-      description_html: 'Every recording in your own voice. Made from the message bank.',
+      locale: currentLocale(),
+      name: pages > 1 ? t('My voice {0}', page + 1) : t('My voice'),
+      description_html: t('Every recording in your own voice. Made from the message bank.'),
       license: { type: 'private' },
       buttons,
       grid: { rows: ROWS, columns: COLS, order },

@@ -1,3 +1,4 @@
+import { msg } from '../../i18n';
 import type { InputContext, InputDriver, ScreenPoint } from '../../types/input';
 import { faceTracker, type FaceFrame } from '../../vision/MediaPipeTracker';
 import { anglesFromMatrix, CentreCalibrator, mapHeadToScreen, type HeadAngles } from '../../vision/headPose';
@@ -25,8 +26,8 @@ export class HeadPoseDriver implements InputDriver {
 
   get status(): string {
     return this.ctx?.getSettings().cameraConsent === false
-      ? 'Head pointer needs the camera: Settings → Input → Allow camera'
-      : 'Head pointer: look at the middle of the screen to centre';
+      ? msg('Head pointer needs the camera: Settings → Input → Allow camera')
+      : msg('Head pointer: look at the middle of the screen to centre');
   }
 
   start(ctx: InputContext): void {

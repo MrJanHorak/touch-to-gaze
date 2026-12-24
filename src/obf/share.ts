@@ -1,3 +1,4 @@
+import { msg, t } from '../i18n';
 import JSZip from 'jszip';
 import type { MessageClip } from '../types/voice';
 import { OBF_FORMAT, type ObfBoard, type ObfButton, type ObfSound, type ObzManifest } from '../types/obf';
@@ -74,7 +75,7 @@ export interface SharedBoards {
   clips: MessageClip[];
 }
 
-const BAD = 'That file is not a board this app can read (.obf or .obz).';
+const BAD = msg('That file is not a board this app can read (.obf or .obz).');
 /** Sound and pictures are only ever treated as that, whatever the file claims. */
 const mediaType = (v: unknown, kind: 'audio' | 'image'): string | null => {
   const t = typeof v === 'string' ? v.split(';')[0]! : '';
@@ -107,16 +108,16 @@ export async function readShared(file: Blob, taken: { ids: ReadonlySet<string>; 
       const root = typeof manifest?.root === 'string' ? manifest.root : paths[0];
       for (const p of [...new Set([root, ...paths])]) {
         const f = typeof p === 'string' ? zip.file(p) : null;
-        if (!f) throw new ShareError('That file is damaged or incomplete: a board in it is missing.');
+        if (!f) throw new ShareError(t('That file is damaged or incomplete: a board in it is missing.'));
         raw.push({ path: p!, board: parseObf(await f.async('string')) });
       }
     } else {
       raw.push({ path: '', board: parseObf(new TextDecoder().decode(bytes)) });
     }
   } catch (err) {
-    throw err instanceof ShareError ? err : new ShareError(BAD);
+    throw err instanceof ShareError ? err : new ShareError(t(BAD));
   }
-  if (!raw.length) throw new ShareError(BAD);
+  if (!raw.length) throw new ShareError(t(BAD));
 
   // New ids and names where needed, then point the doors between these boards at them.
   const names = new Set(taken.names);
@@ -131,7 +132,7 @@ export async function readShared(file: Blob, taken: { ids: ReadonlySet<string>; 
   const clips: MessageClip[] = [];
   const boards: ObfBoard[] = [];
   for (const { board } of raw) {
-    const base = (board.name ?? '').trim().slice(0, 60) || 'Shared board';
+    const base = (board.name ?? '').trim().slice(0, 60) || t('Shared board');
     let name = base;
     for (let n = 2; names.has(name); n++) name = `${base} (${n})`;
     names.add(name);
@@ -148,7 +149,7 @@ export async function readShared(file: Blob, taken: { ids: ReadonlySet<string>; 
       const type = mediaType(s.content_type, 'audio') ?? mediaType(got?.type, 'audio') ?? (/\.wav$/i.test(s.path ?? '') ? 'audio/wav' : /\.mp3$/i.test(s.path ?? '') ? 'audio/mpeg' : null);
       if (!used || !got?.bytes.length || !type) continue;
       const id = `clip-shared-${stamp.toString(36)}-${clips.length + 1}`;
-      const text = buttonText(used) || 'Shared recording';
+      const text = buttonText(used) || t('Shared recording');
       // 'yours': it plays from its button only. Someone else's voice must not answer for typed words.
       clips.push({ id, label: text, text, blob: new Blob([got.bytes], { type }), mimeType: type, createdAt: stamp + clips.length, kind: 'yours', source: 'shared' });
       sounds.push({ id: String(s.id), ext_ttg_clip_id: id, content_type: type });

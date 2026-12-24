@@ -1,3 +1,4 @@
+import { msg } from '../../i18n';
 import { getClip } from '../../storage/db';
 import type { SpeakOptions, VoiceEngine } from '../../types/voice';
 
@@ -8,7 +9,7 @@ import type { SpeakOptions, VoiceEngine } from '../../types/voice';
  */
 export class MessageBankEngine implements VoiceEngine {
   readonly id = 'message-bank' as const;
-  readonly label = 'My recordings';
+  readonly label = msg('My recordings');
   readonly requiresNetwork = false;
   private audio: HTMLAudioElement | null = null;
   private url: string | null = null;

@@ -1,3 +1,4 @@
+import { msg, t } from '../i18n';
 /**
  * Saved gaze calibrations per position (D-014). Pure logic, unit-tested.
  *
@@ -11,7 +12,7 @@
 export const MAX_PROFILES = 4;
 
 /** Names a caregiver can pick without typing. */
-export const POSITION_NAMES = ['Sitting up', 'Wheelchair', 'In bed', 'Recliner', 'Usual position'] as const;
+export const POSITION_NAMES = [msg('Sitting up'), msg('Wheelchair'), msg('In bed'), msg('Recliner'), msg('Usual position')] as const;
 
 export interface ProfileSummary {
   id: string;
@@ -47,9 +48,9 @@ export function pickProfile(candidates: CheckCandidate[], tolerancePx: (errorPx:
 
 /** Name for a newly calibrated position, until a caregiver picks a better one. */
 export function newProfileName(existing: string[]): string {
-  if (!existing.length) return 'Usual position';
+  if (!existing.length) return msg('Usual position');
   for (let n = 2; ; n++) {
-    const name = `Position ${n}`;
+    const name = t('Position {0}', n);
     if (!existing.includes(name)) return name;
   }
 }

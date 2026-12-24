@@ -1,14 +1,15 @@
+import { msg, t } from '../i18n';
 import { useEffect, useRef } from 'react';
 import { useApp, type CameraState } from '../state/store';
 
 const MESSAGES: Record<CameraState, string> = {
   off: '',
-  starting: 'Starting camera…',
-  on: 'Camera on · stays on this device',
-  'no-face': 'Camera on · can’t see your face',
-  denied: 'Camera blocked. Allow it in the browser’s site settings.',
-  unavailable: 'No camera found',
-  error: 'Camera could not start',
+  starting: msg('Starting camera…'),
+  on: msg('Camera on · stays on this device'),
+  'no-face': msg('Camera on · can’t see your face'),
+  denied: msg('Camera blocked. Allow it in the browser’s site settings.'),
+  unavailable: msg('No camera found'),
+  error: msg('Camera could not start'),
 };
 
 /**
@@ -47,7 +48,7 @@ export function CameraIndicator() {
           aria-hidden
           className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${live ? (camera === 'on' ? 'bg-accent' : 'bg-scan') : 'bg-muted'}`}
         />
-        {MESSAGES[camera]}
+        {t(MESSAGES[camera])}
       </p>
     </div>
   );

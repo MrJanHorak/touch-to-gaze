@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 import type { ActivationSource, InputContext, InputDriver, InputMode, ScreenPoint } from '../types/input';
 import type { Settings } from '../types/settings';
 import { getApp, useApp } from '../state/store';
@@ -85,7 +86,7 @@ export class InputManager {
       case 'switch':
         return new SwitchDriver();
       case 'precision-dwell':
-        return new PointerDwellDriver(mode, 'Dwell with your eye tracker or pointer');
+        return new PointerDwellDriver(mode, msg('Dwell with your eye tracker or pointer'));
       case 'head':
         return new HeadPoseDriver();
       case 'webcam-gaze':

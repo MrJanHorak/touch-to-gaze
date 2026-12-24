@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { armWake, confirmWake } from '../state/actions';
@@ -25,19 +26,19 @@ export function SnoozeOverlay() {
   const secondsLeft = Math.max(0, Math.ceil((armedUntil - now) / 1000));
 
   return (
-    <div className="fixed inset-0 z-40 bg-ink/95" role="dialog" aria-modal="true" aria-label="Paused">
+    <div className="fixed inset-0 z-40 bg-ink/95" role="dialog" aria-modal="true" aria-label={t('Paused')}>
       <div data-rest className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-center text-muted">
-        <p className="text-5xl text-text">Paused</p>
-        <p className="max-w-xl text-xl">Rest your eyes. Nothing will be selected.</p>
+        <p className="text-5xl text-text">{t('Paused')}</p>
+        <p className="max-w-xl text-xl">{t('Rest your eyes. Nothing will be selected.')}</p>
         <p className="max-w-xl text-lg">
-          To resume, hold your gaze on <b className="text-text">Wake</b> (top right), then select{' '}
-          <b className="text-text">Confirm</b> (bottom left).
+          {t('To resume, hold your gaze on')} <b className="text-text">{t('Wake')}</b> {t('(top right), then select')}{' '}
+          <b className="text-text">{t('Confirm')}</b> {t('(bottom left).')}
         </p>
       </div>
       <div className="absolute right-2 top-2 flex w-[15vw] min-w-40">
         <Tile
           id="wake-hold"
-          label="Wake"
+          label={t('Wake')}
           scope="snooze"
           group="wake"
           groupOrder={1}
@@ -48,15 +49,15 @@ export function SnoozeOverlay() {
         >
           <span className="pointer-events-none flex flex-col items-center gap-1">
             <span className="text-4xl">▶</span>
-            <span>{armed ? 'Now confirm ↙' : 'Wake (hold)'}</span>
+            <span>{armed ? t('Now confirm ↙') : t('Wake (hold)')}</span>
           </span>
         </Tile>
       </div>
       {armed && (
         <div className="absolute bottom-2 left-2 flex h-[30vh] w-[30vw]">
-          <Tile id="wake-confirm" label="Confirm wake" scope="snooze" group="wake-confirm" groupOrder={2} onActivate={confirmWake} className="w-full text-3xl" bg="#2b4a3c">
+          <Tile id="wake-confirm" label={t('Confirm wake')} scope="snooze" group="wake-confirm" groupOrder={2} onActivate={confirmWake} className="w-full text-3xl" bg="#2b4a3c">
             <span className="pointer-events-none flex flex-col items-center gap-2">
-              <span>Confirm wake</span>
+              <span>{t('Confirm wake')}</span>
               <span className="text-lg font-normal text-muted">{secondsLeft}s</span>
             </span>
           </Tile>

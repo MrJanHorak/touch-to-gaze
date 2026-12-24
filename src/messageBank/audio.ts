@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 /**
  * Audio helpers for the message bank. Pure (no Web Audio) and unit-tested,
  * except `decodeToMono`, which needs a browser.
@@ -34,9 +35,9 @@ export function analyseLevel(samples: Float32Array): LevelReport {
 
 export const LEVEL_ADVICE: Record<LevelReport['verdict'], string> = {
   ok: '',
-  silent: 'That was silent. Check the microphone is on and close to your mouth.',
-  quiet: 'That was a bit quiet. Try moving the microphone closer.',
-  loud: 'That was a bit loud and may sound distorted. Try moving the microphone back a little.',
+  silent: msg('That was silent. Check the microphone is on and close to your mouth.'),
+  quiet: msg('That was a bit quiet. Try moving the microphone closer.'),
+  loud: msg('That was a bit loud and may sound distorted. Try moving the microphone back a little.'),
 };
 
 /**

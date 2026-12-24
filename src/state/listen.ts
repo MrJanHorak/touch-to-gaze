@@ -1,3 +1,4 @@
+import { t, tn } from '../i18n';
 import { countryFromLanguage, findStations, type RadioQuery, type Station } from '../media/radio';
 import { MediaPlayer, type PlayState } from '../media/player';
 import { addTracks, deleteTrack, getTrack, listTracks, type TrackMeta } from '../storage/db';
@@ -27,7 +28,7 @@ const notice = (text: string): void => getApp().set({ notice: text });
 const player = new MediaPlayer({
   onState: (state) => patch(state === 'stopped' ? { state, now: null } : { state }),
   onProblem: (p) =>
-    notice(p === 'blocked' ? 'The browser needs one tap on the screen before it can play sound. Ask a helper, then choose Play again.' : navigator.onLine === false ? 'There is no internet right now. Your own music still works.' : 'That is not playing right now. Please try another.'),
+    notice(p === 'blocked' ? t('The browser needs one tap on the screen before it can play sound. Ask a helper, then choose Play again.') : navigator.onLine === false ? t('There is no internet right now. Your own music still works.') : t('That is not playing right now. Please try another.')),
   onEnded: () => void playNext(),
 });
 
@@ -42,11 +43,11 @@ export const goListen = (view: ListenView): void => patch({ view });
 /* ───────── Playing ───────── */
 
 export async function playTrack(id: string): Promise<void> {
-  const t = await getTrack(id).catch(() => undefined);
-  if (!t) return notice('That music file could not be opened.');
-  const url = URL.createObjectURL(t.blob);
+  const track = await getTrack(id).catch(() => undefined);
+  if (!track) return notice(t('That music file could not be opened.'));
+  const url = URL.createObjectURL(track.blob);
   player.play(url, { live: false, revoke: () => URL.revokeObjectURL(url) });
-  patch({ now: { kind: 'track', id, title: t.title } });
+  patch({ now: { kind: 'track', id, title: track.title } });
 }
 
 export function playStation(station: Station): void {
@@ -74,7 +75,7 @@ export async function playNext(step = 1): Promise<void> {
     return playStation(fav[(at + step + fav.length) % fav.length]!);
   }
   if (!tracks.length) return player.stop();
-  const at = tracks.findIndex((t) => t.id === now?.id);
+  const at = tracks.findIndex((x) => x.id === now?.id);
   await playTrack(tracks[(at + step + tracks.length) % tracks.length]!.id);
 }
 
@@ -87,21 +88,21 @@ export function changeVolume(by: number): void {
 
 export async function addMusic(files: File[]): Promise<void> {
   const audio = files.filter((f) => f.type.startsWith('audio/') || /\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i.test(f.name));
-  if (!audio.length) return notice('Those are not music files this app can play.');
+  if (!audio.length) return notice(t('Those are not music files this app can play.'));
   try {
     await addTracks(
       audio.map((f, i) => ({
         id: `t${Date.now().toString(36)}-${i}`,
-        title: f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim().slice(0, 80) || 'Music',
+        title: f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim().slice(0, 80) || t('Music'),
         addedAt: Date.now() + i,
         blob: f,
       })),
     );
     await loadTracks();
-    notice(`${audio.length} ${audio.length === 1 ? 'song' : 'songs'} added.`);
+    notice(tn('{0} song added.', '{0} songs added.', audio.length));
   } catch (err) {
     console.warn('[listen] could not save music', err);
-    notice('The music could not be saved. This device may be out of space.');
+    notice(t('The music could not be saved. This device may be out of space.'));
   }
 }
 
@@ -112,9 +113,9 @@ export async function removeTrack(id: string): Promise<void> {
   goListen('music');
   try {
     await deleteTrack(id);
-    notice(`“${tracks.find((t) => t.id === id)?.title ?? 'Song'}” was removed from the app. The original file is untouched.`);
+    notice(t('“{0}” was removed from the app. The original file is untouched.', tracks.find((x) => x.id === id)?.title ?? t('Song')));
   } catch {
-    notice('That song could not be removed.');
+    notice(t('That song could not be removed.'));
   }
   await loadTracks();
 }
@@ -139,7 +140,7 @@ export function turnRadioOff(): void {
   if (listen().now?.kind === 'station') player.stop();
   getApp().updateSettings({ radioConsent: false, radioConsentAt: null });
   patch({ view: 'home', found: { title: '', status: 'done', stations: [] } });
-  notice('Radio is off. Your favourites are kept.');
+  notice(t('Radio is off. Your favourites are kept.'));
 }
 
 let search = 0;

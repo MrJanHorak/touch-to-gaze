@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { ReactNode } from 'react';
 import { Tile } from '../Tile';
 
@@ -36,13 +37,13 @@ export function Stepper(p: StepperProps) {
     <>
       <Tile
         id={`${p.id}-dec`}
-        label={`Decrease ${p.label}`}
+        label={t('Decrease {0}', p.label)}
         scope="settings"
         group={p.id}
         groupOrder={p.groupOrder}
         order={0}
         disabled={p.value <= p.min}
-        preview="less"
+        preview={t('less')}
         onActivate={() => p.onChange(clamp(p.value - p.step))}
         className="w-28 text-4xl"
       >
@@ -53,13 +54,13 @@ export function Stepper(p: StepperProps) {
       </div>
       <Tile
         id={`${p.id}-inc`}
-        label={`Increase ${p.label}`}
+        label={t('Increase {0}', p.label)}
         scope="settings"
         group={p.id}
         groupOrder={p.groupOrder}
         order={1}
         disabled={p.value >= p.max}
-        preview="more"
+        preview={t('more')}
         onActivate={() => p.onChange(clamp(p.value + p.step))}
         className="w-28 text-4xl"
       >
@@ -104,17 +105,17 @@ export function Toggle(p: { id: string; label: string; value: boolean; groupOrde
   return (
     <Tile
       id={p.id}
-      label={`${p.label}: ${p.value ? 'on' : 'off'}`}
+      label={`${p.label}: ${p.value ? t('on') : t('off')}`}
       scope="settings"
       group={p.id}
       groupOrder={p.groupOrder}
       selected={p.value}
-      preview={p.value ? 'off' : 'on'}
+      preview={p.value ? t('off') : t('on')}
       onActivate={() => p.onChange(!p.value)}
       className="flex-1 text-xl"
     >
       <span className="pointer-events-none">
-        {p.label}: <b>{p.value ? 'On' : 'Off'}</b>
+        {p.label}: <b>{p.value ? t('On') : t('Off')}</b>
       </span>
     </Tile>
   );

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { getApp, type SettingsSection } from './store';
 import { voice } from '../voice/VoiceManager';
 import { input } from '../input/InputManager';
@@ -182,7 +183,7 @@ export function runAction(a: string): void {
 export function openBoard(id: string): void {
   const { boards, boardStack, set } = getApp();
   if (!boards[id]) {
-    set({ notice: `Board "${id}" is not installed` });
+    set({ notice: t('Board "{0}" is not installed', id) });
     return;
   }
   set({ boardStack: [...boardStack, id], boardQuadrant: null });
@@ -275,7 +276,7 @@ export function forgetGazePosition(id: string): void {
 /** Re-centre the head pointer: the next steady second of looking at the middle becomes centre. */
 export function recentreHead(): void {
   HeadPoseDriver.active?.recentre();
-  getApp().set({ notice: 'Look at the middle of the screen for a moment' });
+  getApp().set({ notice: t('Look at the middle of the screen for a moment') });
 }
 
 /**

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { loadDictionary } from './prediction/dictionary';
 import { getApp, useApp } from './state/store';
 import { listBoards, loadSettings, putBoard, saveSettings } from './storage/db';
@@ -20,7 +21,7 @@ async function repairAfterDamage(damaged: string[]): Promise<void> {
   await relinkRecordings();
   const lost = damaged.filter((id) => !STARTER_BOARDS.some((s) => s.id === id));
   getApp().set({
-    notice: lost.length ? `${lost.length} saved board(s) are damaged and were left out. Restoring a backup may bring them back.` : 'A damaged board was repaired.',
+    notice: lost.length ? t('{0} saved board(s) are damaged and were left out. Restoring a backup may bring them back.', lost.length) : t('A damaged board was repaired.'),
   });
 }
 
@@ -48,7 +49,7 @@ export async function boot(): Promise<void> {
     // Storage blocked (e.g. some private modes): run from built-in boards, nothing persisted.
     console.warn('[boot] storage unavailable', err);
     boards = STARTER_BOARDS.map((b) => parseObf(b));
-    getApp().set({ notice: 'Storage unavailable: changes will not be saved on this device.' });
+    getApp().set({ notice: t('Storage unavailable: changes will not be saved on this device.') });
   }
 
   const byId = Object.fromEntries(boards.map((b) => [b.id, b]));
@@ -66,11 +67,11 @@ export async function boot(): Promise<void> {
   void loadDictionary();
 
   // Persist settings on change (debounced).
-  let t: ReturnType<typeof setTimeout> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   useApp.subscribe((s, prev) => {
     if (s.settings === prev.settings) return;
-    clearTimeout(t);
-    t = setTimeout(() => void saveSettings(s.settings).catch(() => {}), 300);
+    clearTimeout(timer);
+    timer = setTimeout(() => void saveSettings(s.settings).catch(() => {}), 300);
   });
 
   input.hooks = { pause: snooze, calibrate: (kind) => void (kind === 'check' ? runQuickCheck() : runGazeCalibration()) };

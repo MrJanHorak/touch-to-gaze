@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
@@ -18,9 +19,9 @@ void boot();
 // until the app is next opened.
 registerSW({
   onNeedRefresh() {
-    getApp().set({ notice: 'An update is ready. It will apply next time you open the app.' });
+    getApp().set({ notice: t('An update is ready. It will apply next time you open the app.') });
   },
   onOfflineReady() {
-    getApp().set({ notice: 'Ready to work offline.' });
+    getApp().set({ notice: t('Ready to work offline.') });
   },
 });

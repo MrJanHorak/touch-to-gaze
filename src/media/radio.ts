@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 /*
  * Internet radio through the Radio Browser directory (community-run, free, no account; D-028).
  * Pure: builds addresses and checks answers. Only used after the person has said yes.
@@ -18,18 +19,18 @@ export const RADIO_SERVERS = ['https://de1.api.radio-browser.info', 'https://fi1
 export type RadioQuery = { kind: 'popular' } | { kind: 'tag'; tag: string } | { kind: 'name'; name: string };
 
 export const RADIO_STYLES = [
-  { label: 'Classical', tag: 'classical' },
-  { label: 'Jazz', tag: 'jazz' },
-  { label: 'Oldies', tag: 'oldies' },
-  { label: 'Rock', tag: 'rock' },
-  { label: 'Country music', tag: 'country' },
-  { label: 'Pop', tag: 'pop' },
-  { label: 'Folk', tag: 'folk' },
-  { label: 'Calm', tag: 'ambient' },
-  { label: 'News', tag: 'news' },
-  { label: 'Talk', tag: 'talk' },
-  { label: 'Sport', tag: 'sports' },
-  { label: 'Religious', tag: 'religious' },
+  { label: msg('Classical'), tag: 'classical' },
+  { label: msg('Jazz'), tag: 'jazz' },
+  { label: msg('Oldies'), tag: 'oldies' },
+  { label: msg('Rock'), tag: 'rock' },
+  { label: msg('Country music'), tag: 'country' },
+  { label: msg('Pop'), tag: 'pop' },
+  { label: msg('Folk'), tag: 'folk' },
+  { label: msg('Calm'), tag: 'ambient' },
+  { label: msg('News'), tag: 'news' },
+  { label: msg('Talk'), tag: 'talk' },
+  { label: msg('Sport'), tag: 'sports' },
+  { label: msg('Religious'), tag: 'religious' },
 ] as const;
 
 /** Countries offered as tiles; the device's own is put first. */

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isMyVoiceBoard } from '../messageBank/myVoiceBoard';
 import * as edit from '../obf/edit';
 import { readShared, ShareError, withLinkedBoards, writeObz } from '../obf/share';
@@ -35,7 +36,7 @@ export const isTyping = (e: EditorState | null): boolean => !!e && TYPING.includ
 /** Boards that can be edited ("My voice" is made from the recordings). */
 export const editableBoards = (boards = getApp().boards): ObfBoard[] => Object.values(boards).filter((b) => !isMyVoiceBoard(b.id));
 export const isStarter = (id: string): boolean => STARTER_BOARDS.some((b) => b.id === id);
-export const boardName = (b: ObfBoard | undefined): string => b?.name ?? 'Board';
+export const boardName = (b: ObfBoard | undefined): string => b?.name ?? t('Board');
 
 let history: { before: Record<string, ObfBoard | null>; boardId: string }[] = [];
 /** Boards whose version from before this editing session is already kept. */
@@ -98,7 +99,7 @@ async function save(c: Parameters<typeof saveBoards>[0]): Promise<boolean> {
     return true;
   } catch (err) {
     console.warn('[boards] could not save', err);
-    getApp().set({ notice: 'This change could not be saved, so it will be gone when the app is closed. This device may be out of space.' });
+    getApp().set({ notice: t('This change could not be saved, so it will be gone when the app is closed. This device may be out of space.') });
     return false;
   }
 }
@@ -196,7 +197,7 @@ export async function confirmTyping(): Promise<void> {
       // Made from a button: that button opens it. Both changes are one undo step.
       const saving = apply(cell ? [fresh, edit.setLink(b, cell, { id, name: boardName(fresh) })] : [fresh]);
       show(id);
-      getApp().set({ notice: cell ? 'New board made. Choose an empty place to fill.' : 'New board made. To reach it, use “Open a board” on a button, or make it your home board.' });
+      getApp().set({ notice: cell ? t('New board made. Choose an empty place to fill.') : t('New board made. To reach it, use “Open a board” on a button, or make it your home board.') });
       await saving;
     }
   }
@@ -222,7 +223,7 @@ export function makeHome(): void {
   getApp().updateSettings({ rootBoardId: e.boardId });
   // Leaving the editor then opens the new home board.
   patch({ step: 'board', saved: { ...e.saved, boardStack: [e.boardId] } });
-  getApp().set({ notice: `“${boardName(board())}” is now the home board.` });
+  getApp().set({ notice: t('“{0}” is now the home board.', boardName(board())) });
 }
 
 export async function deleteBoard(): Promise<void> {
@@ -232,7 +233,7 @@ export async function deleteBoard(): Promise<void> {
   if (settings.rootBoardId === b.id) updateSettings({ rootBoardId: STARTER_BOARDS[0]!.id });
   const saving = apply(edit.withoutLinksTo(editableBoards(), b.id), [b.id]);
   show(getApp().settings.rootBoardId);
-  getApp().set({ notice: `“${boardName(b)}” was deleted. Undo, or Earlier versions, brings it back.` });
+  getApp().set({ notice: t('“{0}” was deleted. Undo, or Earlier versions, brings it back.', boardName(b)) });
   await saving;
 }
 
@@ -255,10 +256,10 @@ export async function shareBoard(withRecordings: boolean): Promise<void> {
     const all = withRecordings ? new Map((await listClips()).map((c) => [c.id, c])) : null;
     downloadBlob(await writeObz(boards, all), `${safeName(boardName(b))}.obz`);
     goTo('board');
-    getApp().set({ notice: `Saved to Downloads: ${boards.length === 1 ? 'this board' : `this board and ${boards.length - 1} it opens`}, ${withRecordings ? 'with recordings' : 'without recordings'}.` });
+    getApp().set({ notice: t('Saved to Downloads: {0}, {1}.', boards.length === 1 ? t('this board') : t('this board and {0} it opens', boards.length - 1), withRecordings ? t('with recordings') : t('without recordings')) });
   } catch (err) {
     console.warn('[boards] could not share', err);
-    getApp().set({ notice: 'Could not make the file. This device may be out of space or memory.' });
+    getApp().set({ notice: t('Could not make the file. This device may be out of space or memory.') });
   }
 }
 
@@ -274,9 +275,9 @@ export async function openShared(file: Blob): Promise<void> {
     const saving = apply(got.boards);
     show(got.boards[0]!.id);
     if (!(await saving)) return;
-    getApp().set({ notice: `Added ${got.boards.map((b) => `“${boardName(b)}”`).slice(0, 3).join(', ')}${got.boards.length > 3 ? ` and ${got.boards.length - 3} more` : ''}. Nothing here was replaced.` });
+    getApp().set({ notice: t('Added {0}{1}. Nothing here was replaced.', got.boards.map((b) => `“${boardName(b)}”`).slice(0, 3).join(', '), got.boards.length > 3 ? t(' and {0} more', got.boards.length - 3) : '') });
   } catch (err) {
     console.warn('[boards] could not open', err);
-    getApp().set({ notice: err instanceof ShareError ? err.message : 'That file could not be opened.' });
+    getApp().set({ notice: err instanceof ShareError ? err.message : t('That file could not be opened.') });
   }
 }

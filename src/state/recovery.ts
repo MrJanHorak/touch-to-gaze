@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { input } from '../input/InputManager';
 import type { TargetScope } from '../input/targets';
 import { cancelGazeCalibration } from './gazeCalibrationFlow';
@@ -24,7 +25,7 @@ export function closeBrokenScreen(screen: ScreenId): void {
     ...(screen === 'voice' ? { voiceStudio: null } : {}),
     ...(screen === 'snooze' ? { snoozed: false, wakeArmedUntil: 0 } : {}),
     ...(screen === 'calibration' ? { calibration: null } : {}),
-    notice: 'That screen had a problem, so it was closed. You can keep talking.',
+    notice: t('That screen had a problem, so it was closed. You can keep talking.'),
   });
 }
 

@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 import type { Station } from '../media/radio';
 import type { InputMode } from './input';
 import type { VoiceEngineId } from './voice';
@@ -5,10 +6,10 @@ import type { VoiceEngineId } from './voice';
 export type LegacyVoiceWish = 'delete-all' | 'keep-recordings' | 'keep-all' | 'decide-later';
 
 export const LEGACY_WISH_LABELS: Record<LegacyVoiceWish, string> = {
-  'delete-all': 'Delete my voice and my recordings',
-  'keep-recordings': 'Keep my real recordings for my family; delete the made voice',
-  'keep-all': 'Keep my voice and my recordings for my family',
-  'decide-later': 'I will decide later',
+  'delete-all': msg('Delete my voice and my recordings'),
+  'keep-recordings': msg('Keep my real recordings for my family; delete the made voice'),
+  'keep-all': msg('Keep my voice and my recordings for my family'),
+  'decide-later': msg('I will decide later'),
 };
 
 export type GazeKeyboardStyle = 'quadrant' | 'zones';

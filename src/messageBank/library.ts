@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 /**
  * What to record: the message-bank phrase library (R-19, D-015).
  *
@@ -37,23 +38,23 @@ export interface Prompt {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'essentials', label: 'Everyday words', about: 'Short words you use all day. Say them naturally, as you would in conversation.', priority: 1 },
-  { id: 'needs', label: 'Care and comfort', about: 'Things you need help with. Your own voice makes them easier to hear and to act on.', priority: 1 },
-  { id: 'love', label: 'Love and family', about: 'Say these to the people they are for. Picture them, or have them in the room.', priority: 1 },
-  { id: 'names', label: 'Names', about: 'Names and nicknames, the way only you say them.', priority: 1 },
-  { id: 'reactions', label: 'Quick reactions', about: 'Tiny replies that keep a conversation flowing.', priority: 1 },
-  { id: 'sounds', label: 'Sounds', about: 'Not words, but very you: laughs, sighs, hums.', priority: 2 },
-  { id: 'greetings', label: 'Hello and goodbye', about: 'Greetings and goodbyes for family, friends and visitors.', priority: 2 },
-  { id: 'feelings', label: 'Feelings', about: 'How you feel. Let the feeling come through in your voice.', priority: 2 },
-  { id: 'body', label: 'How my body feels', about: 'Physical comfort and symptoms, for carers and clinicians.', priority: 2 },
-  { id: 'conversation', label: 'Conversation helpers', about: 'Phrases that help while you type or when people misunderstand.', priority: 2 },
-  { id: 'humour', label: 'Humour and personality', about: 'Catchphrases, teasing, the things people would miss most.', priority: 2 },
-  { id: 'questions', label: 'Questions', about: 'Questions you ask often.', priority: 2 },
-  { id: 'helpers', label: 'Directions for helpers', about: 'Calm instructions for carers, nurses and family.', priority: 3 },
-  { id: 'phone', label: 'Phone and visitors', about: 'For calls, the door, and people you don’t know well.', priority: 3 },
-  { id: 'outings', label: 'Out and about', about: 'Shops, restaurants, appointments and trips.', priority: 3 },
-  { id: 'occasions', label: 'Birthdays and holidays', about: 'Messages for days you want to be part of.', priority: 3 },
-  { id: 'legacy', label: 'Legacy messages', about: 'Stories, advice and blessings to keep. Take your time; these can be long.', priority: 3 },
+  { id: 'essentials', label: msg('Everyday words'), about: msg('Short words you use all day. Say them naturally, as you would in conversation.'), priority: 1 },
+  { id: 'needs', label: msg('Care and comfort'), about: msg('Things you need help with. Your own voice makes them easier to hear and to act on.'), priority: 1 },
+  { id: 'love', label: msg('Love and family'), about: msg('Say these to the people they are for. Picture them, or have them in the room.'), priority: 1 },
+  { id: 'names', label: msg('Names'), about: msg('Names and nicknames, the way only you say them.'), priority: 1 },
+  { id: 'reactions', label: msg('Quick reactions'), about: msg('Tiny replies that keep a conversation flowing.'), priority: 1 },
+  { id: 'sounds', label: msg('Sounds'), about: msg('Not words, but very you: laughs, sighs, hums.'), priority: 2 },
+  { id: 'greetings', label: msg('Hello and goodbye'), about: msg('Greetings and goodbyes for family, friends and visitors.'), priority: 2 },
+  { id: 'feelings', label: msg('Feelings'), about: msg('How you feel. Let the feeling come through in your voice.'), priority: 2 },
+  { id: 'body', label: msg('How my body feels'), about: msg('Physical comfort and symptoms, for carers and clinicians.'), priority: 2 },
+  { id: 'conversation', label: msg('Conversation helpers'), about: msg('Phrases that help while you type or when people misunderstand.'), priority: 2 },
+  { id: 'humour', label: msg('Humour and personality'), about: msg('Catchphrases, teasing, the things people would miss most.'), priority: 2 },
+  { id: 'questions', label: msg('Questions'), about: msg('Questions you ask often.'), priority: 2 },
+  { id: 'helpers', label: msg('Directions for helpers'), about: msg('Calm instructions for carers, nurses and family.'), priority: 3 },
+  { id: 'phone', label: msg('Phone and visitors'), about: msg('For calls, the door, and people you don’t know well.'), priority: 3 },
+  { id: 'outings', label: msg('Out and about'), about: msg('Shops, restaurants, appointments and trips.'), priority: 3 },
+  { id: 'occasions', label: msg('Birthdays and holidays'), about: msg('Messages for days you want to be part of.'), priority: 3 },
+  { id: 'legacy', label: msg('Legacy messages'), about: msg('Stories, advice and blessings to keep. Take your time; these can be long.'), priority: 3 },
 ];
 
 type Row = [text: string, hint?: string, match?: string[]];

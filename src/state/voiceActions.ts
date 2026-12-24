@@ -1,3 +1,4 @@
+import { msg, t } from '../i18n';
 import { isOwnVoice, type ClipMeta } from './messageBank';
 import { protectRecordings } from './storageProtection';
 import { getApp } from './store';
@@ -25,9 +26,9 @@ export async function prepareOfflineVoice(): Promise<void> {
   const st = voice.offline.getState();
   if (ok) {
     await loadStoredPersonalVoice();
-    getApp().set({ notice: 'Offline voice ready. It now works without internet.' });
-  } else if (st.status === 'not-installed') getApp().set({ notice: 'The offline voice is not installed on this computer yet. Using the device voice.' });
-  else getApp().set({ notice: 'The offline voice could not start. Using the device voice.' });
+    getApp().set({ notice: t('Offline voice ready. It now works without internet.') });
+  } else if (st.status === 'not-installed') getApp().set({ notice: t('The offline voice is not installed on this computer yet. Using the device voice.') });
+  else getApp().set({ notice: t('The offline voice could not start. Using the device voice.') });
 }
 
 /** Step through the offline voices (the person's own first). */
@@ -75,7 +76,7 @@ export async function sampleFromRecordings(): Promise<SampleResult> {
   const have = picks.reduce((n, c) => n + c.durationMs, 0);
   if (have < REFERENCE_MIN_MS) {
     const more = Math.ceil((REFERENCE_MIN_MS - have) / 1000);
-    return { ok: false, message: `Record a few more phrases first (about ${more} more seconds of speech).` };
+    return { ok: false, message: t('Record a few more phrases first (about {0} more seconds of speech).', more) };
   }
   const parts: Float32Array[] = [];
   let rate = 0;
@@ -86,21 +87,21 @@ export async function sampleFromRecordings(): Promise<SampleResult> {
     rate ||= d.sampleRate;
     parts.push(await resampleTo(d.samples, d.sampleRate, rate));
   }
-  if (!parts.length || !rate) return { ok: false, message: 'Could not read the recordings.' };
-  return { ok: true, value: { sample: joinWithGaps(parts, rate), rate, meta: { name: 'My voice', source: 'bank', clipIds: picks.map((c) => c.id) } } };
+  if (!parts.length || !rate) return { ok: false, message: t('Could not read the recordings.') };
+  return { ok: true, value: { sample: joinWithGaps(parts, rate), rate, meta: { name: t('My voice'), source: 'bank', clipIds: picks.map((c) => c.id) } } };
 }
 
 /** Any audio with the person speaking: a passage read just now, an old video, a voicemail. */
-export async function sampleFromAudio(blob: Blob, source: 'file' | 'reading', name = 'My voice'): Promise<SampleResult> {
+export async function sampleFromAudio(blob: Blob, source: 'file' | 'reading', name = t('My voice')): Promise<SampleResult> {
   let decoded: { samples: Float32Array; sampleRate: number };
   try {
     decoded = await decodeToMono(blob);
   } catch {
-    return { ok: false, message: 'That could not be read. Try a video, voicemail or audio file.' };
+    return { ok: false, message: t('That could not be read. Try a video, voicemail or audio file.') };
   }
   const speech = trimSilence(decoded.samples, decoded.sampleRate);
   if (speech.length < (REFERENCE_MIN_MS / 1000) * decoded.sampleRate * 0.8) {
-    return { ok: false, message: source === 'reading' ? 'That was too short. Please read the whole passage.' : 'There is not enough speech in that file. Choose one with at least 6–10 seconds of them talking.' };
+    return { ok: false, message: source === 'reading' ? t('That was too short. Please read the whole passage.') : t('There is not enough speech in that file. Choose one with at least 6–10 seconds of them talking.') };
   }
   const sample = speech.subarray(0, Math.round((REFERENCE_MAX_MS / 1000) * decoded.sampleRate));
   return { ok: true, value: { sample, rate: decoded.sampleRate, meta: { name, source } } };
@@ -164,7 +165,7 @@ export async function makeVoiceFromRecordings(consentBy: VoiceConsentBy = 'self'
     return false;
   }
   if (!(await tryVoice(r.value))) {
-    getApp().set({ notice: voice.offline.getState().status === 'not-installed' ? 'The offline voice is not installed on this computer yet.' : 'Could not make the voice. Please try again.' });
+    getApp().set({ notice: voice.offline.getState().status === 'not-installed' ? t('The offline voice is not installed on this computer yet.') : t('Could not make the voice. Please try again.') });
     return false;
   }
   return keepVoice(r.value, consentBy);
@@ -222,7 +223,7 @@ export async function removePersonalVoice(): Promise<void> {
   voice.offline.forgetPersonalVoice();
   const { settings, updateSettings, set } = getApp();
   if (settings.offlineVoiceName === PERSONAL_VOICE_ID) updateSettings({ offlineVoiceName: null });
-  set({ notice: 'Your voice was removed from this device.' });
+  set({ notice: t('Your voice was removed from this device.') });
 }
 
 /** After the privacy wipe: forget the personal voice held in memory. */
@@ -236,15 +237,15 @@ export function afterVoiceFilesWiped(): void {
 }
 
 export const SPEED_MESSAGES = {
-  live: 'This computer is fast enough to speak new sentences right away.',
-  'mostly-live': 'This computer speaks new sentences after a short pause. Common phrases will be prepared in advance.',
-  prepared: 'This computer is slow for live speech. Common phrases will be prepared in advance; new sentences take a moment.',
+  live: msg('This computer is fast enough to speak new sentences right away.'),
+  'mostly-live': msg('This computer speaks new sentences after a short pause. Common phrases will be prepared in advance.'),
+  prepared: msg('This computer is slow for live speech. Common phrases will be prepared in advance; new sentences take a moment.'),
 } as const;
 
 export async function testVoiceSpeed(): Promise<void> {
-  getApp().set({ notice: 'Testing voice speed…' });
+  getApp().set({ notice: t('Testing voice speed…') });
   const r = await voice.offline.measureSpeed();
-  getApp().set({ notice: r ? SPEED_MESSAGES[r.verdict] : 'The offline voice is not ready, so its speed could not be tested.' });
+  getApp().set({ notice: r ? SPEED_MESSAGES[r.verdict] : t('The offline voice is not ready, so its speed could not be tested.') });
 }
 
 /** At start-up: see whether the model is installed and, if it is the chosen voice, warm it up. */
