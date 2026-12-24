@@ -79,6 +79,6 @@ describe('wishes note for the family copy', () => {
   it('is written only once a wish was chosen', async () => {
     const { wishesNote } = await import('./messageBank');
     expect(wishesNote(null, null)).toBeNull();
-    expect(wishesNote('keep-all', Date.UTC(2026, 11, 23))).toMatch(/2026-12-23[\s\S]*Keep my voice and my recordings for my family/);
+    expect(wishesNote('keep-all', new Date(2026, 11, 23, 21).getTime())).toMatch(/2026-12-23[\s\S]*Keep my voice and my recordings for my family/);
   });
 });

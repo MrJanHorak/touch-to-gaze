@@ -6,6 +6,7 @@ import { CATEGORIES, PROMPTS, categoryById, type Prompt } from '../messageBank/l
 import { DAILY_GOAL_CHOICES, dayKey, EXTRA_STEP, overallProgress, queue, RECORDING_TIPS, recordedOn, sessionState } from '../messageBank/planner';
 import { LEVEL_ADVICE, prepareClip, type LevelReport } from '../messageBank/audio';
 import { MicRecorder, micErrorMessage } from '../messageBank/recorder';
+import { downloadBlob } from '../util/download';
 import { Tile } from './Tile';
 
 /**
@@ -196,12 +197,7 @@ function Bank() {
 
   const doExport = async () => {
     try {
-      const blob = await exportRecordings();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `My voice recordings ${today}.zip`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      downloadBlob(await exportRecordings(), `My voice recordings ${today}.zip`);
     } catch {
       set({ notice: 'Could not export the recordings.' });
     }

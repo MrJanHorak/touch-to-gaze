@@ -1,11 +1,13 @@
 import { LEGACY_WISH_LABELS, type LegacyVoiceWish } from '../types/settings';
 import JSZip from 'jszip';
+import { blobBytes } from '../util/blobBytes';
+import { safeName } from '../util/download';
 import { getApp } from './store';
 import { protectRecordings } from './storageProtection';
 import { getClip, deleteClip, listClips, loadBankProgress, putBoard, putClip, saveBankProgress } from '../storage/db';
 import type { MessageClip } from '../types/voice';
 import type { ObfBoard } from '../types/obf';
-import { linkClip, normalizePhrase, phraseIndex, unlinkClip } from '../messageBank/linking';
+import { linkClip, normalizePhrase, phraseIndex, relinkBoards, unlinkClip } from '../messageBank/linking';
 import { dayKey, EMPTY_PROGRESS, withLater, withRecording, withSkipped, withUnskipped, type BankProgress } from '../messageBank/planner';
 import { categoryById } from '../messageBank/library';
 import { buildMyVoiceBoards, isMyVoiceBoard } from '../messageBank/myVoiceBoard';
@@ -156,24 +158,22 @@ export async function exportRecordings(): Promise<Blob> {
 /** The person's wishes for their voice (R-22), written out for the family copy. */
 export function wishesNote(wish: LegacyVoiceWish | null, at: number | null): string | null {
   if (!wish) return null;
-  const when = at ? ` (noted ${new Date(at).toISOString().slice(0, 10)})` : '';
+  const when = at ? ` (noted ${dayKey(new Date(at))})` : '';
   return `My wishes for my voice after my death${when}:\n\n${LEGACY_WISH_LABELS[wish]}.\n\nThe recordings in this folder are my real voice. A voice made from them can be recreated or deleted; please follow my wishes above.\n`;
-}
-
-/** Bytes of a stored recording (FileReader fallback for older Blob implementations). */
-function blobBytes(b: Blob): Promise<Uint8Array> {
-  if (typeof b.arrayBuffer === 'function') return b.arrayBuffer().then((a) => new Uint8Array(a));
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(new Uint8Array(r.result as ArrayBuffer));
-    r.onerror = () => reject(r.error);
-    r.readAsArrayBuffer(b);
-  });
 }
 
 async function setProgress(p: BankProgress): Promise<void> {
   await saveBankProgress(p).catch(() => {});
   publish(getApp().bankClips, p);
+}
+
+/** Link every recording to the boards again (after a damaged board was replaced). */
+export async function relinkRecordings(): Promise<void> {
+  const clips = getApp().bankClips;
+  await updateBoards((b) => {
+    const next = relinkBoards([b], clips)[0]!;
+    return next === b ? null : next;
+  });
 }
 
 /** Apply a change to every board; save and publish the ones that changed. Returns how many buttons now differ. */
@@ -191,18 +191,6 @@ async function updateBoards(change: (b: ObfBoard) => ObfBoard | null): Promise<n
   }
   if (Object.keys(changed).length) set({ boards: { ...getApp().boards, ...changed } });
   return buttons;
-}
-
-/** File names that work on every system (letters, digits, spaces, . _ -). */
-function safeName(s: string): string {
-  return (
-    s
-      .replace(/[‘’]/g, '')
-      .replace(/[^\p{L}\p{N} ._-]+/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 60) || 'recording'
-  );
 }
 
 function csv(v: string): string {

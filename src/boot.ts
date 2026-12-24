@@ -2,26 +2,39 @@ import { loadDictionary } from './prediction/dictionary';
 import { getApp, useApp } from './state/store';
 import { listBoards, loadSettings, putBoard, saveSettings } from './storage/db';
 import { STARTER_BOARDS } from './obf/starterBoards';
-import { parseObf } from './obf/validate';
+import { checkBoards, parseObf } from './obf/validate';
 import { loadUsage, loadKeptWords } from './prediction/usage';
 import { DEFAULT_SETTINGS } from './types/settings';
 import { input } from './input/InputManager';
 import { snooze } from './state/actions';
 import { runGazeCalibration, runQuickCheck } from './state/gazeCalibrationFlow';
-import { loadMessageBank } from './state/messageBank';
+import { loadMessageBank, relinkRecordings } from './state/messageBank';
 import { bootOfflineVoice } from './state/voiceActions';
 import { bootPreparation } from './state/preparation';
 import { bootStorageProtection } from './state/storageProtection';
 import type { ObfBoard } from './types/obf';
 
+/** A damaged built-in board was replaced: put the person's recordings back on it, and say what happened. */
+async function repairAfterDamage(damaged: string[]): Promise<void> {
+  await relinkRecordings();
+  const lost = damaged.filter((id) => !STARTER_BOARDS.some((s) => s.id === id));
+  getApp().set({
+    notice: lost.length ? `${lost.length} saved board(s) are damaged and were left out. Restoring a backup may bring them back.` : 'A damaged board was repaired.',
+  });
+}
+
 /** Load persisted state, seed starter boards, start input. Works with no network. */
 export async function boot(): Promise<void> {
   let boards: ObfBoard[] = [];
+  let damaged: string[] = [];
   try {
     const saved = await loadSettings();
     getApp().updateSettings({ ...DEFAULT_SETTINGS, ...saved });
-    boards = await listBoards();
+    const checked = checkBoards(await listBoards());
+    boards = checked.good;
+    damaged = checked.damaged;
     for (const starter of STARTER_BOARDS) {
+      // Missing, or damaged and so replaced by a fresh copy.
       if (!boards.some((b) => b.id === starter.id)) {
         const b = parseObf(starter); // starter boards pass through the same validator as imports
         await putBoard(b);
@@ -42,6 +55,7 @@ export async function boot(): Promise<void> {
   getApp().set({ boards: byId, boardStack: [root], settingsLoaded: true });
   // After boards are in the store, so new recordings can link to their buttons.
   await loadMessageBank();
+  if (damaged.length) await repairAfterDamage(damaged);
   void bootStorageProtection();
   // In the background: the device voice speaks until the offline voice is ready.
   bootOfflineVoice();

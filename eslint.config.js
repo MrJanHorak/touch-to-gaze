@@ -28,5 +28,5 @@ export default ts.config(
   },
   { files: ['src/components/**'], rules: limit(noStorage) },
   { files: ['src/{input,vision,voice,state,storage}/**'], rules: limit(noComponents) },
-  { files: ['src/{prediction,obf,messageBank,types,storage}/**'], rules: limit(noComponents, noState) },
+  { files: ['src/{prediction,obf,messageBank,types,storage,backup,util}/**'], rules: limit(noComponents, noState) },
 );

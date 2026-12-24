@@ -54,6 +54,20 @@ export function parseObf(input: unknown): ObfBoard {
   } as ObfBoard;
 }
 
+/** Sort saved boards into usable ones and the ids of damaged ones, so one bad board can't stop the app. */
+export function checkBoards(saved: unknown[]): { good: ObfBoard[]; damaged: string[] } {
+  const good: ObfBoard[] = [];
+  const damaged: string[] = [];
+  for (const b of saved) {
+    try {
+      good.push(parseObf(b));
+    } catch {
+      damaged.push(isObj(b) ? String(b.id) : 'unknown');
+    }
+  }
+  return { good, damaged };
+}
+
 /** Resolve the grid to a rows×columns matrix of buttons (null for empty/hidden cells). */
 export function resolveGrid(board: ObfBoard): (ObfButton | null)[][] {
   const byId = new Map(board.buttons.map((b) => [b.id, b]));

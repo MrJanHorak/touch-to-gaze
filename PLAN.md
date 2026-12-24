@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Next: full backup and restore, then real-world testing, the board editor and Watch & Listen; ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
+**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Backup and restore done (D-026). Next: real-world testing, the board editor (with `.obf` / `.obz` import and export) and Watch & Listen; ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -106,8 +106,10 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [x] A display error never takes speech away: per-screen recovery, safe board, last-resort buttons
 - [x] *Forget what I’ve said*; spoken messages included in *Delete all personal data*
 - [x] Lint with layering rules; checks on every push; "no touch traps" test for every settings section in all five modes
-- [ ] **Backup and restore:** one file with boards, recordings, voice and settings, to move to a new device
-- [ ] Repair or replace a damaged saved board (today the safe board appears, but *Try again* cannot fix the board itself)
+- [x] **Backup and restore (D-026):** one checked `.zip` with recordings, voice, boards, settings and wishes; restoring only adds, all or nothing
+  - [ ] Owner: save a backup, restore it in another browser or computer, and check that your voice and recordings play
+  - [ ] Try a very large message bank (1,000+) on a small tablet
+- [x] A damaged built-in board is repaired at start-up and re-linked to the recordings
 - [ ] Split `MessageBankScreen`, `SettingsDrawer` and `VoiceStudio` as they are next worked on; share their recording and playback code (one hook)
 - [ ] Pass settings and callbacks into `InputManager`, `VoiceManager` and `MediaPipeTracker` instead of importing the store
 - [ ] Tests for `InputManager`; board and gaze keyboards added to the "no touch traps" test

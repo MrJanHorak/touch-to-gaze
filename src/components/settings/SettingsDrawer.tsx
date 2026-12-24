@@ -12,6 +12,7 @@ import { REFERENCE_MIN_MS } from '../../voice/offlineVoiceModel';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
 import { isMyVoiceBoard } from '../../messageBank/myVoiceBoard';
 import { Tile } from '../Tile';
+import { BackupRows } from './BackupRows';
 import { Choice, Row, Stepper, Toggle } from './controls';
 
 const SECTIONS: { id: SettingsSection; label: string; gazeOnly?: boolean }[] = [
@@ -19,7 +20,7 @@ const SECTIONS: { id: SettingsSection; label: string; gazeOnly?: boolean }[] = [
   { id: 'positions', label: 'Positions', gazeOnly: true },
   { id: 'timing', label: 'Timing' },
   { id: 'voice', label: 'Voice' },
-  { id: 'boards', label: 'Boards' },
+  { id: 'boards', label: 'Boards & backup' },
   { id: 'developer', label: 'Developer' },
   { id: 'privacy', label: 'Privacy' },
 ];
@@ -412,9 +413,10 @@ function BoardsSection() {
   const root = useApp((s) => s.settings.rootBoardId);
   return (
     <>
-      <Row title="Home board" hint="“My voice” is always on the side. Import / export of .obf and .obz boards arrives in Stage 3">
+      <Row title="Home board" hint="“My voice” is always on the side">
         <Choice id="board" groupOrder={20} value={root} onChange={(id) => { switchRootBoard(id); closeSettings(); }} options={Object.values(boards).filter((b) => !isMyVoiceBoard(b.id)).map((b) => ({ value: b.id, label: b.name ?? b.id }))} />
       </Row>
+      <BackupRows />
     </>
   );
 }
@@ -472,8 +474,8 @@ function SpeedTest() {
 
 const PROTECTION_TEXT = {
   protected: 'Your recordings are protected: the browser will not clear them by itself.',
-  unprotected: 'The browser could clear recordings if this device runs out of space. Installing the app helps. Keep a copy too: Voice → Message bank → Tips → Export.',
-  unknown: 'This browser can’t promise to keep recordings. Keep a copy: Voice → Message bank → Tips → Export.',
+  unprotected: 'The browser could clear recordings if this device runs out of space. Installing the app helps. Keep a backup too: Settings → Boards & backup.',
+  unknown: 'This browser can’t promise to keep recordings. Keep a backup: Settings → Boards & backup.',
 } as const;
 
 function PrivacySection() {
@@ -495,7 +497,7 @@ function PrivacySection() {
       <Row title="Forget what I’ve said" hint="The app remembers messages you speak, on this device only, to improve suggestions. This erases them. Recordings and your voice stay.">
         <ConfirmDelete id="forget" groupOrder={20} label="Forget what I’ve said…" confirm="Yes, forget it all" onConfirm={() => void forgetSpokenMessages()} />
       </Row>
-      <Row title="Delete all personal data" hint="Every recording, your voice, what you’ve said, stored API keys and the gaze calibration. Boards and other settings stay.">
+      <Row title="Delete all personal data" hint="Every recording, your voice, what you’ve said, stored API keys and the gaze calibration. Boards and other settings stay, and so do backup files you saved elsewhere.">
         <ConfirmDelete id="wipe" groupOrder={21} label="🗑 Delete all personal data…" confirm="Yes, delete everything" onConfirm={() => void wipePersonalData()} />
       </Row>
     </>

@@ -16,7 +16,7 @@ interface TtgDB extends DBSchema {
   clips: { key: string; value: MessageClip };
   settings: { key: string; value: Partial<Settings> };
   secrets: { key: string; value: { id: string; value: string; consentedAt: number } };
-  usage: { key: string; value: { text: string; count: number; lastUsed: number } };
+  usage: { key: string; value: UsageRecord };
   /** Fitted gaze model only: numbers, never images or landmarks (docs/PRIVACY.md). */
   calibration: { key: string; value: SavedGazeCalibration };
   /** Message-bank progress: skipped / later prompts and recordings per day (D-015). */
@@ -25,6 +25,13 @@ interface TtgDB extends DBSchema {
   voices: { key: string; value: VoiceFile };
   /** Phrases generated ahead of time in the person's offline voice (D-022). Synthetic; wiped with clips. */
   prepared: { key: string; value: PreparedPhrase; indexes: { byVoice: string } };
+}
+
+/** A message the person has spoken, for suggestions. */
+export interface UsageRecord {
+  text: string;
+  count: number;
+  lastUsed: number;
 }
 
 /** One phrase generated ahead of time in an offline voice. */
@@ -185,7 +192,7 @@ export async function bumpUsage(text: string): Promise<void> {
   const prev = await d.get('usage', text);
   await d.put('usage', { text, count: (prev?.count ?? 0) + 1, lastUsed: Date.now() });
 }
-export async function listUsage(): Promise<{ text: string; count: number; lastUsed: number }[]> {
+export async function listUsage(): Promise<UsageRecord[]> {
   return (await db()).getAll('usage');
 }
 
@@ -210,6 +217,36 @@ export async function deleteGazeCalibration(id?: string): Promise<void> {
   const d = await db();
   if (id === undefined) await d.clear('calibration');
   else await d.delete('calibration', id);
+}
+
+/**
+ * Add a backup to this device in one all-or-nothing transaction (D-026): if anything
+ * fails, nothing has changed. Only adds and updates; never deletes.
+ */
+export async function restoreAll(r: { boards: ObfBoard[]; clips: MessageClip[]; voice: VoiceFile | null; bank: BankProgress; settings: Settings; said: UsageRecord[] }): Promise<void> {
+  const tx = (await db()).transaction(['boards', 'clips', 'voices', 'bank', 'settings', 'usage'], 'readwrite');
+  const done = tx.done.catch(() => {}); // an abort is reported by the error below
+  try {
+    for (const b of r.boards) await tx.objectStore('boards').put(b);
+    for (const c of r.clips) await tx.objectStore('clips').put(c);
+    if (r.voice) await tx.objectStore('voices').put(r.voice);
+    await tx.objectStore('bank').put(r.bank, 'progress');
+    await tx.objectStore('settings').put(r.settings, 'settings');
+    const usage = tx.objectStore('usage');
+    for (const u of r.said) {
+      const prev = await usage.get(u.text);
+      await usage.put({ text: u.text, count: Math.max(prev?.count ?? 0, u.count), lastUsed: Math.max(prev?.lastUsed ?? 0, u.lastUsed) });
+    }
+  } catch (err) {
+    try {
+      tx.abort();
+    } catch {
+      /* the browser already aborted it */
+    }
+    await done;
+    throw err;
+  }
+  await tx.done;
 }
 
 /** The one-tap privacy wipe: personal recordings, the voice sample and phrases prepared in that voice, the messages remembered for suggestions, every stored API key and the gaze calibration. */

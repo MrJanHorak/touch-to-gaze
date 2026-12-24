@@ -64,6 +64,12 @@ export function linkClip(board: ObfBoard, phrases: string[], clipId: string): Ob
   return { ...board, buttons, sounds: pruneSounds([...(board.sounds ?? []).filter((s) => s.id !== soundId), { id: soundId, ext_ttg_clip_id: clipId, content_type: 'audio/wav' }], buttons) };
 }
 
+/** Link every recording to the boards again, oldest first so the newest wins (after a restore or a board repair). */
+export function relinkBoards(boards: ObfBoard[], clips: { id: string; text?: string; label?: string; match?: string[]; kind?: 'say' | 'yours'; createdAt: number }[]): ObfBoard[] {
+  const spoken = clips.filter((c) => c.kind !== 'yours').sort((a, b) => a.createdAt - b.createdAt);
+  return boards.map((b) => spoken.reduce((acc, c) => linkClip(acc, [c.text ?? c.label ?? '', ...(c.match ?? [])], c.id) ?? acc, b));
+}
+
 /** Remove a deleted recording from the board. Returns null if it wasn't used. */
 export function unlinkClip(board: ObfBoard, clipId: string): ObfBoard | null {
   const soundId = clipSoundId(clipId);

@@ -72,6 +72,9 @@ export interface Settings {
   /** Message bank: how many recordings to suggest per day before resting (D-015). */
   bankDailyGoal: number;
 
+  /** When a backup was last saved from this device (D-026). */
+  lastBackupAt: number | null;
+
   /* Voice */
   voiceEngine: VoiceEngineId;
   webVoiceURI: string | null;
@@ -117,6 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gazeAutoPauseSec: 15,
   gazeCalibrationPoints: 9,
   bankDailyGoal: 10,
+  lastBackupAt: null,
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   offlineVoiceName: null,
