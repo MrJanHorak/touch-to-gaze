@@ -276,6 +276,14 @@ export async function saveBankProgress(p: BankProgress): Promise<void> {
   await (await db()).put('bank', p, 'progress');
 }
 
+/* Secrets: keys and private links. Never logged, never in a backup. */
+export async function getSecret(id: string): Promise<string | undefined> {
+  return (await (await db()).get('secrets', id))?.value;
+}
+export async function putSecret(id: string, value: string): Promise<void> {
+  await (await db()).put('secrets', { id, value, consentedAt: Date.now() });
+}
+
 /* Phrase usage (local learning for prediction) */
 export async function bumpUsage(text: string, lang: string): Promise<void> {
   const tx = (await db()).transaction('usage', 'readwrite');

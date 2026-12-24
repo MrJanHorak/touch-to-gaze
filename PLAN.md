@@ -66,7 +66,10 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [ ] Local video files from the device
 - [ ] Spotify via the Web Playback SDK: Premium only; Development Mode allows 5 authorised users per developer, so a family registers its own app (document the steps); show a plain message for non-Premium accounts
 - [ ] Watching mode: controls hidden; bring back with a long look at a corner or the two-step wake; auto-pause when no face is seen (reuse the tracker)
-- [ ] Messages: write with the app keyboard + prediction, then hand off via the system share sheet / `mailto:` / `sms:`; recent recipients as Tiles
+- [x] Messages: *Send* tile, choose a person, confirm; email from the person's own Gmail (R-28, D-036)
+  - [ ] Owner: set it up with `docs/EMAIL-SETUP.md` and send yourself a message; say where the guide was unclear
+  - [ ] Translate the guide into German, French and Spanish once the steps are confirmed
+  - [ ] Telegram beside email, with answers shown and read aloud in the app: needs someone with Telegram to test
 
 ### B. Browser extension companion (Chrome / Edge)
 - [ ] Overlay our dwell tiles on Netflix, Prime Video, Amazon Music, Spotify Web, WhatsApp Web and webmail; press each site's own keyboard shortcuts (Netflix: Space, F, arrows, M, S)
@@ -167,4 +170,4 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 6. ✅ **DECIDED 2026-12-23 (D-020): family-first voice, made on the device with Pocket TTS.** VoxCPM (owner's `voiceover-automation` + `voxcpm-realtime`) and ElevenLabs stay as optional upgrades.
 7. **Where to host the voice model for families** (new, D-020). The model file is ~177 MB, larger than many free static hosts accept for a single file. Options: (a) download it from Hugging Face on first use (a public file download; no personal data is sent, but it is a third-party request and needs its host in the CSP and a line in the privacy notes); (b) an object store on the app's own domain (e.g. Cloudflare R2 behind the same domain); (c) a desktop build that ships the files. Decide before the first public release.
 8. ✅ **DECIDED 2026-12-24: German and French first** (D-030), with regions; the owner arranges testing. Always *du / tu*, with the polite form one tile away (D-031). Still open for the reviewers: ask about gender at the first start? See the checklist in `docs/LANGUAGES.md`.
-9. **Sending messages** (new). Recommended place: the right-hand column, between Settings and Listen, taken from the tall Settings tile; away from Speak, the same in every mode, then "who to" and a confirm elsewhere on the screen. To decide: how it is delivered. Handing over to the mail or phone app needs a press in that other app, which the person may not be able to make; a service the app can send through by itself avoids that but is an internet service the family sets up once.
+9. ✅ **DECIDED 2026-12-24: sending messages by email from the person's own Gmail first** (D-036); Telegram later, when someone can test it.

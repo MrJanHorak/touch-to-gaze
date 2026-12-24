@@ -48,6 +48,7 @@
 | `src/state/messageBank.ts` | Recordings and progress: keep, link to boards, typed-message lookup, export zip, privacy wipe |
 | `src/obf/edit.ts`, `share.ts`, `colour.ts` | Changing boards, .obf / .obz files, readable colours (pure); `src/state/boardEditor.ts` runs the editor on the main screen (D-027) |
 | `src/media/`, `src/state/listen.ts` | Music player (drops low while speaking, keeps the place in podcasts), radio and podcast directories (pure); Listen screen logic (D-028, D-032) |
+| `src/send/`, `src/state/send.ts`, `SendPanel` | `Sender` interface; Gmail through the family's own Apps Script (`gmailScript.gs`, tested here by running it); choosing, confirming, trying again, setting up (D-036) |
 | `src/backup/` | Backup file format and checks, and which settings travel (pure); `src/state/backup.ts` saves and restores (D-026) |
 | `src/state/recovery.ts`, `ErrorBoundary`, `SafeBoard`, `LastResort` | Keeping speech available after a display error (D-025) |
 | `src/state/gazePositions.ts` | Saved gaze calibrations per position (load, pick, rename, forget, persist); rules in `src/vision/gazeProfiles.ts` |

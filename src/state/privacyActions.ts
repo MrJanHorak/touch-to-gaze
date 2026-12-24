@@ -4,6 +4,7 @@ import { clearGazeCalibration } from '../input/drivers/GazeDriver';
 import { forgetLearned } from '../prediction/usage';
 import { voice } from '../voice/VoiceManager';
 import { afterRecordingsWiped } from './messageBank';
+import { afterKeysWiped } from './send';
 import { preparedTextsToKeep, preparer } from './preparation';
 import { afterVoiceFilesWiped } from './voiceActions';
 import { getApp } from './store';
@@ -49,6 +50,7 @@ export async function wipePersonalData(): Promise<boolean> {
     getApp().updateSettings({ podcastPlaces: [] });
     await afterRecordingsWiped();
     afterVoiceFilesWiped();
+    afterKeysWiped();
     getApp().set({
       notice: t('Deleted {0} voice clip(s), {1} voice file(s), {2} remembered message(s), {3} key(s){4} from this device.', r.clips, r.voices, r.messages, r.keys, r.calibration ? t(' and the gaze calibration') : ''),
     });

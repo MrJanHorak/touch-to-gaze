@@ -1,3 +1,4 @@
+import { GMAIL_HOSTS } from '../send/gmail';
 import { describe, expect, it, vi } from 'vitest';
 import { DUCK, MediaPlayer, type PlayProblem, type PlayState } from './player';
 import { checkedStation, countryFromLanguage, findStations, parseStations, RADIO_SERVERS, searchPath } from './radio';
@@ -194,9 +195,9 @@ describe('radio directory', () => {
     expect(countryFromLanguage(['en'])).toBe('US');
   });
 
-  it('the page may contact the radio and podcast directories and nothing else (D-011)', () => {
+  it('the page may contact the radio and podcast directories, the family’s own email script and nothing else (D-011)', () => {
     const csp = /Content-Security-Policy" content="connect-src ([^"]+)"/.exec(indexHtml)![1]!.split(' ');
-    expect(csp).toEqual(["'self'", ...RADIO_SERVERS, PODCAST_SERVER]);
+    expect(csp).toEqual(["'self'", ...RADIO_SERVERS, PODCAST_SERVER, ...GMAIL_HOSTS]);
   });
 });
 

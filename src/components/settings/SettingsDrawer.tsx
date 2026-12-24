@@ -553,7 +553,7 @@ function PrivacySection() {
   return (
     <>
       <div className="max-w-5xl space-y-2 px-1 text-lg text-muted">
-        <p>{t('Everything stays on this device. Camera frames and face landmarks are processed locally and never saved or sent anywhere. Only the gaze calibration (a set of numbers, no images) is saved, so you don’t have to repeat it.')}</p>
+        <p>{t('Everything stays on this device, except messages you choose to send and what you look for in Listen. Camera frames and face landmarks are processed locally and never saved or sent anywhere. Only the gaze calibration (a set of numbers, no images) is saved, so you don’t have to repeat it.')}</p>
         {protection && <p className={protection === 'protected' ? undefined : 'text-scan'}>{t(PROTECTION_TEXT[protection])}</p>}
       </div>
       <Row title={t('My voice, later')} hint={wishAt ? t('Your wishes for your voice after your death. Noted {0}. A note for family; the app never acts on it by itself.', formatDate(wishAt)) : t('Your wishes for your voice after your death: a note for family. The app never acts on it by itself.')}>

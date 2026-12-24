@@ -1,6 +1,7 @@
 import { msg } from '../i18n';
 import type { Place, Show } from '../media/podcasts';
 import type { Station } from '../media/radio';
+import type { Person } from '../send/types';
 import type { InputMode } from './input';
 import type { VoiceEngineId } from './voice';
 
@@ -94,6 +95,11 @@ export interface Settings {
   /** How far the person got in each episode, newest first. Private: stays on this device. */
   podcastPlaces: Place[];
 
+  /** Sending messages as email from the person's own account (D-036). The link itself is with the keys. */
+  sendConsent: boolean;
+  sendConsentAt: number | null;
+  sendPeople: Person[];
+
   /** When a backup was last saved from this device (D-026). */
   lastBackupAt: number | null;
 
@@ -154,6 +160,9 @@ export const DEFAULT_SETTINGS: Settings = {
   podcastConsentAt: null,
   podcastShows: [],
   podcastPlaces: [],
+  sendConsent: false,
+  sendConsentAt: null,
+  sendPeople: [],
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   offlineVoiceName: null,

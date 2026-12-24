@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import { requiresCoarseKeyboard } from '../input/geometry';
+import type { InputMode } from '../types/input';
 import { useApp } from '../state/store';
 import { Tile } from './Tile';
 
@@ -11,7 +12,18 @@ export interface MenuItem {
   bg?: string;
   disabled?: boolean;
   selected?: boolean;
-  act: () => void;
+  /** `place`: where in the menu the item is shown, from 0. */
+  act: (place: number) => void;
+}
+
+/** Tiles shown at once, in two columns. */
+export const menuSize = (mode: InputMode): number => (requiresCoarseKeyboard(mode) ? 4 : 8);
+
+/** A place in the other column, in the top or bottom row, whichever is further from `place`. */
+export function farPlace(place: number, size: number): number {
+  const rows = size / 2;
+  const row = Math.floor(place / 2) < rows / 2 ? rows - 1 : 0;
+  return row * 2 + (1 - (place % 2));
 }
 
 /**
@@ -20,11 +32,11 @@ export interface MenuItem {
  * An item with an empty id leaves its place empty.
  */
 export function TileMenu(p: { name: string; prefix: string; place: string; items: MenuItem[] }) {
-  const coarse = requiresCoarseKeyboard(useApp((s) => s.settings.inputMode));
+  const size = menuSize(useApp((s) => s.settings.inputMode));
+  const coarse = size === 4;
   const [page, setPage] = useState(0);
   useEffect(() => setPage(0), [p.place]);
 
-  const size = coarse ? 4 : 8;
   const paged = p.items.length > size;
   const per = paged ? size - 1 : size;
   const pages = Math.max(1, Math.ceil(p.items.length / per));
@@ -48,7 +60,7 @@ export function TileMenu(p: { name: string; prefix: string; place: string; items
             disabled={it.disabled}
             selected={it.selected}
             bg={it.bg}
-            onActivate={it.act}
+            onActivate={() => it.act(i)}
             className="text-[clamp(1rem,1.7vw,1.6rem)]"
           >
             <span className="pointer-events-none flex min-w-0 flex-col items-center px-1">

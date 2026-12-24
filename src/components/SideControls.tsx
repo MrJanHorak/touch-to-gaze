@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { toggleListen } from '../state/listen';
+import { toggleSend } from '../state/send';
 import { useApp } from '../state/store';
 import { openSettings, snooze, toggleMyVoice } from '../state/actions';
 import { isOwnVoice } from '../state/messageBank';
@@ -15,6 +16,7 @@ export function SideControls() {
   const recordings = useApp((s) => s.bankClips.filter(isOwnVoice).length);
   const editing = useApp((s) => s.editor !== null);
   const listen = useApp((s) => s.listen);
+  const send = useApp((s) => s.send);
   const onMyVoice = useApp((s) => s.boardStack.some(isMyVoiceBoard));
   return (
     <aside className="flex min-h-0 w-[15vw] min-w-40 flex-col gap-2">
@@ -60,13 +62,30 @@ export function SideControls() {
           <span className="text-sm font-normal text-muted">{t(INPUT_MODE_LABELS[mode])}</span>
         </span>
       </Tile>
-      {/* Below Settings, so nothing that was here before has moved. */}
+      {/* Taken from the tall Settings tile, so nothing else has moved. Far from Speak: saying and sending must not be mixed up (D-036). */}
+      <Tile
+        id="side-send"
+        label={send.open ? t('Back to the keyboard') : t('Send this message to someone')}
+        group="side"
+        groupOrder={900}
+        order={3}
+        preview={t('send')}
+        selected={send.open}
+        disabled={editing}
+        onActivate={toggleSend}
+        className="h-[15vh] min-h-20 text-xl"
+      >
+        <span className="pointer-events-none flex min-w-0 flex-col items-center gap-1 px-1">
+          <span>{send.open ? t('⌨ Keyboard') : t('✉ Send')}</span>
+          {!send.open && send.view === 'sending' && <span className="line-clamp-1 text-sm font-normal text-muted">{t('Sending…')}</span>}
+        </span>
+      </Tile>
       <Tile
         id="side-listen"
         label={listen.open ? t('Back to the keyboard') : t('Listen to music, radio or podcasts')}
         group="side"
         groupOrder={900}
-        order={3}
+        order={4}
         preview={t('listen')}
         selected={listen.open}
         disabled={editing}

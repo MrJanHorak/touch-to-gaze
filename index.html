@@ -11,8 +11,11 @@
       sends to Google by default. Add a host here only together with its consent
       screen (e.g. api.elevenlabs.io for BYOK voice).
       radio-browser.info: the radio station directory, only after "Turn on radio" (D-028).
+      itunes.apple.com: the podcast directory, only after "Turn on podcasts" (D-032).
+      script.google.com and its answers from script.googleusercontent.com: the family's own
+      script that sends email, only after "Turn on sending" (D-036).
     -->
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://de1.api.radio-browser.info https://fi1.api.radio-browser.info https://itunes.apple.com" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://de1.api.radio-browser.info https://fi1.api.radio-browser.info https://itunes.apple.com https://script.google.com https://script.googleusercontent.com" />
     <title>Touch to Gaze</title>
   </head>
   <body>

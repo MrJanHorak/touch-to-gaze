@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { DEFAULT_SETTINGS, type Settings } from '../types/settings';
 import type { ObfBoard } from '../types/obf';
+import type { SendState } from './send';
 import { INITIAL_OFFLINE_VOICE } from '../voice/engines/PocketEngine';
 
 /** off → starting → on ⇄ no-face; denied / unavailable / error are terminal until retried. */
@@ -75,6 +76,8 @@ export interface AppState {
 
   /** Music and radio (D-028). */
   listen: import('./listen').ListenState;
+  /** Sending messages (D-036). */
+  send: SendState;
 
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
@@ -118,6 +121,7 @@ export const useApp = create<AppState>()((set) => ({
   editor: null,
   storageProtection: null,
   listen: { open: false, view: 'home', now: null, state: 'stopped', tracks: [], found: { title: '', status: 'done', stations: [] }, shows: { title: '', status: 'done', list: [] }, episodes: { show: null, status: 'done', list: [], from: 'podcasts' } },
+  send: { open: false, view: 'off', to: null, place: 0, message: null, problem: null },
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

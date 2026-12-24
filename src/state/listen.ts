@@ -46,6 +46,8 @@ const player = new MediaPlayer({
 /* ───────── Opening and closing ───────── */
 
 export function toggleListen(): void {
+  // Both use the keyboard's place.
+  getApp().set({ send: { ...getApp().send, open: false } });
   patch({ open: !listen().open, view: 'home' });
 }
 export const closeListen = (): void => patch({ open: false, view: 'home' });
