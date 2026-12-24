@@ -11,7 +11,7 @@ describe('privacy wipe', () => {
     await putVoiceFile({ id: 'v1', name: 'My voice', blob: new Blob(['x']), createdAt: 1 });
     await putPrepared({ key: 'k1', voiceKey: 'm:mine:v1', text: 'Yes', blob: new Blob(['x']), createdAt: 1 });
     const r = await deleteAllVoiceClipsAndKeys();
-    expect(r).toEqual({ clips: 1, voices: 1, keys: 1, calibration: true });
+    expect(r).toEqual({ clips: 1, voices: 1, messages: 0, keys: 1, calibration: true });
     expect(await listVoiceFiles()).toEqual([]);
     expect(await preparedKeysFor('m:mine:v1')).toEqual([]);
     expect(await listGazeCalibrations()).toEqual([]);

@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Next: ElevenLabs (own key, optional). Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
+**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Next: full backup and restore, then real-world testing, the board editor and Watch & Listen; ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -98,6 +98,19 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [ ] Owner: try *Steadiness: Medium* then *Strong*, and *Head movement* 20–25°; report which felt right, to set better defaults
 - [x] **Owner report: "hello" became "help", "world" became "would" (D-024).** Cause: auto-correct only knew the starter lists and what the person had said, so any other real word looked like a slip. Fixed: an English word list (~63,000 words, offline) means real words are never changed; only small pointer slips are fixed by themselves; two equally close words → no change, both offered; a *keep: …* tile puts back what was typed, and kept words are saved on the device.
 - [ ] Next for typing: a "Say it again / I meant…" repair phrase set; spelled-out numbers and names in the voice's pronunciation list
+
+## Safety and code review 2026-12-23 — D-025
+
+- [x] Keeping a new voice can no longer lose the old one
+- [x] Ask the browser to protect recordings; show in Privacy whether it agreed
+- [x] A display error never takes speech away: per-screen recovery, safe board, last-resort buttons
+- [x] *Forget what I’ve said*; spoken messages included in *Delete all personal data*
+- [x] Lint with layering rules; checks on every push; "no touch traps" test for every settings section in all five modes
+- [ ] **Backup and restore:** one file with boards, recordings, voice and settings, to move to a new device
+- [ ] Repair or replace a damaged saved board (today the safe board appears, but *Try again* cannot fix the board itself)
+- [ ] Split `MessageBankScreen`, `SettingsDrawer` and `VoiceStudio` as they are next worked on; share their recording and playback code (one hook)
+- [ ] Pass settings and callbacks into `InputManager`, `VoiceManager` and `MediaPipeTracker` instead of importing the store
+- [ ] Tests for `InputManager`; board and gaze keyboards added to the "no touch traps" test
 
 ## Found while building Stage 2
 

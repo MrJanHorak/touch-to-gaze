@@ -8,7 +8,7 @@ import { isMyVoiceBoard } from '../messageBank/myVoiceBoard';
 import { encodeWav } from '../messageBank/audio';
 import { deletePreparedExcept, getPrepared, preparedKeysFor, putPrepared } from '../storage/db';
 import type { ObfBoard } from '../types/obf';
-import type { PrepareSources } from '../voice/prepared';
+import { prepareQueue, type PrepareSources } from '../voice/prepared';
 
 /* Wires the phrase preparer (D-022) to the app: what to prepare, and when to look again. */
 
@@ -35,6 +35,11 @@ function sources(): PrepareSources {
     starter: STARTER_PHRASES,
     recorded: new Set(bankClips.filter((c) => c.kind !== 'yours').map((c) => c.text)),
   };
+}
+
+/** Everything worth keeping prepared audio for right now (used when the person's messages are forgotten). */
+export function preparedTextsToKeep(): Set<string> {
+  return new Set(prepareQueue(sources()));
 }
 
 /** Bake the voice's loudness level into the stored audio (players can't boost above 100%). */

@@ -28,6 +28,14 @@ export function learnPhrase(text: string): void {
   version++;
 }
 
+/** Forget everything learned from the person (storage is cleared separately). */
+export function forgetLearned(): void {
+  phraseUsage.clear();
+  learnedPhrases.length = 0;
+  keptWords.clear();
+  version++;
+}
+
 /** Words the person kept earlier (saved in settings as `myWords`). */
 export function loadKeptWords(words: string[]): void {
   for (const w of words) keptWords.add(w.toLowerCase());

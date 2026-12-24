@@ -66,6 +66,9 @@ export interface AppState {
   /** Phrases prepared ahead of time in the offline voice: how many of how many (D-022). */
   prepared: import('../voice/PhrasePreparer').PreparerProgress;
 
+  /** Whether the browser promised not to clear this device's recordings by itself (null = not checked yet). */
+  storageProtection: import('../storage/persist').StorageProtection | null;
+
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
 
@@ -104,6 +107,7 @@ export const useApp = create<AppState>()((set) => ({
   bankOpen: false,
   voiceStudio: null,
   autoFix: null,
+  storageProtection: null,
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

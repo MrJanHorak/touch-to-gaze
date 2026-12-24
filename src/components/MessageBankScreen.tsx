@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { closeMessageBank } from '../state/actions';
-import { deleteRecording, exportRecordings, keepRecording, laterPrompt, skipPrompt } from '../state/messageBank';
+import { deleteRecording, exportRecordings, keepRecording, laterPrompt, recordingAudio, skipPrompt } from '../state/messageBank';
 import { CATEGORIES, PROMPTS, categoryById, type Prompt } from '../messageBank/library';
 import { DAILY_GOAL_CHOICES, dayKey, EXTRA_STEP, overallProgress, queue, RECORDING_TIPS, recordedOn, sessionState } from '../messageBank/planner';
 import { LEVEL_ADVICE, prepareClip, type LevelReport } from '../messageBank/audio';
 import { MicRecorder, micErrorMessage } from '../messageBank/recorder';
-import { getClip } from '../storage/db';
 import { Tile } from './Tile';
 
 /**
@@ -265,7 +264,7 @@ function Bank() {
           />
         )}
 
-        {view === 'recordings' && <RecordingsView onPlay={(id) => void getClip(id).then((c) => c && play(c.blob))} />}
+        {view === 'recordings' && <RecordingsView onPlay={(id) => void recordingAudio(id).then((b) => b && play(b))} />}
 
         {view === 'record' && (
           <>

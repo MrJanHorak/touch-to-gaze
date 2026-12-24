@@ -54,11 +54,12 @@ function Studio({ start }: { start: 'consent' | 'wishes' }) {
   const ov = useApp((s) => s.offlineVoice);
   const wish = useApp((s) => s.settings.legacyVoiceWish);
   const bankClips = useApp((s) => s.bankClips);
-  const bankMs = useMemo(() => bankSpeechMs(), [bankClips]);
+  const bankMs = useMemo(() => bankSpeechMs(bankClips), [bankClips]);
   const [step, setStep] = useState<Step>(start);
   const [consent, setConsent] = useState<VoiceConsentBy>('self');
   const [sample, setSample] = useState<VoiceSample | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(true);
   const [recording, setRecording] = useState(false);
   const [level, setLevel] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -187,7 +188,7 @@ function Studio({ start }: { start: 'consent' | 'wishes' }) {
   const keep = async () => {
     if (!sample) return;
     stopPlayback();
-    await keepVoice(sample, consent);
+    setSaved(await keepVoice(sample, consent));
     setStep(wish ? 'done' : 'wishes');
   };
 
@@ -360,7 +361,14 @@ function Studio({ start }: { start: 'consent' | 'wishes' }) {
         )}
 
         {step === 'done' && (
-          <Card title="Your voice is ready" body="It speaks everything you type and choose. Common phrases are now being prepared in your voice, so they play instantly.">
+          <Card
+            title={saved ? 'Your voice is ready' : 'Your voice works, but could not be saved'}
+            body={
+              saved
+                ? 'It speaks everything you type and choose. Common phrases are now being prepared in your voice, so they play instantly.'
+                : 'It will work until the app is closed. This device may be out of space: ask a helper to free some, then make the voice again. Any voice you saved before is still safe.'
+            }
+          >
             <Tile id="vs-done-test" label="Hear my voice" scope={S} group="vs-done" groupOrder={20} order={0} onActivate={() => void voice.say('Hello, this is my voice. I am glad you are here.')} className="flex-1 text-xl">
               🔊 Hear it
             </Tile>

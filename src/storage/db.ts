@@ -121,6 +121,24 @@ export async function listVoiceFiles(): Promise<VoiceFile[]> {
 export async function putVoiceFile(v: VoiceFile): Promise<void> {
   await (await db()).put('voices', v);
 }
+/** Save `v` as the only voice sample. All or nothing: if saving fails, the earlier voice is still there. */
+export async function replaceVoiceFile(v: VoiceFile): Promise<void> {
+  const tx = (await db()).transaction('voices', 'readwrite');
+  const done = tx.done.catch(() => {}); // an abort is reported by the error below
+  try {
+    await tx.store.put(v);
+    for (const id of await tx.store.getAllKeys()) if (id !== v.id) await tx.store.delete(id);
+  } catch (err) {
+    try {
+      tx.abort();
+    } catch {
+      /* the browser already aborted it */
+    }
+    await done;
+    throw err;
+  }
+  await tx.done; // rejects if the browser could not commit (e.g. disk full)
+}
 export async function deleteVoiceFile(id: string): Promise<void> {
   await (await db()).delete('voices', id);
 }
@@ -136,12 +154,15 @@ export async function preparedKeysFor(voiceKey: string): Promise<string[]> {
   return (await db()).getAllKeysFromIndex('prepared', 'byVoice', voiceKey);
 }
 /** Remove prepared phrases of every voice except `keep` (or all, when null). */
-export async function deletePreparedExcept(keep: string | null): Promise<number> {
+export function deletePreparedExcept(keep: string | null): Promise<number> {
+  return deletePreparedWhere((p) => p.voiceKey !== keep);
+}
+export async function deletePreparedWhere(match: (p: PreparedPhrase) => boolean): Promise<number> {
   const d = await db();
   const tx = d.transaction('prepared', 'readwrite');
   let n = 0;
   for (let c = await tx.store.openCursor(); c; c = await c.continue()) {
-    if (c.value.voiceKey !== keep) {
+    if (match(c.value)) {
       await c.delete();
       n++;
     }
@@ -168,6 +189,11 @@ export async function listUsage(): Promise<{ text: string; count: number; lastUs
   return (await db()).getAll('usage');
 }
 
+/** Forget everything the person has said. */
+export async function deleteUsage(): Promise<void> {
+  await (await db()).clear('usage');
+}
+
 /* Gaze calibrations, one per position (D-014). Key = position id; 'gaze' is the pre-positions record. */
 export const LEGACY_GAZE_KEY = 'gaze';
 export async function listGazeCalibrations(): Promise<{ id: string; calibration: SavedGazeCalibration }[]> {
@@ -186,14 +212,15 @@ export async function deleteGazeCalibration(id?: string): Promise<void> {
   else await d.delete('calibration', id);
 }
 
-/** The one-tap privacy wipe: personal recordings, the voice sample and phrases prepared in that voice, every stored API key and the gaze calibration. */
-export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; voices: number; keys: number; calibration: boolean }> {
+/** The one-tap privacy wipe: personal recordings, the voice sample and phrases prepared in that voice, the messages remembered for suggestions, every stored API key and the gaze calibration. */
+export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; voices: number; messages: number; keys: number; calibration: boolean }> {
   const d = await db();
   const clips = await d.count('clips');
   const voices = await d.count('voices');
+  const messages = await d.count('usage');
   const keys = await d.count('secrets');
   const calibration = (await d.count('calibration')) > 0;
-  const tx = d.transaction(['clips', 'voices', 'prepared', 'secrets', 'calibration', 'bank'], 'readwrite');
+  const tx = d.transaction(['clips', 'voices', 'prepared', 'secrets', 'calibration', 'bank', 'usage'], 'readwrite');
   await Promise.all([
     tx.objectStore('clips').clear(),
     tx.objectStore('voices').clear(),
@@ -201,7 +228,8 @@ export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; voi
     tx.objectStore('secrets').clear(),
     tx.objectStore('calibration').clear(),
     tx.objectStore('bank').clear(),
+    tx.objectStore('usage').clear(),
     tx.done,
   ]);
-  return { clips, voices, keys, calibration };
+  return { clips, voices, messages, keys, calibration };
 }

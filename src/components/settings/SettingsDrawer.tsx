@@ -5,10 +5,8 @@ import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
 import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG, LEGACY_WISH_LABELS } from '../../types/settings';
 import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
 import { voice } from '../../voice/VoiceManager';
-import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
-import { clearGazeCalibration } from '../../input/drivers/GazeDriver';
-import { afterRecordingsWiped } from '../../state/messageBank';
-import { SPEED_MESSAGES, afterVoiceFilesWiped, bankSpeechMs, chooseVoiceEngine, openVoiceStudio, pickOfflineVoice, prepareOfflineVoice, removePersonalVoice, testVoiceSpeed } from '../../state/voiceActions';
+import { SPEED_MESSAGES, bankSpeechMs, chooseVoiceEngine, openVoiceStudio, pickOfflineVoice, prepareOfflineVoice, removePersonalVoice, testVoiceSpeed } from '../../state/voiceActions';
+import { forgetSpokenMessages, wipePersonalData } from '../../state/privacyActions';
 import { PERSONAL_VOICE_ID } from '../../voice/engines/PocketEngine';
 import { REFERENCE_MIN_MS } from '../../voice/offlineVoiceModel';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
@@ -346,7 +344,7 @@ function OfflineVoiceRows() {
   const prepared = useApp((st) => st.prepared);
   const chosen = useApp((st) => st.settings.offlineVoiceName);
   const bankClips = useApp((st) => st.bankClips);
-  const bankMs = useMemo(() => bankSpeechMs(), [bankClips]);
+  const bankMs = useMemo(() => bankSpeechMs(bankClips), [bankClips]);
   const [removeArmed, setRemoveArmed] = useState(false);
   const current = ov.voices.find((v) => v.id === (chosen ?? (ov.personalReady ? PERSONAL_VOICE_ID : ''))) ?? ov.voices.find((v) => !v.personal);
   const mb = ov.bytes ? ` (about ${Math.round(ov.bytes / 1e6)} MB, once)` : '';
@@ -472,29 +470,21 @@ function SpeedTest() {
   );
 }
 
+const PROTECTION_TEXT = {
+  protected: 'Your recordings are protected: the browser will not clear them by itself.',
+  unprotected: 'The browser could clear recordings if this device runs out of space. Installing the app helps. Keep a copy too: Voice → Message bank → Tips → Export.',
+  unknown: 'This browser can’t promise to keep recordings. Keep a copy: Voice → Message bank → Tips → Export.',
+} as const;
+
 function PrivacySection() {
-  const set = useApp((s) => s.set);
   const wish = useApp((s) => s.settings.legacyVoiceWish);
   const wishAt = useApp((s) => s.settings.legacyVoiceWishAt);
-  const [armed, setArmed] = useState(false);
-  const wipe = async () => {
-    voice.stop();
-    try {
-      const r = await deleteAllVoiceClipsAndKeys();
-      clearGazeCalibration();
-      await afterRecordingsWiped();
-      afterVoiceFilesWiped();
-      set({ notice: `Deleted ${r.clips} voice clip(s), ${r.voices} voice file(s), ${r.keys} key(s)${r.calibration ? ' and the gaze calibration' : ''} from this device.` });
-    } catch {
-      set({ notice: 'Could not delete: storage unavailable.' });
-    }
-    setArmed(false);
-  };
+  const protection = useApp((s) => s.storageProtection);
   return (
     <>
-      <div className="max-w-4xl space-y-2 px-1 text-lg text-muted">
+      <div className="max-w-5xl space-y-2 px-1 text-lg text-muted">
         <p>Everything stays on this device. Camera frames and face landmarks are processed locally and never saved or sent anywhere. Only the gaze calibration (a set of numbers, no images) is saved, so you don’t have to repeat it.</p>
-        <p>Cloud voices and AI suggestions are off unless you add your own key and give consent (Stage 2).</p>
+        {protection && <p className={protection === 'protected' ? undefined : 'text-scan'}>{PROTECTION_TEXT[protection]}</p>}
       </div>
       <Row title="My voice, later" hint={wishAt ? `Your wishes for your voice after your death. Noted ${new Date(wishAt).toLocaleDateString()}. A note for family; the app never acts on it by itself.` : 'Your wishes for your voice after your death: a note for family. The app never acts on it by itself.'}>
         <div className="flex min-w-0 flex-1 items-center rounded-2xl bg-panel px-4 text-xl">{wish ? LEGACY_WISH_LABELS[wish] : 'Not decided yet'}</div>
@@ -502,29 +492,50 @@ function PrivacySection() {
           {wish ? 'Change ▸' : 'Decide ▸'}
         </Tile>
       </Row>
-      <Row title="Delete voice clips, keys & gaze calibration" hint="Removes every personal recording, voice file, stored API key and the saved gaze calibration. Boards and settings stay.">
-        {/* Cancel takes the spot the user is already looking at; Confirm is elsewhere. */}
-        <Tile
-          id={armed ? 'wipe-cancel' : 'wipe-arm'}
-          label={armed ? 'Cancel' : 'Delete voice clips, keys and gaze calibration'}
-          scope="settings"
-          group="wipe"
-          groupOrder={20}
-          order={0}
-          onActivate={() => setArmed(!armed)}
-          className="flex-1 text-xl"
-          bg={armed ? undefined : '#5a2a2a'}
-        >
-          {armed ? 'Cancel' : '🗑 Delete voice clips, keys & calibration…'}
-        </Tile>
-        {armed ? (
-          <Tile id="wipe-confirm" label="Yes, delete everything" scope="settings" group="wipe" groupOrder={20} order={1} onActivate={() => void wipe()} className="flex-1 text-xl" bg="#7a2e2e">
-            Yes, delete everything
-          </Tile>
-        ) : (
-          <div className="flex-1" />
-        )}
+      <Row title="Forget what I’ve said" hint="The app remembers messages you speak, on this device only, to improve suggestions. This erases them. Recordings and your voice stay.">
+        <ConfirmDelete id="forget" groupOrder={20} label="Forget what I’ve said…" confirm="Yes, forget it all" onConfirm={() => void forgetSpokenMessages()} />
       </Row>
+      <Row title="Delete all personal data" hint="Every recording, your voice, what you’ve said, stored API keys and the gaze calibration. Boards and other settings stay.">
+        <ConfirmDelete id="wipe" groupOrder={21} label="🗑 Delete all personal data…" confirm="Yes, delete everything" onConfirm={() => void wipePersonalData()} />
+      </Row>
+    </>
+  );
+}
+
+/** Two-step delete. Cancel takes the spot the person is already looking at; the confirm is elsewhere (D-004). */
+function ConfirmDelete(p: { id: string; groupOrder: number; label: string; confirm: string; onConfirm: () => void }) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <>
+      <Tile
+        id={armed ? `${p.id}-cancel` : `${p.id}-arm`}
+        label={armed ? 'Cancel' : p.label}
+        scope="settings"
+        group={p.id}
+        groupOrder={p.groupOrder}
+        order={0}
+        onActivate={() => setArmed(!armed)}
+        className="flex-1 text-xl"
+        bg={armed ? undefined : '#5a2a2a'}
+      />
+      {armed ? (
+        <Tile
+          id={`${p.id}-confirm`}
+          label={p.confirm}
+          scope="settings"
+          group={p.id}
+          groupOrder={p.groupOrder}
+          order={1}
+          onActivate={() => {
+            setArmed(false);
+            p.onConfirm();
+          }}
+          className="flex-1 text-xl"
+          bg="#7a2e2e"
+        />
+      ) : (
+        <div className="flex-1" />
+      )}
     </>
   );
 }

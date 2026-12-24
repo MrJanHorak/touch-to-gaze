@@ -1,6 +1,8 @@
+import type { ClipMeta } from './messageBank';
+import { protectRecordings } from './storageProtection';
 import { getApp } from './store';
 import { voice } from '../voice/VoiceManager';
-import { deletePreparedExcept, deleteVoiceFile, getClip, listVoiceFiles, putVoiceFile, type VoiceConsentBy, type VoiceFile } from '../storage/db';
+import { deletePreparedExcept, deleteVoiceFile, getClip, listVoiceFiles, replaceVoiceFile, type VoiceConsentBy, type VoiceFile } from '../storage/db';
 import { input } from '../input/InputManager';
 import { openSettings } from './actions';
 import type { LegacyVoiceWish } from '../types/settings';
@@ -40,13 +42,13 @@ export function pickOfflineVoice(delta: number): void {
 }
 
 /** Seconds of usable speech in the message bank, for "record N more seconds" hints. */
-export function bankSpeechMs(): number {
-  return pickReferenceClips(bankClipInfo(), REFERENCE_MAX_MS).reduce((n, c) => n + c.durationMs, 0);
+export function bankSpeechMs(clips: ClipMeta[] = getApp().bankClips): number {
+  return pickReferenceClips(bankClipInfo(clips), REFERENCE_MAX_MS).reduce((n, c) => n + c.durationMs, 0);
 }
 
-function bankClipInfo(): ClipInfo[] {
-  return getApp()
-    .bankClips.filter((c) => typeof c.durationMs === 'number')
+function bankClipInfo(clips: ClipMeta[] = getApp().bankClips): ClipInfo[] {
+  return clips
+    .filter((c) => typeof c.durationMs === 'number')
     .map((c) => ({ id: c.id, durationMs: c.durationMs!, createdAt: c.createdAt, kind: c.kind }));
 }
 
@@ -122,22 +124,27 @@ export function previewVoice(text: string): Promise<void> {
   return voice.offline.speakPersonal(text, { volume, rate }).catch(() => {});
 }
 
-/** Keep the voice that was tried: store its sample with the consent record and use it. */
+/**
+ * Keep the voice that was tried: store its sample with the consent record and use it.
+ * Returns false if it could not be saved: it then works until the app is closed, and
+ * the voice saved before (if any) is still there next time.
+ */
 export async function keepVoice(v: VoiceSample, consentBy: VoiceConsentBy): Promise<boolean> {
   const id = `v${Date.now().toString(36)}`;
+  let saved = true;
   try {
-    // One voice at a time: the new sample replaces any earlier one (and its prepared phrases).
-    for (const old of await listVoiceFiles()) await deleteVoiceFile(old.id);
-    await deletePreparedExcept(null);
-    await putVoiceFile({ id, ...v.meta, blob: new Blob([encodeWav(v.sample, v.rate)], { type: 'audio/wav' }), createdAt: Date.now(), consent: { by: consentBy, at: Date.now() } });
-  } catch {
-    getApp().set({ notice: 'Your voice works now, but could not be saved on this device.' });
+    await replaceVoiceFile({ id, ...v.meta, blob: new Blob([encodeWav(v.sample, v.rate)], { type: 'audio/wav' }), createdAt: Date.now(), consent: { by: consentBy, at: Date.now() } });
+    void protectRecordings();
+  } catch (err) {
+    console.warn('[voice] could not save the voice sample', err);
+    saved = false;
   }
   voice.offline.adoptPersonalVoiceId(id);
   trying = false;
+  // The preparer removes the previous voice's phrases itself once it sees the new voice.
   preparer.reset();
   getApp().updateSettings({ voiceEngine: 'local-wasm', offlineVoiceName: PERSONAL_VOICE_ID });
-  return true;
+  return saved;
 }
 
 /** Not this one: go back to the voice that was saved before (if any). */

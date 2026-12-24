@@ -1,7 +1,8 @@
 import { LEGACY_WISH_LABELS, type LegacyVoiceWish } from '../types/settings';
 import JSZip from 'jszip';
 import { getApp } from './store';
-import { deleteClip, listClips, loadBankProgress, putBoard, putClip, saveBankProgress } from '../storage/db';
+import { protectRecordings } from './storageProtection';
+import { getClip, deleteClip, listClips, loadBankProgress, putBoard, putClip, saveBankProgress } from '../storage/db';
 import type { MessageClip } from '../types/voice';
 import type { ObfBoard } from '../types/obf';
 import { linkClip, normalizePhrase, phraseIndex, unlinkClip } from '../messageBank/linking';
@@ -72,6 +73,11 @@ export function clipForMessage(text: string): string | undefined {
   return index.get(normalizePhrase(text));
 }
 
+/** The audio of a recording, to play it back. */
+export async function recordingAudio(id: string): Promise<Blob | undefined> {
+  return (await getClip(id))?.blob;
+}
+
 /** Save a kept recording, count it for today, and link it to matching board buttons. */
 export async function keepRecording(
   wav: Blob,
@@ -93,6 +99,7 @@ export async function keepRecording(
     source: meta.source,
   };
   await putClip(clip);
+  void protectRecordings();
   const { bankClips, bankProgress } = getApp();
   const progress = withRecording(bankProgress, dayKey(), meta.promptId);
   await saveBankProgress(progress).catch(() => {});

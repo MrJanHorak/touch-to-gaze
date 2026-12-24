@@ -24,10 +24,11 @@ Who it serves: people with ALS/MND (often fatigued, sometimes with cognitive cha
 ```bash
 npm install
 npm run dev        # Vite dev server
+npm run lint       # eslint: hooks, forgotten promises, layering rules
 npm run typecheck  # tsc -b
 npm test           # vitest (unit tests for pure logic)
 npm run build      # typecheck + production build + service worker
-npm run check      # typecheck + tests + build — run before every commit
+npm run check      # lint + typecheck + tests + build — run before every commit; GitHub runs it on every push
 ```
 
 Node 22+. No backend. No environment variables required.
@@ -35,19 +36,21 @@ Node 22+. No backend. No environment variables required.
 ## Non-negotiables (break one of these and the change is wrong)
 
 1. **Single invariant layout (R-01).** Never create a separate screen per input mode. Region positions and board cell coordinates are identical in every mode. Only the *keyboard region's contents* may adapt to input precision.
-2. **Every selectable thing is a `Tile` (or uses `useTarget`).** Raw `<button onClick>` / sliders / dropdowns / text inputs bypass dwell, scanning, snooze and scope — they create touch-only traps (R-12). If you need a new control, compose it from Tiles (see `components/settings/controls.tsx`).
+2. **Every selectable thing is a `Tile` (or uses `useTarget`).** Raw `<button onClick>` / sliders / dropdowns / text inputs bypass dwell, scanning, snooze and scope — they create touch-only traps (R-12). If you need a new control, compose it from Tiles (see `components/settings/controls.tsx`). `noTouchTraps.test.tsx` enforces this; add new screens to it. Only exception: `LastResort.tsx`, shown when the app itself has failed.
 3. **All activations go through `InputManager.activate()`.** That is the single gate enforcing scope (modals) and snooze. Don't call action functions from DOM events directly.
 4. **No dense QWERTY in `webcam-gaze` mode (R-04).** Coarse gaze gets Quadrant Zoom or Look Zones only.
 5. **Midas-touch safety (R-06–R-08).** Preserve: dwell lock until exit, exit-rect suppression after a selection, rest areas (`data-rest`), two-step wake, destructive actions need a confirm placed *away* from where the user is looking.
 6. **Offline first (R-15).** Core phrases, keyboard, prediction and a device voice must work with zero network. Anything networked must degrade silently to an offline path.
 7. **Privacy (docs/PRIVACY.md).** Camera frames and landmarks never leave the device. No analytics, no telemetry, no third-party requests without explicit opt-in. API keys are user-supplied, stored locally, never hardcoded, never logged.
-8. **Verify real APIs before using them.** For `@mediapipe/tasks-vision`, `phonon-tts`, `webeyetrack`: read the installed `node_modules/**/*.d.ts` first. Do not write imports from memory.
+8. **Verify real APIs before using them.** For `@mediapipe/tasks-vision`, `pocket-tts-onnx`, `webeyetrack`: read the installed `node_modules/**/*.d.ts` first. Do not write imports from memory.
 9. **Open Board Format stays portable.** Boards are `open-board-0.1`. App-specific data goes in `ext_ttg_*` fields; unknown `ext_*` fields must survive a round-trip.
 
 ## Code conventions
 
 - TypeScript strict (`noUncheckedIndexedAccess` on). No `any` without a comment explaining why.
 - Pure logic (dwell, scanning, geometry, prediction, OBF parsing) lives in framework-free modules with unit tests beside them (`*.test.ts`). UI components stay thin.
+- Layers (enforced by `eslint.config.js`): screens reach storage only through `src/state`; `prediction`, `obf`, `messageBank`, `types` and `storage` never import app state; nothing below the screens imports a component.
+- New full-screen parts get their own `ErrorBoundary` in `App.tsx` and an entry in `state/recovery.ts` (D-025).
 - State: one zustand store (`src/state/store.ts`). User-visible behaviour lives in `src/state/actions.ts` so every input mode triggers identical logic.
 - Tailwind v4 with theme tokens in `src/index.css` (`ink`, `panel`, `tile`, `text`, `muted`, `accent`, `scan`, `danger`). Dark, low-glare by default; avoid pure white and saturated large areas.
 - Copy is plain, short and kind. Errors never blame the user. Nothing flashes.
