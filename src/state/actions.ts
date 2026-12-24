@@ -121,7 +121,7 @@ export function speakUtterance(): void {
   const other = otherAddress(text);
   const usual = other && !other.polite ? other.text : text;
   learnPhrase(usual);
-  void bumpUsage(usual).catch(() => {});
+  void bumpUsage(usual, currentLanguage()).catch(() => {});
 }
 
 export function stopSpeaking(): void {
@@ -169,8 +169,9 @@ export function pressBoardButton(board: ObfBoard, b: ObfButton): void {
   if (board.ext_ttg_tiles_to_message && text && !clip && !YES_NO.has(b.id) && !YES_NO.has(text.toLowerCase())) return addWords(text);
   if (text || clip) {
     // A board in another language is spoken in that language.
-    void voice.say(text, clip, spokenLocale(board));
-    void bumpUsage(text).catch(() => {});
+    const locale = spokenLocale(board);
+    void voice.say(text, clip, locale);
+    void bumpUsage(text, locale.slice(0, 2)).catch(() => {});
   }
 }
 

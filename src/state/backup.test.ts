@@ -37,7 +37,7 @@ async function usedDevice(): Promise<void> {
   await keepRecording(audio('REAL yes'), { text: 'Yes', source: 'recorded', durationMs: 700 });
   await keepRecording(audio('REAL story'), { text: 'The lake / "summer"', kind: 'yours', source: 'imported', durationMs: 9000 });
   await store.putVoiceFile({ id: 'v1', name: 'My voice', blob: audio('SAMPLE'), createdAt: 5, source: 'reading', consent: { by: 'helper-with-permission', at: 5 } });
-  await store.bumpUsage('a private message');
+  await store.bumpUsage('a private message', 'en');
   await (await store.db()).put('secrets', { id: 'elevenlabs', value: 'sk-secret', consentedAt: 1 });
   getApp().updateSettings({ dwellMs: 900, inputMode: 'head', cameraConsent: true, cameraConsentAt: 3, myWords: ['rafaela'], legacyVoiceWish: 'keep-all', legacyVoiceWishAt: 7 });
 }

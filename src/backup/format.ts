@@ -165,7 +165,7 @@ export async function readBackup(file: Blob): Promise<BackupData> {
       },
       settings: checkedSettings(raw.settings),
       said: Array.isArray(raw.said)
-        ? raw.said.flatMap((u) => (isObj(u) && str(u.text) && num(u.count) ? [{ text: u.text as string, count: u.count as number, lastUsed: num(u.lastUsed) ?? 0 }] : []))
+        ? raw.said.flatMap((u) => (isObj(u) && str(u.text) && num(u.count) ? [{ text: u.text as string, count: u.count as number, lastUsed: num(u.lastUsed) ?? 0, ...(Array.isArray(u.langs) ? { langs: u.langs.filter((l): l is string => typeof l === 'string' && /^[a-z]{2}$/.test(l)) } : {}) }] : []))
         : null,
     };
   } catch (err) {

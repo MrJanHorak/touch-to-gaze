@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { languageOf } from '../i18n/packs';
 import { setKeyboardRows } from '../prediction/autocorrect';
 import { loadDictionary } from '../prediction/dictionary';
-import { vocabularyChanged } from '../prediction/usage';
+import { loadUsage, vocabularyChanged } from '../prediction/usage';
 import { saveBoards } from '../storage/db';
 import type { ObfBoard } from '../types/obf';
 import { voice } from '../voice/VoiceManager';
@@ -22,6 +22,7 @@ export async function activateLanguage(c: Choice): Promise<Content> {
   const { rows, extra } = content.keyboard;
   setKeyboardRows([...rows, extra]);
   vocabularyChanged();
+  await loadUsage(); // what the person has said in this language
   void loadDictionary(c.locale);
   voice.offline.setLanguage(content.language);
   return content;

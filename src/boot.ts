@@ -6,7 +6,7 @@ import { localeFor } from './i18n/packs';
 import { isStarter } from './state/boardEditor';
 import { activateLanguage, homeBoardFor, isDraft } from './state/language';
 import { checkBoards, parseObf } from './obf/validate';
-import { loadUsage, loadKeptWords } from './prediction/usage';
+import { loadKeptWords } from './prediction/usage';
 import { DEFAULT_SETTINGS } from './types/settings';
 import { input } from './input/InputManager';
 import { snooze } from './state/actions';
@@ -62,7 +62,6 @@ export async function boot(): Promise<void> {
         boards.push(b);
       }
     }
-    await loadUsage();
     loadKeptWords(getApp().settings.myWords);
   } catch (err) {
     // Storage blocked (e.g. some private modes): run from built-in boards, nothing persisted.

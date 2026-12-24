@@ -100,3 +100,6 @@ Vite 8, React 19, TypeScript 6.0 (not 7: the Go-based compiler is too new for th
 
 ## D-033 Boards whose tiles build a sentence (2026-12-24)
 **Context:** D-018 (2) kept phrase tiles speaking at once and asked for an option for sentence-building boards. **Decision:** *Edit boards → This board… → Tiles add to the message*, saved with the board (`ext_ttg_tiles_to_message`), so it also travels when the board is shared. Yes, No and tiles with a recording always speak, as waiting for *Speak* would rob them of their purpose. The built-in boards can't be switched: a request for help must never wait for a second choice.
+
+## D-034 What the person has said belongs to a language (2026-12-24)
+**Context:** Owner, after changing to German: the suggestions were still his most used English phrases. **Decision:** Each remembered message notes the languages it was said in. Suggestions, word prediction and phrases prepared in the offline voice use only those of the language in use; the others are kept and come back with their language. Tapping a button on a board in another language counts for that language. Messages from before this count as English, unless they are one of the current language's own phrases. *Forget what I've said* still forgets all languages. **Shared on purpose:** words kept from auto-correct (mostly names) and recordings.

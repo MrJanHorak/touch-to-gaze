@@ -5,7 +5,7 @@ Status (2026-12-24, D-030): app text in every language, and **first drafts of Ge
 | Language | Regions | Keyboard | Own voice offline | Checked by |
 | --- | --- | --- | --- | --- |
 | English | US | QWERTY | tested by the owner | in use |
-| German | Germany, Austria, Switzerland | QWERTZ with ä ö ü (ß except in Switzerland) | model available, **not yet listened to** | nobody yet |
+| German | Germany, Austria, Switzerland | QWERTZ with ä ö ü (ß except in Switzerland) | tested by the owner, also with a voice made from English speech | nobody yet |
 | French | France, Belgium, Switzerland, Canada | AZERTY; QWERTZ (Switzerland); QWERTY (Canada); é è à ç have keys | model available, **not yet listened to** | nobody yet |
 
 ## How to check a language (no programming needed)

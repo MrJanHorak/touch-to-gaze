@@ -1,6 +1,7 @@
 import { listUsage } from '../storage/db';
 import { buildVocabulary, type Vocabulary } from './vocabulary';
 import { getDictionary, getSpellings, onDictionaryChange } from './dictionary';
+import { currentLanguage } from '../i18n';
 import { getContent } from '../i18n/content';
 
 /** In-memory mirror of local phrase usage, used to rank and learn predictions. */
@@ -10,16 +11,34 @@ export const learnedPhrases: string[] = [];
 const keptWords = new Set<string>();
 let version = 0;
 
+/**
+ * What the person has said in the app's language. What they said in another one is kept,
+ * and comes back with that language (D-034).
+ */
 export async function loadUsage(): Promise<void> {
+  const lang = currentLanguage();
   try {
-    for (const u of await listUsage()) {
+    const all = await listUsage();
+    if (lang !== currentLanguage()) return; // changed again meanwhile
+    phraseUsage.clear();
+    learnedPhrases.length = 0;
+    const own = knownTexts();
+    for (const u of all) {
+      // From before messages had a language: English, unless it is one of this language's own phrases.
+      const here = u.langs ? u.langs.includes(lang) : lang === 'en' ? true : own.has(u.text);
+      if (!here) continue;
       phraseUsage.set(u.text, u.count);
-      if (!learnedPhrases.includes(u.text)) learnedPhrases.push(u.text);
+      learnedPhrases.push(u.text);
     }
     version++;
   } catch {
     /* IndexedDB unavailable (private mode): predictions still work from the starter list */
   }
+}
+
+function knownTexts(): Set<string> {
+  const { boards, phrases, otherAddress } = getContent();
+  return new Set([...phrases, ...[...otherAddress.values()].map((o) => o.text), ...boards.flatMap((b) => b.buttons.flatMap((k) => [k.label ?? '', k.vocalization ?? '']))]);
 }
 
 export function learnPhrase(text: string): void {

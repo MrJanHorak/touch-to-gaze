@@ -67,7 +67,7 @@ describe('erasing what the person has said', () => {
   const preparedTexts = async () => (await (await store.db()).getAll('prepared')).map((p) => p.text);
 
   beforeEach(async () => {
-    await store.bumpUsage('something private');
+    await store.bumpUsage('something private', 'en');
     learnPhrase('something private');
     getApp().updateSettings({ myWords: ['rafaela'], dwellMs: 900 });
     await store.putPrepared(prepared('something private'));

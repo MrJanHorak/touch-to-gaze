@@ -133,7 +133,9 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 
 - [x] All app text translatable; tests fail on a missing text
 - [x] German (DE, AT, CH) and French (FR, BE, CH, CA) first drafts: boards, phrases, recording ideas, keyboards, spelling, voices
-- [ ] Owner: `npm run voice-model -- de fr`, then listen to both voices and try *Make my voice* in each
+- [x] Owner 2026-12-24: the German offline voice works and sounds fine, even with a voice made from English speech
+- [ ] Owner: listen to the French one
+- [x] Owner report: suggestions stayed English after changing to German. Fixed: what the person said is remembered per language (D-034)
 - [ ] Native speakers check both (checklist in `docs/LANGUAGES.md`); then remove the draft mark
 - [x] Guide and starter command for people adding a language (`docs/ADDING-A-LANGUAGE.md`); a language is one folder
 - [ ] Needed first for more languages: right-to-left layout; more than two plural forms

@@ -10,8 +10,9 @@ import { getContent, otherAddress } from '../i18n/content';
 import { STARTER_BOARDS } from '../obf/starterBoards';
 import { autoCorrectWord } from '../prediction/autocorrect';
 import { loadDictionary } from '../prediction/dictionary';
-import { getVocabulary, learnedPhrases } from '../prediction/usage';
+import { getVocabulary, learnedPhrases, phraseUsage } from '../prediction/usage';
 import { predict } from '../prediction/abbreviation';
+import { bumpUsage, db, deleteUsage, listUsage } from '../storage/db';
 import { DEFAULT_SETTINGS } from '../types/settings';
 import { voice } from '../voice/VoiceManager';
 import { WebSpeechEngine } from '../voice/engines/WebSpeechEngine';
@@ -111,6 +112,44 @@ describe('du and Sie', () => {
     expect(learnedPhrases).toContain('Kannst du mir helfen');
     expect(learnedPhrases).not.toContain('Können Sie mir helfen');
     say.mockRestore();
+  });
+});
+
+describe('what the person has said, by language (D-034)', () => {
+  const suggested = () => predict('', { phrases: [...learnedPhrases, ...getContent().phrases], words: [], usage: phraseUsage, max: 5 }).map((s) => s.label);
+  const say = async (text: string) => {
+    setUtterance(text);
+    speakUtterance();
+    await vi.waitFor(async () => expect((await listUsage()).map((u) => u.text)).toContain(text));
+  };
+
+  it('stays with its language, and comes back with it', async () => {
+    const speak = vi.spyOn(voice, 'say').mockResolvedValue();
+    await deleteUsage();
+    await chooseLanguage({ locale: 'en-US' });
+    await say('Bring the blue cushion');
+    // From before messages had a language: English, or a German button pressed since then.
+    const d = await db();
+    await d.put('usage', { text: 'An old message', count: 9, lastUsed: 1 });
+    await d.put('usage', { text: 'Gute Nacht', count: 2, lastUsed: 1 });
+
+    await chooseLanguage({ locale: 'de-DE' });
+    expect(suggested()).toEqual(['Gute Nacht']);
+    expect(getVocabulary().words.has('cushion')).toBe(false); // nor in word suggestions
+    await say('Bring das blaue Kissen');
+    expect(suggested()).toContain('Bring das blaue Kissen');
+
+    await chooseLanguage({ locale: 'en-US' });
+    expect(suggested()).toEqual(expect.arrayContaining(['An old message', 'Bring the blue cushion']));
+    expect(suggested()).not.toContain('Bring das blaue Kissen');
+    speak.mockRestore();
+  });
+
+  it('the same words in two languages belong to both', async () => {
+    await deleteUsage();
+    await bumpUsage('Radio', 'en');
+    await bumpUsage('Radio', 'de');
+    expect(await listUsage()).toEqual([expect.objectContaining({ count: 2, langs: ['en', 'de'] })]);
   });
 });
 

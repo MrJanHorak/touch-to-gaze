@@ -53,6 +53,8 @@ export interface UsageRecord {
   text: string;
   count: number;
   lastUsed: number;
+  /** Languages it was said in, e.g. ["de"]. Missing on messages from before the app had languages (D-034). */
+  langs?: string[];
 }
 
 /** One phrase generated ahead of time in an offline voice. */
@@ -275,11 +277,15 @@ export async function saveBankProgress(p: BankProgress): Promise<void> {
 }
 
 /* Phrase usage (local learning for prediction) */
-export async function bumpUsage(text: string): Promise<void> {
-  const d = await db();
-  const prev = await d.get('usage', text);
-  await d.put('usage', { text, count: (prev?.count ?? 0) + 1, lastUsed: Date.now() });
+export async function bumpUsage(text: string, lang: string): Promise<void> {
+  const tx = (await db()).transaction('usage', 'readwrite');
+  const prev = await tx.store.get(text);
+  // An old message keeps standing for English too, the only language there was then.
+  const langs = mergeLangs(prev && !prev.langs ? ['en'] : prev?.langs, [lang]);
+  await tx.store.put({ text, count: (prev?.count ?? 0) + 1, lastUsed: Date.now(), langs });
+  await tx.done;
 }
+const mergeLangs = (a: string[] = [], b: string[] = []): string[] => [...new Set([...a, ...b])];
 export async function listUsage(): Promise<UsageRecord[]> {
   return (await db()).getAll('usage');
 }
@@ -324,7 +330,7 @@ export async function restoreAll(r: { boards: ObfBoard[]; earlier: ObfBoard[]; c
     const usage = tx.objectStore('usage');
     for (const u of r.said) {
       const prev = await usage.get(u.text);
-      await usage.put({ text: u.text, count: Math.max(prev?.count ?? 0, u.count), lastUsed: Math.max(prev?.lastUsed ?? 0, u.lastUsed) });
+      await usage.put({ text: u.text, count: Math.max(prev?.count ?? 0, u.count), lastUsed: Math.max(prev?.lastUsed ?? 0, u.lastUsed), ...(prev?.langs || u.langs ? { langs: mergeLangs(prev && !prev.langs ? ['en'] : prev?.langs, u.langs ?? ['en']) } : {}) });
     }
   } catch (err) {
     try {
