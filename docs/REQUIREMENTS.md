@@ -68,7 +68,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | R-25 | The person can choose and control music, radio, podcasts and video themselves, from the same layout and with every input mode. | Long hours alone; dignity and choice. Established AAC suites (Grid 3, TD Control) include this. | 🟡 own music and radio (D-028), podcasts (D-032); video to do |
 | R-26 | While watching, controls stay out of the way: hidden until a deliberate gesture (long look at a corner or the two-step wake), so watching never presses anything. | Midas touch; Windows eye control pauses for the same reason. | ⬜ |
 | R-27 | Help and Pause stay reachable on top of any media or site, at fixed positions. | Safety must never depend on leaving a video. | ⬜ |
-| R-28 | The person can write messages and email with the app's keyboard and prediction, and send them themselves. | Independence and privacy. | 🟡 email from their own Gmail (D-036), reading and answering (D-037); not yet tried with a real account |
+| R-28 | The person can write messages and email with the app's keyboard and prediction, and send them themselves. | Independence and privacy. | 🟡 email from their own Gmail (D-036), reading and answering (D-037); works with a real account (2026-12-24) |
 | R-29 | Messages and media choices are private: not shown to or approved by caregivers, not logged. | Personhood. | ⬜ |
 | R-30 | Each networked service is opt-in, named on a consent screen, and added to the CSP in the same change (D-011). | Privacy rule 4. | ⬜ |
 
