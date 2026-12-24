@@ -121,6 +121,7 @@ describe('regions', () => {
     expect(otherAddress.get('kannst du mir helfen')).toEqual({ text: 'Können Sie mir helfen', name: 'Sie', polite: true });
     expect(otherAddress.get('können sie mir helfen')).toEqual({ text: 'Kannst du mir helfen', name: 'du', polite: false });
     expect(otherAddress.has('ich habe durst')).toBe(false);
+    expect(of(fr, 'fr-FR').content.otherAddress.get("tu peux m'aider")?.text).toBe("Vous pouvez m'aider");
     expect(button(of(fr, 'fr-FR', { gender: 'f' }), 'f-tired').label).toBe('Je suis fatiguée');
   });
 
