@@ -22,6 +22,9 @@ export class VoiceManager {
     (offlineVoice) => getApp().set({ offlineVoice }),
   );
 
+  /** Phrases prepared ahead of time in the offline voice (set at boot; D-022). */
+  prepared: { lookup(text: string): Promise<Blob | null>; interrupt(): void; kick(): void } | null = null;
+
   constructor() {
     this.register(new WebSpeechEngine(() => getApp().settings.webVoiceURI));
     this.register(this.offline);
@@ -50,6 +53,8 @@ export class VoiceManager {
 
   /** Speak text, or play a bound personal recording when `clipId` is given. */
   async say(text: string, clipId?: string): Promise<void> {
+    // Real speech always comes first: stop any phrase being prepared in the background.
+    this.prepared?.interrupt();
     this.stop();
     const ctrl = new AbortController();
     this.abort = ctrl;
@@ -63,6 +68,18 @@ export class VoiceManager {
           return;
         } catch {
           // Clip missing (e.g. wiped): fall through to synthesis so the user still speaks.
+        }
+      }
+      // Prepared ahead of time in the person's offline voice? Then it plays instantly.
+      if (settings.voiceEngine === 'local-wasm' && this.offline.isAvailable() && this.prepared) {
+        const blob = await this.prepared.lookup(text).catch(() => null);
+        if (blob && !ctrl.signal.aborted) {
+          try {
+            await this.messageBank.play(blob, opts);
+            return;
+          } catch {
+            /* fall through to live speech */
+          }
         }
       }
       const online = typeof navigator === 'undefined' ? true : navigator.onLine;
@@ -80,6 +97,8 @@ export class VoiceManager {
         this.abort = null;
         getApp().set({ speaking: false });
       }
+      // New phrases may now be worth preparing (the person just said something).
+      this.prepared?.kick();
     }
   }
 

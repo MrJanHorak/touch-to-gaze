@@ -20,8 +20,13 @@ export class MessageBankEngine implements VoiceEngine {
   async speak(clipId: string, opts: SpeakOptions): Promise<void> {
     const clip = await getClip(clipId);
     if (!clip) throw new Error(`Clip ${clipId} not found`);
+    await this.play(clip.blob, opts);
+  }
+
+  /** Play any stored audio (a recording, or a phrase prepared ahead of time). */
+  async play(blob: Blob, opts: SpeakOptions): Promise<void> {
     this.stop();
-    this.url = URL.createObjectURL(clip.blob);
+    this.url = URL.createObjectURL(blob);
     const audio = new Audio(this.url);
     audio.volume = opts.volume;
     this.audio = audio;

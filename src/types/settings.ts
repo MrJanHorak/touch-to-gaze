@@ -42,6 +42,8 @@ export interface Settings {
   headSteadiness: import('../input/smoothing').Steadiness;
   /** Keyboard for head pointer and eye-tracker modes: compact, or larger keys in two steps. */
   pointerKeyboard: 'qwerty' | GazeKeyboardStyle;
+  /** Prepare likely phrases in the offline voice while idle, so they play instantly (D-022). */
+  preparePhrases: boolean;
   /** Fix obvious typing slips when a word is finished (never names already used). */
   autoCorrect: boolean;
 
@@ -91,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   headSteadiness: 'medium',
   pointerKeyboard: 'qwerty',
   autoCorrect: true,
+  preparePhrases: true,
   gazeAutoPauseSec: 15,
   gazeCalibrationPoints: 9,
   bankDailyGoal: 10,

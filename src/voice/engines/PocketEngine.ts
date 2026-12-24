@@ -228,6 +228,51 @@ export class PocketEngine implements VoiceEngine {
     return { voice: this.engine?.defaultVoice ?? builtIn[0] ?? 'alba', gain: 1 };
   }
 
+  /**
+   * Identifies the voice that would speak right now (and the model version), for
+   * phrases prepared ahead of time. Null when the engine isn't ready.
+   */
+  voiceKey(): string | null {
+    if (!this.engine) return null;
+    const model = this.manifest?.model.sha256?.slice(0, 8) ?? 'model';
+    const { voice } = this.voiceToUse();
+    return `${model}:${voice instanceof Float32Array ? `mine:${this.personalId ?? 'voice'}` : voice}`;
+  }
+
+  /**
+   * Generate `text` in the current voice without playing it (for phrases prepared
+   * ahead of time). Gives way at once to real speech: abort `signal` to stop.
+   */
+  async synthesize(text: string, signal?: AbortSignal): Promise<{ pcm: Float32Array; sampleRate: number; gain: number } | null> {
+    const engine = this.engine;
+    if (!engine || !text.trim()) return null;
+    await this.idle();
+    if (signal?.aborted) return null;
+    const { voice, gain } = this.voiceToUse();
+    let finish!: () => void;
+    this.running = new Promise<void>((r) => (finish = r));
+    const onAbort = () => engine.cancel();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    try {
+      const frames: Float32Array[] = [];
+      for await (const frame of engine.speak(text, voice)) {
+        if (signal?.aborted) continue; // drain until the worker says done
+        frames.push(frame);
+      }
+      if (signal?.aborted) return null;
+      const pcm = new Float32Array(frames.reduce((n, f) => n + f.length, 0));
+      let at = 0;
+      for (const f of frames) {
+        pcm.set(f, at);
+        at += f.length;
+      }
+      return { pcm, sampleRate: engine.sampleRate, gain };
+    } finally {
+      signal?.removeEventListener('abort', onAbort);
+      finish();
+    }
+  }
+
   /** Wait until the worker has finished (or abandoned) its current generation. */
   private async idle(): Promise<void> {
     try {

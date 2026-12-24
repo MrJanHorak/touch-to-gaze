@@ -23,6 +23,19 @@ interface TtgDB extends DBSchema {
   bank: { key: string; value: BankProgress };
   /** The person's voice sample for the offline voice (D-020). Biometric: wiped with clips. */
   voices: { key: string; value: VoiceFile };
+  /** Phrases generated ahead of time in the person's offline voice (D-022). Synthetic; wiped with clips. */
+  prepared: { key: string; value: PreparedPhrase; indexes: { byVoice: string } };
+}
+
+/** One phrase generated ahead of time in an offline voice. */
+export interface PreparedPhrase {
+  /** preparedKey(voiceKey, text) */
+  key: string;
+  voiceKey: string;
+  text: string;
+  /** 16-bit WAV */
+  blob: Blob;
+  createdAt: number;
 }
 
 /** A short sample of the person's speech (16-bit WAV) that their offline voice is made from. */
@@ -39,7 +52,7 @@ export interface VoiceFile {
 }
 
 const DB_NAME = 'touch-to-gaze';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 let dbPromise: Promise<IDBPDatabase<TtgDB>> | null = null;
 
@@ -57,6 +70,7 @@ export function db(): Promise<IDBPDatabase<TtgDB>> {
       if (oldVersion < 2) d.createObjectStore('calibration');
       if (oldVersion < 3) d.createObjectStore('bank');
       if (oldVersion < 4) d.createObjectStore('voices', { keyPath: 'id' });
+      if (oldVersion < 5) d.createObjectStore('prepared', { keyPath: 'key' }).createIndex('byVoice', 'voiceKey');
     },
   });
   return dbPromise;
@@ -106,6 +120,31 @@ export async function deleteVoiceFile(id: string): Promise<void> {
   await (await db()).delete('voices', id);
 }
 
+/* Prepared phrases (D-022) */
+export async function getPrepared(key: string): Promise<PreparedPhrase | undefined> {
+  return (await db()).get('prepared', key);
+}
+export async function putPrepared(p: PreparedPhrase): Promise<void> {
+  await (await db()).put('prepared', p);
+}
+export async function preparedKeysFor(voiceKey: string): Promise<string[]> {
+  return (await db()).getAllKeysFromIndex('prepared', 'byVoice', voiceKey);
+}
+/** Remove prepared phrases of every voice except `keep` (or all, when null). */
+export async function deletePreparedExcept(keep: string | null): Promise<number> {
+  const d = await db();
+  const tx = d.transaction('prepared', 'readwrite');
+  let n = 0;
+  for (let c = await tx.store.openCursor(); c; c = await c.continue()) {
+    if (c.value.voiceKey !== keep) {
+      await c.delete();
+      n++;
+    }
+  }
+  await tx.done;
+  return n;
+}
+
 /* Message-bank progress */
 export async function loadBankProgress(): Promise<BankProgress | undefined> {
   return (await db()).get('bank', 'progress');
@@ -142,17 +181,18 @@ export async function deleteGazeCalibration(id?: string): Promise<void> {
   else await d.delete('calibration', id);
 }
 
-/** The one-tap privacy wipe: personal recordings, personal voice files, every stored API key and the gaze calibration. */
+/** The one-tap privacy wipe: personal recordings, the voice sample and phrases prepared in that voice, every stored API key and the gaze calibration. */
 export async function deleteAllVoiceClipsAndKeys(): Promise<{ clips: number; voices: number; keys: number; calibration: boolean }> {
   const d = await db();
   const clips = await d.count('clips');
   const voices = await d.count('voices');
   const keys = await d.count('secrets');
   const calibration = (await d.count('calibration')) > 0;
-  const tx = d.transaction(['clips', 'voices', 'secrets', 'calibration', 'bank'], 'readwrite');
+  const tx = d.transaction(['clips', 'voices', 'prepared', 'secrets', 'calibration', 'bank'], 'readwrite');
   await Promise.all([
     tx.objectStore('clips').clear(),
     tx.objectStore('voices').clear(),
+    tx.objectStore('prepared').clear(),
     tx.objectStore('secrets').clear(),
     tx.objectStore('calibration').clear(),
     tx.objectStore('bank').clear(),

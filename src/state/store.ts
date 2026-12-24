@@ -59,6 +59,9 @@ export interface AppState {
   /** Offline voice (Pocket TTS) download / load state, voices, the person's own voice and the speed check. */
   offlineVoice: import('../voice/engines/PocketEngine').OfflineVoiceState;
 
+  /** Phrases prepared ahead of time in the offline voice: how many of how many (D-022). */
+  prepared: import('../voice/PhrasePreparer').PreparerProgress;
+
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
 
@@ -89,6 +92,7 @@ export const useApp = create<AppState>()((set) => ({
   camera: 'off',
   cameraStream: null,
   offlineVoice: INITIAL_OFFLINE_VOICE,
+  prepared: { done: 0, total: 0, active: false },
   calibration: null,
   gazeAccuracyPx: null,
   bankClips: [],

@@ -9,6 +9,7 @@ import { snooze } from './state/actions';
 import { runGazeCalibration, runQuickCheck } from './state/gazeCalibrationFlow';
 import { loadMessageBank } from './state/messageBank';
 import { bootOfflineVoice } from './state/voiceActions';
+import { bootPreparation } from './state/preparation';
 import type { ObfBoard } from './types/obf';
 
 /** Load persisted state, seed starter boards, start input. Works with no network. */
@@ -40,6 +41,7 @@ export async function boot(): Promise<void> {
   await loadMessageBank();
   // In the background: the device voice speaks until the offline voice is ready.
   bootOfflineVoice();
+  bootPreparation();
 
   // Persist settings on change (debounced).
   let t: ReturnType<typeof setTimeout> | undefined;

@@ -1,9 +1,10 @@
 import { getApp } from './store';
 import { voice } from '../voice/VoiceManager';
-import { deleteVoiceFile, getClip, listVoiceFiles, putVoiceFile, type VoiceFile } from '../storage/db';
+import { deletePreparedExcept, deleteVoiceFile, getClip, listVoiceFiles, putVoiceFile, type VoiceFile } from '../storage/db';
 import { REFERENCE_MAX_MS, REFERENCE_MIN_MS, joinWithGaps, pickReferenceClips, type ClipInfo } from '../voice/offlineVoiceModel';
 import { decodeToMono, encodeWav, trimSilence } from '../messageBank/audio';
 import { PERSONAL_VOICE_ID } from '../voice/engines/PocketEngine';
+import { preparer } from './preparation';
 import type { VoiceEngineId } from '../types/voice';
 
 /* Voice choices. Like actions.ts, every input mode reaches these through Tiles. */
@@ -68,7 +69,8 @@ async function finishVoice(sample: Float32Array, rate: number, meta: Pick<VoiceF
     getApp().set({ notice: 'Your voice works now, but could not be saved on this device.' });
   }
   getApp().updateSettings({ voiceEngine: 'local-wasm', offlineVoiceName: PERSONAL_VOICE_ID });
-  getApp().set({ notice: 'Your voice is ready. Choose “Test” to hear it.' });
+  getApp().set({ notice: 'Your voice is ready. Choose “Test” to hear it. Common phrases will now be prepared in it.' });
+  preparer.kick(); // a new voice: prepare its phrases (the old voice's are removed)
   return true;
 }
 
@@ -126,6 +128,7 @@ export async function loadStoredPersonalVoice(): Promise<void> {
   try {
     const [latest] = (await listVoiceFiles()).sort((a, b) => b.createdAt - a.createdAt);
     if (latest && voice.offline.personalVoiceId !== latest.id) await voice.offline.loadPersonalVoice(latest);
+    preparer.kick();
   } catch (err) {
     console.warn('[voice] could not load the saved voice sample', err);
   }
@@ -134,6 +137,9 @@ export async function loadStoredPersonalVoice(): Promise<void> {
 export async function removePersonalVoice(): Promise<void> {
   try {
     for (const f of await listVoiceFiles()) await deleteVoiceFile(f.id);
+    // Phrases prepared in that voice go too.
+    await deletePreparedExcept(null);
+    preparer.reset();
   } catch {
     /* storage unavailable: nothing saved anyway */
   }
@@ -146,6 +152,9 @@ export async function removePersonalVoice(): Promise<void> {
 /** After the privacy wipe: forget the personal voice held in memory. */
 export function afterVoiceFilesWiped(): void {
   voice.offline.forgetPersonalVoice();
+  // The prepared phrases are already gone from storage; start the preparer afresh.
+  preparer.reset();
+  preparer.kick();
   const { settings, updateSettings } = getApp();
   if (settings.offlineVoiceName === PERSONAL_VOICE_ID) updateSettings({ offlineVoiceName: null });
 }

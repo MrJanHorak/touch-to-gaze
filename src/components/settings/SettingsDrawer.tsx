@@ -343,6 +343,7 @@ const OFFLINE_STATUS: Record<string, string> = {
 /** Offline voice (Pocket TTS): get it ready, pick a voice, and make the person's own voice on this device. */
 function OfflineVoiceRows() {
   const ov = useApp((st) => st.offlineVoice);
+  const prepared = useApp((st) => st.prepared);
   const chosen = useApp((st) => st.settings.offlineVoiceName);
   const bankClips = useApp((st) => st.bankClips);
   const bankMs = useMemo(() => bankSpeechMs(), [bankClips]);
@@ -359,7 +360,13 @@ function OfflineVoiceRows() {
     <>
       <Row
         title="Offline voice"
-        hint={ov.status === 'not-installed' ? 'A helper runs `npm run voice-model` once on the computer that serves the app' : `Speaks without internet${mb}. The device voice speaks until it is ready.`}
+        hint={
+          ov.status === 'not-installed'
+            ? 'A helper runs `npm run voice-model` once on the computer that serves the app'
+            : ov.status === 'ready' && prepared.total > 0
+              ? `Works without internet. ${prepared.done} of ${prepared.total} common phrases prepared in this voice${prepared.active ? ' (continues while the app is idle)' : ', so they play instantly'}.`
+              : `Speaks without internet${mb}. The device voice speaks until it is ready.`
+        }
       >
         <Tile id="offline-prepare" label={canPrepare ? 'Get offline voice ready' : status} scope="settings" group="offline-voice" groupOrder={21} order={0} disabled={!canPrepare} onActivate={() => void prepareOfflineVoice()} className="w-56 text-lg">
           <span className="pointer-events-none flex flex-col items-center">
@@ -462,9 +469,11 @@ function DeveloperSection() {
       <Row title="Offline voice speed" hint="Measures this computer: time to first sound and speed compared with real speech">
         <SpeedTest />
       </Row>
-      <Row title="Overlays">
+      <Row title="Overlays and background work" hint="Prepare phrases ahead: makes common phrases in the offline voice while idle, so they play instantly">
         <Toggle id="show-pointer" label="Show pointer" groupOrder={23} value={s.showPointer} onChange={(v) => update({ showPointer: v })} />
         <Toggle id="show-geom" label="Show target sizes" groupOrder={23} value={s.showTargetGeometry} onChange={(v) => update({ showTargetGeometry: v })} />
+        {/* While idle, board buttons and common phrases are made in the offline voice so they play instantly (D-022). */}
+        <Toggle id="prepare-phrases" label="Prepare phrases ahead" groupOrder={23} value={s.preparePhrases} onChange={(v) => update({ preparePhrases: v })} />
       </Row>
     </>
   );
