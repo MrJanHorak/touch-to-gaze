@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DUCK, MediaPlayer, type PlayProblem, type PlayState } from './player';
 import { checkedStation, countryFromLanguage, findStations, parseStations, RADIO_SERVERS, searchPath } from './radio';
+import { checkedEpisode, findEpisodes, findShows, parseEpisodes, parseShows, PODCAST_SERVER, showsPath, startAt, withPlace, type Episode } from './podcasts';
 import indexHtml from '../../index.html?raw';
 
 /** Enough of an audio element to follow what the player does. `fixed` = iOS, where volume can't change. */
@@ -11,6 +12,19 @@ class FakeAudio extends EventTarget {
   private v = 1;
   private attr: string | null = null;
   refuse: string | null = null;
+  currentTime = 0;
+  duration = NaN;
+  readyState = 0;
+  /** The sound file has arrived. */
+  arrive(length: number) {
+    this.duration = length;
+    this.readyState = 4;
+    this.dispatchEvent(new Event('loadedmetadata'));
+  }
+  passTo(time: number) {
+    this.currentTime = time;
+    this.dispatchEvent(new Event('timeupdate'));
+  }
   constructor(private readonly fixed = false) {
     super();
   }
@@ -47,9 +61,10 @@ function setup(fixed = false) {
   const states: PlayState[] = [];
   const problems: PlayProblem[] = [];
   const ended = vi.fn();
-  const p = new MediaPlayer({ onState: (s) => states.push(s), onProblem: (x) => problems.push(x), onEnded: ended }, () => el as unknown as HTMLAudioElement);
+  const times: number[] = [];
+  const p = new MediaPlayer({ onState: (s) => states.push(s), onProblem: (x) => problems.push(x), onEnded: ended, onTime: (x) => times.push(x) }, () => el as unknown as HTMLAudioElement);
   p.setVolume(0.5);
-  return { el, p, states, problems, ended };
+  return { el, p, states, problems, ended, times };
 }
 const tick = () => new Promise((ok) => setTimeout(ok));
 
@@ -97,6 +112,25 @@ describe('music player', () => {
     expect(ended).toHaveBeenCalledOnce();
     p.play('blob:2', { live: false });
     expect(revoke).toHaveBeenCalledOnce();
+  });
+
+  it('goes on where the person stopped, and never reports a time before that', () => {
+    const { el, p, times } = setup();
+    p.play('https://x/e.mp3', { live: false, from: 600 });
+    el.passTo(0);
+    expect(times).toEqual([]); // or the place would be overwritten with 0
+    el.arrive(1800);
+    expect(el.currentTime).toBe(600);
+    el.passTo(601);
+    p.seek(30);
+    p.seek(-1000);
+    p.seek(5000);
+    expect(times).toEqual([601, 631, 0, 1799]);
+    // A new one starts at its own place.
+    p.play('https://x/f.mp3', { live: false });
+    el.currentTime = 0;
+    el.arrive(100);
+    expect(el.currentTime).toBe(0);
   });
 
   it('says why it cannot play', async () => {
@@ -160,8 +194,56 @@ describe('radio directory', () => {
     expect(countryFromLanguage(['en'])).toBe('US');
   });
 
-  it('the page may contact the radio directory and nothing else (D-011)', () => {
+  it('the page may contact the radio and podcast directories and nothing else (D-011)', () => {
     const csp = /Content-Security-Policy" content="connect-src ([^"]+)"/.exec(indexHtml)![1]!.split(' ');
-    expect(csp).toEqual(["'self'", ...RADIO_SERVERS]);
+    expect(csp).toEqual(["'self'", ...RADIO_SERVERS, PODCAST_SERVER]);
+  });
+});
+
+describe('podcast directory', () => {
+  const show = { id: '12', name: 'The Daily', by: 'NYT' };
+  const row = (o: object) => ({ wrapperType: 'podcastEpisode', trackId: 5, trackName: 'One', episodeUrl: 'https://a/1.mp3', releaseDate: '2026-12-24T10:45:00Z', trackTimeMillis: 1815000, episodeContentType: 'audio', ...o });
+
+  it('reads a search and a chart alike', () => {
+    expect(parseShows({ results: [{ collectionId: 12, collectionName: ' The  Daily ', artistName: 'NYT' }, { collectionId: 12, collectionName: 'Again' }, { collectionName: 'No id' }] })).toEqual([show]);
+    const entry = { id: { attributes: { 'im:id': '12' } }, 'im:name': { label: 'The Daily' }, 'im:artist': { label: 'NYT' } };
+    expect(parseShows({ feed: { entry: [entry] } })).toEqual([show]);
+    expect(parseShows({ feed: { entry } })).toEqual([show]); // a chart of one comes without a list
+    for (const bad of [null, 5, {}, { feed: {} }, { results: 'x' }]) expect(parseShows(bad)).toEqual([]);
+  });
+
+  it('keeps episodes that can play here, newest first, always over https', () => {
+    const list = parseEpisodes({ results: [{ wrapperType: 'track', kind: 'podcast' }, row({ trackId: 1, trackName: 'Old', releaseDate: '2020-01-01T00:00:00Z', episodeUrl: 'http://a/old.mp3' }), row({}), row({ trackId: 6, episodeContentType: 'video' }), row({ trackId: 7, episodeUrl: 'javascript:alert(1)' }), row({ trackId: 8, episodeUrl: undefined })] }, show);
+    expect(list.map((e) => [e.title, e.url, e.seconds])).toEqual([
+      ['One', 'https://a/1.mp3', 1815],
+      ['Old', 'https://a/old.mp3', 1815],
+    ]);
+    expect(checkedEpisode({ id: 'x', title: 'y', show, url: 'data:audio/wav,1' })).toBeNull();
+  });
+
+  it('asks only the one address, without cookies or referrer', async () => {
+    const get = vi.fn(async () => new Response(JSON.stringify({ results: [row({})] })));
+    await findShows({ kind: 'name', name: 'a & b' }, 'DE', get as unknown as typeof fetch);
+    expect(await findEpisodes(show, 'DE', get as unknown as typeof fetch)).toHaveLength(1);
+    for (const [url, init] of get.mock.calls as unknown as [string, RequestInit][]) {
+      expect(new URL(url).origin).toBe(PODCAST_SERVER);
+      expect(init).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer' });
+    }
+    expect((get.mock.calls as unknown as [string][])[0]![0]).toContain('term=a+%26+b');
+    expect(showsPath({ kind: 'topic', genre: 1487 }, 'DE')).toBe('/de/rss/toppodcasts/limit=50/genre=1487/json');
+  });
+
+  it('remembers how far the person got', () => {
+    const e = (id: string): Episode => ({ id, title: id, show, url: 'https://a', at: 0, seconds: 1800 });
+    let p = withPlace([], e('a'), 700);
+    p = withPlace(p, e('b'), 5);
+    p = withPlace(p, e('a'), 900);
+    expect(p.map((x) => [x.episode.id, x.seconds, x.done])).toEqual([['a', 900, false], ['b', 5, false]]);
+    expect(startAt(p, 'a')).toBe(895); // a little earlier, to pick up the thread
+    expect(startAt(p, 'b')).toBe(0);
+    p = withPlace(p, e('a'), 1780);
+    expect(p[0]!.done).toBe(true);
+    expect(startAt(p, 'a')).toBe(0);
+    expect(withPlace([], { ...e('c'), seconds: 0 }, 900)[0]!.done).toBe(false); // length unknown
   });
 });

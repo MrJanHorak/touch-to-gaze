@@ -63,7 +63,7 @@ export function SideControls() {
       {/* Below Settings, so nothing that was here before has moved. */}
       <Tile
         id="side-listen"
-        label={listen.open ? t('Back to the keyboard') : t('Listen to music or radio')}
+        label={listen.open ? t('Back to the keyboard') : t('Listen to music, radio or podcasts')}
         group="side"
         groupOrder={900}
         order={3}

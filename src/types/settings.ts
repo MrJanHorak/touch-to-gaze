@@ -1,4 +1,5 @@
 import { msg } from '../i18n';
+import type { Place, Show } from '../media/podcasts';
 import type { Station } from '../media/radio';
 import type { InputMode } from './input';
 import type { VoiceEngineId } from './voice';
@@ -86,6 +87,12 @@ export interface Settings {
   /** Two-letter country for station lists; null = from the browser's language. */
   radioCountry: string | null;
   radioFavourites: Station[];
+  /** Podcasts use another directory, so they need their own yes (D-032). */
+  podcastConsent: boolean;
+  podcastConsentAt: number | null;
+  podcastShows: Show[];
+  /** How far the person got in each episode, newest first. Private: stays on this device. */
+  podcastPlaces: Place[];
 
   /** When a backup was last saved from this device (D-026). */
   lastBackupAt: number | null;
@@ -143,6 +150,10 @@ export const DEFAULT_SETTINGS: Settings = {
   radioConsentAt: null,
   radioCountry: null,
   radioFavourites: [],
+  podcastConsent: false,
+  podcastConsentAt: null,
+  podcastShows: [],
+  podcastPlaces: [],
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   offlineVoiceName: null,

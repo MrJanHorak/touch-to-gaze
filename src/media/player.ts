@@ -1,5 +1,5 @@
 /**
- * Plays one thing at a time: a radio station or a music file (D-028). The person's voice
+ * Plays one thing at a time: a radio station, a music file or a podcast (D-028, D-032). The person's voice
  * always comes first: while the app speaks, the music drops low (or waits, on devices
  * where a page cannot change its volume, such as iPads).
  */
@@ -11,6 +11,8 @@ export interface PlayerEvents {
   onState: (s: PlayState) => void;
   onProblem: (p: PlayProblem) => void;
   onEnded: () => void;
+  /** Now and then while playing: how far it is, and how long it is (0 = unknown). */
+  onTime?: (seconds: number, length: number) => void;
 }
 
 /** How much of the chosen volume is left while the app speaks. */
@@ -26,6 +28,7 @@ export class MediaPlayer {
   private waiting = false; // paused only because the app is speaking
   private wanted = false;
   private take = 0;
+  private from = 0; // where to start, once the length is known
 
   constructor(
     private readonly on: PlayerEvents,
@@ -33,10 +36,11 @@ export class MediaPlayer {
   ) {}
 
   /** `live` streams are dropped on pause and joined again on play, so nothing keeps downloading. */
-  play(src: string, opts: { live: boolean; revoke?: () => void }): void {
+  play(src: string, opts: { live: boolean; from?: number; revoke?: () => void }): void {
     this.unload();
     this.src = src;
     this.live = opts.live;
+    this.from = opts.from ?? 0;
     this.revoke = opts.revoke ?? null;
     this.start();
   }
@@ -59,6 +63,15 @@ export class MediaPlayer {
   stop(): void {
     this.unload();
     this.on.onState('stopped');
+  }
+
+  /** Jump forwards or back, for anything but a live station. */
+  seek(by: number): void {
+    const el = this.el;
+    if (!el || this.live || !this.src || el.readyState < 1) return;
+    const end = Number.isFinite(el.duration) ? Math.max(0, el.duration - 1) : Infinity;
+    el.currentTime = Math.max(0, Math.min(end, el.currentTime + by));
+    this.tell();
   }
 
   setVolume(v: number): void {
@@ -102,6 +115,11 @@ export class MediaPlayer {
     const el = this.create();
     el.preload = 'none';
     el.addEventListener('playing', () => this.wanted && this.on.onState('playing'));
+    el.addEventListener('loadedmetadata', () => {
+      if (this.from > 0) el.currentTime = this.from;
+      this.from = 0;
+    });
+    el.addEventListener('timeupdate', () => this.wanted && this.tell());
     el.addEventListener('waiting', () => this.wanted && this.on.onState('loading'));
     el.addEventListener('ended', () => {
       if (!this.wanted) return;
@@ -114,6 +132,11 @@ export class MediaPlayer {
       if (this.wanted && el.getAttribute('src')) this.fail('unavailable');
     });
     return el;
+  }
+
+  private tell(): void {
+    // Until the start position is reached, the time would be wrong.
+    if (this.el && !this.live && this.from === 0) this.on.onTime?.(this.el.currentTime, Number.isFinite(this.el.duration) ? this.el.duration : 0);
   }
 
   private fail(p: PlayProblem): void {

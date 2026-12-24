@@ -114,7 +114,7 @@ export const useApp = create<AppState>()((set) => ({
   autoFix: null,
   editor: null,
   storageProtection: null,
-  listen: { open: false, view: 'home', now: null, state: 'stopped', tracks: [], found: { title: '', status: 'done', stations: [] } },
+  listen: { open: false, view: 'home', now: null, state: 'stopped', tracks: [], found: { title: '', status: 'done', stations: [] }, shows: { title: '', status: 'done', list: [] }, episodes: { show: null, status: 'done', list: [], from: 'podcasts' } },
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

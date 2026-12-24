@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Backup and restore done (D-026). Board editor and sharing done (D-027); own music and radio done (D-028). German and French first drafts with regions done (D-030). Next: the owner has German and French checked (`docs/LANGUAGES.md`, checklist), and real-world testing; podcasts and video come later; ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
+**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Backup and restore done (D-026). Board editor and sharing done (D-027); own music and radio done (D-028). German and French first drafts with regions done (D-030). Next: the owner has German and French checked (`docs/LANGUAGES.md`, checklist), and real-world testing. Podcasts done (D-032); ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -58,9 +58,12 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 ### A. Inside the app (no installs)
 - [x] *Listen* area in the keyboard region's slot (board positions unchanged), opened from a side tile (D-028)
 - [x] Internet radio with favourites (opt-in, no account); local music files; music drops low while speaking
-  - [ ] Owner: try real radio stations (the live directory could not be reached from the build environment)
+  - [x] The live station directory answers from the owner's computer (checked 2026-12-24)
+  - [ ] Owner: try a few real stations
 - [ ] YouTube via the IFrame Player API: big play/pause, back/forward 10 s, volume, next; favourites list built from Tiles
-- [ ] (Later, owner 2026-12-24) Podcasts (RSS) with favourites; local video files from the device
+- [x] Podcasts: popular, by topic, by name, follow, go on where you stopped (D-032)
+  - [ ] Owner: play a few real episodes and say whether 30 seconds is the right jump
+- [ ] Local video files from the device
 - [ ] Spotify via the Web Playback SDK: Premium only; Development Mode allows 5 authorised users per developer, so a family registers its own app (document the steps); show a plain message for non-Premium accounts
 - [ ] Watching mode: controls hidden; bring back with a long look at a corner or the two-step wake; auto-pause when no face is seen (reuse the tracker)
 - [ ] Messages: write with the app keyboard + prediction, then hand off via the system share sheet / `mailto:` / `sms:`; recent recipients as Tiles

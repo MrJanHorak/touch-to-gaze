@@ -1,3 +1,4 @@
+import { checkedShow } from '../media/podcasts';
 import { LOCALES } from '../i18n/packs';
 import { checkedStation, isCountry } from '../media/radio';
 import { DEFAULT_SETTINGS, DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG, LEGACY_WISH_LABELS, type Settings } from '../types/settings';
@@ -19,6 +20,9 @@ export const DEVICE_SETTINGS = [
   'cameraConsentAt',
   'radioConsent',
   'radioConsentAt',
+  'podcastConsent',
+  'podcastConsentAt',
+  'podcastPlaces',
   'headInvertX',
   'viewingDistanceCm',
   'pxPerCm',
@@ -70,6 +74,7 @@ const CHECKS: Record<Exclude<keyof Settings, (typeof DEVICE_SETTINGS)[number]>, 
   locale: oneOf(null, ...LOCALES),
   gender: oneOf('m', 'f'),
   radioCountry: (v) => v === null || isCountry(v),
+  podcastShows: (v) => Array.isArray(v) && v.length <= 40 && v.every((s) => checkedShow(s) !== null),
   radioFavourites: (v) => Array.isArray(v) && v.length <= 40 && v.every((s) => checkedStation(s) !== null),
 };
 

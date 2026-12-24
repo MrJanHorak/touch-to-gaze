@@ -46,6 +46,7 @@ export async function wipePersonalData(): Promise<boolean> {
     const r = await deleteAllVoiceClipsAndKeys();
     forgetInMemory();
     clearGazeCalibration();
+    getApp().updateSettings({ podcastPlaces: [] });
     await afterRecordingsWiped();
     afterVoiceFilesWiped();
     getApp().set({

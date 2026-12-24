@@ -1,13 +1,14 @@
 import { t, tn } from '../i18n';
 import { countryFromLanguage, findStations, type RadioQuery, type Station } from '../media/radio';
+import { findEpisodes, findShows, startAt, withPlace, type Episode, type PodcastQuery, type Show } from '../media/podcasts';
 import { MediaPlayer, type PlayState } from '../media/player';
 import { addTracks, deleteTrack, getTrack, listTracks, type TrackMeta } from '../storage/db';
 import { getApp, useApp } from './store';
 
-/* Listen (R-25, D-028): the person's own music and internet radio, chosen by themselves. */
+/* Listen (R-25, D-028, D-032): the person's own music, internet radio and podcasts, chosen by themselves. */
 
-export type ListenView = 'home' | 'music' | 'remove' | 'radio' | 'consent' | 'styles' | 'country' | 'stations' | 'favourites';
-export type NowPlaying = { kind: 'track'; id: string; title: string } | { kind: 'station'; station: Station; title: string };
+export type ListenView = 'home' | 'music' | 'remove' | 'radio' | 'consent' | 'styles' | 'country' | 'stations' | 'favourites' | 'podcasts' | 'podConsent' | 'topics' | 'podCountry' | 'shows' | 'followed' | 'episodes';
+export type NowPlaying = { kind: 'track'; id: string; title: string } | { kind: 'station'; station: Station; title: string } | { kind: 'episode'; episode: Episode; title: string };
 
 export interface ListenState {
   open: boolean;
@@ -17,6 +18,9 @@ export interface ListenState {
   tracks: TrackMeta[];
   /** Radio search: what is shown, or why nothing is. */
   found: { title: string; status: 'searching' | 'done' | 'failed'; stations: Station[] };
+  shows: { title: string; status: 'searching' | 'done' | 'failed'; list: Show[] };
+  /** `from`: where Back leads. */
+  episodes: { show: Show | null; status: 'searching' | 'done' | 'failed'; list: Episode[]; from: ListenView };
 }
 
 export const MAX_FAVOURITES = 40;
@@ -26,10 +30,17 @@ const patch = (p: Partial<ListenState>): void => getApp().set({ listen: { ...lis
 const notice = (text: string): void => getApp().set({ notice: text });
 
 const player = new MediaPlayer({
-  onState: (state) => patch(state === 'stopped' ? { state, now: null } : { state }),
+  onState: (state) => {
+    if (state === 'paused') keepPlace();
+    patch(state === 'stopped' ? { state, now: null } : { state });
+  },
   onProblem: (p) =>
     notice(p === 'blocked' ? t('The browser needs one tap on the screen before it can play sound. Ask a helper, then choose Play again.') : navigator.onLine === false ? t('There is no internet right now. Your own music still works.') : t('That is not playing right now. Please try another.')),
-  onEnded: () => void playNext(),
+  onEnded: () => (listen().now?.kind === 'episode' ? episodeEnded() : void playNext()),
+  onTime: (seconds, length) => {
+    heard = { seconds, length };
+    if (Math.abs(seconds - saved) >= 10) keepPlace();
+  },
 });
 
 /* ───────── Opening and closing ───────── */
@@ -45,12 +56,14 @@ export const goListen = (view: ListenView): void => patch({ view });
 export async function playTrack(id: string): Promise<void> {
   const track = await getTrack(id).catch(() => undefined);
   if (!track) return notice(t('That music file could not be opened.'));
+  keepPlace();
   const url = URL.createObjectURL(track.blob);
   player.play(url, { live: false, revoke: () => URL.revokeObjectURL(url) });
   patch({ now: { kind: 'track', id, title: track.title } });
 }
 
 export function playStation(station: Station): void {
+  keepPlace();
   player.play(station.url, { live: true });
   patch({ now: { kind: 'station', station, title: station.name } });
 }
@@ -62,12 +75,14 @@ export function togglePlay(): void {
   const fav = getApp().settings.radioFavourites[0];
   if (tracks[0]) void playTrack(tracks[0].id);
   else if (fav && getApp().settings.radioConsent) playStation(fav);
+  else if (toContinue()) playEpisode(toContinue()!);
 }
 export const stopListening = (): void => player.stop();
 
 /** The next track, or the next favourite when listening to the radio. After the last, the first. */
 export async function playNext(step = 1): Promise<void> {
   const { now, tracks } = listen();
+  if (now?.kind === 'episode') return skip(30);
   if (now?.kind === 'station') {
     const fav = getApp().settings.radioFavourites;
     if (!fav.length) return;
@@ -75,7 +90,7 @@ export async function playNext(step = 1): Promise<void> {
     return playStation(fav[(at + step + fav.length) % fav.length]!);
   }
   if (!tracks.length) return player.stop();
-  const at = tracks.findIndex((x) => x.id === now?.id);
+  const at = now ? tracks.findIndex((x) => x.id === now.id) : -1;
   await playTrack(tracks[(at + step + tracks.length) % tracks.length]!.id);
 }
 
@@ -157,15 +172,113 @@ export async function searchRadio(q: RadioQuery, title: string): Promise<void> {
   }
 }
 
-export function chooseCountry(code: string): void {
+/** One country for radio and podcasts. */
+export function chooseCountry(code: string, then: ListenView = 'radio'): void {
   getApp().updateSettings({ radioCountry: code });
-  goListen('radio');
+  goListen(then);
 }
 
 export function toggleFavourite(s: Station): void {
   const { settings, updateSettings } = getApp();
   const has = settings.radioFavourites.some((x) => x.id === s.id);
   updateSettings({ radioFavourites: has ? settings.radioFavourites.filter((x) => x.id !== s.id) : [...settings.radioFavourites, s].slice(-MAX_FAVOURITES) });
+}
+
+/* ───────── Podcasts (D-032) ───────── */
+
+let heard = { seconds: 0, length: 0 };
+let saved = 0;
+
+/** Remember how far the person is, so they can go on later, even after the app was closed. */
+function keepPlace(): void {
+  const { now } = listen();
+  if (now?.kind !== 'episode' || !heard.seconds) return;
+  saved = heard.seconds;
+  const { settings, updateSettings } = getApp();
+  updateSettings({ podcastPlaces: withPlace(settings.podcastPlaces, now.episode, heard.seconds, heard.length || now.episode.seconds) });
+}
+
+/** The episode to go on with, if the last one is not finished. */
+export function toContinue(): Episode | null {
+  const { podcastConsent, podcastPlaces } = getApp().settings;
+  const last = podcastPlaces[0];
+  return podcastConsent && last && !last.done ? last.episode : null;
+}
+
+export function playEpisode(episode: Episode): void {
+  keepPlace();
+  const from = startAt(getApp().settings.podcastPlaces, episode.id);
+  heard = { seconds: from, length: 0 };
+  saved = from;
+  player.play(episode.url, { live: false, from });
+  patch({ now: { kind: 'episode', episode, title: episode.title } });
+}
+export const skip = (seconds: number): void => player.seek(seconds);
+
+/** After an episode comes the next newer one of the same podcast that has not been heard. */
+function episodeEnded(): void {
+  const { now, episodes } = listen();
+  if (now?.kind !== 'episode') return;
+  const length = heard.length || now.episode.seconds || heard.seconds;
+  const { settings, updateSettings } = getApp();
+  const places = withPlace(settings.podcastPlaces, now.episode, length, length).map((p, i) => (i ? p : { ...p, done: true }));
+  updateSettings({ podcastPlaces: places });
+  heard = { seconds: 0, length: 0 };
+  const at = episodes.list.findIndex((e) => e.id === now.episode.id);
+  const next = episodes.list.slice(0, Math.max(0, at)).reverse().find((e) => !places.some((p) => p.done && p.episode.id === e.id));
+  if (next) return playEpisode(next);
+  player.stop();
+  notice(t('That was the newest episode.'));
+}
+
+/** Nothing goes to the internet before this has been answered with yes. */
+export function openPodcasts(): void {
+  goListen(getApp().settings.podcastConsent ? 'podcasts' : 'podConsent');
+}
+export function allowPodcasts(): void {
+  getApp().updateSettings({ podcastConsent: true, podcastConsentAt: Date.now() });
+  goListen('podcasts');
+}
+export function turnPodcastsOff(): void {
+  if (listen().now?.kind === 'episode') {
+    keepPlace();
+    player.stop();
+  }
+  getApp().updateSettings({ podcastConsent: false, podcastConsentAt: null });
+  patch({ view: 'home', shows: { title: '', status: 'done', list: [] }, episodes: { show: null, status: 'done', list: [], from: 'podcasts' } });
+  notice(t('Podcasts are off. The ones you follow are kept.'));
+}
+
+export async function searchPodcasts(q: PodcastQuery, title: string): Promise<void> {
+  if (!getApp().settings.podcastConsent) return openPodcasts();
+  const mine = ++search;
+  patch({ view: 'shows', shows: { title, status: 'searching', list: [] } });
+  try {
+    const list = await findShows(q, radioCountry());
+    if (mine === search) patch({ shows: { title, status: 'done', list } });
+  } catch (err) {
+    console.warn('[listen] podcast directory', err);
+    if (mine === search) patch({ shows: { title, status: 'failed', list: [] } });
+  }
+}
+
+export async function openShow(show: Show, from: ListenView): Promise<void> {
+  if (!getApp().settings.podcastConsent) return openPodcasts();
+  const mine = ++search;
+  patch({ view: 'episodes', episodes: { show, status: 'searching', list: [], from } });
+  try {
+    const list = await findEpisodes(show, radioCountry());
+    if (mine === search) patch({ episodes: { show, status: 'done', list, from } });
+  } catch (err) {
+    console.warn('[listen] podcast directory', err);
+    if (mine === search) patch({ episodes: { show, status: 'failed', list: [], from } });
+  }
+}
+
+export function toggleFollow(show: Show): void {
+  const { settings, updateSettings } = getApp();
+  const has = settings.podcastShows.some((x) => x.id === show.id);
+  updateSettings({ podcastShows: has ? settings.podcastShows.filter((x) => x.id !== show.id) : [...settings.podcastShows, show].slice(-MAX_FAVOURITES) });
 }
 
 /* ───────── Start-up ───────── */
@@ -179,5 +292,7 @@ export async function bootListen(): Promise<void> {
     if ((s.bankOpen && !prev.bankOpen) || (s.voiceStudio && !prev.voiceStudio)) if (s.listen.now) player.pause();
     if (s.settings.mediaVolume !== prev.settings.mediaVolume) player.setVolume(s.settings.mediaVolume);
   });
+  // Closing the app must not lose the place in a podcast.
+  window.addEventListener('pagehide', keepPlace);
   await loadTracks();
 }

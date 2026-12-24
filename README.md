@@ -17,6 +17,7 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
 | **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
 | **Voice** | The device's built-in voice, offline. **Message bank:** record phrases in your own voice while you can, a few a day, guided by a list of over 300 phrases across 17 topics (everyday words, care needs, love and names, humour, sounds, legacy messages and more). Recordings play automatically on matching board buttons (marked *● my voice*) and when you type the same words, every recording is on the **My voice** board (side tile, same place in every mode), and they can be exported as WAV files. **Your own voice:** *Make my voice* builds a voice from a few seconds of your speech, on the device, and speaks everything you type with it. |
+| **Listen** | Your own music, internet radio and podcasts, chosen by yourself in every input mode. It goes quiet while you speak. Podcasts go on where you stopped. |
 | **Safety** | Large, always-visible *Pause*. Waking needs a hold and then a confirm in the opposite corner. Several layers stop accidental selections while you are just looking around. |
 | **Offline** | Installable app (PWA). Boards, keyboard, prediction, device voice and the camera models work with no network. |
 
@@ -106,7 +107,7 @@ Open the printed URL.
 Everything runs in the browser on your own device. There is no server, no account and no analytics.
 
 - **Camera:** off until someone turns on *Allow camera*. While it is on, a mirrored preview stays on screen. Video and face data are processed in memory only, never saved or sent. Only the gaze calibration is saved (a set of numbers, no images), so you don't have to repeat it. Turning the camera off deletes it.
-- **No outside requests:** the page only allows network requests to its own site and, only after you say yes, to the radio directory. This also blocks the usage statistics that Google's MediaPipe library would otherwise send.
+- **No outside requests:** the page only allows network requests to its own site and, only after you say yes, to the radio directory (Radio Browser) and the podcast directory (Apple). This also blocks the usage statistics that Google's MediaPipe library would otherwise send.
 - **Voice recordings, keys and gaze calibration** stay on the device. *Settings → Privacy* deletes them all.
 
 The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
@@ -123,7 +124,7 @@ The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
    - ✅ Message banking: guided phrase list, a few a day, record or import, plays on matching buttons, export as WAV
    - ✅ My voice board with every recording
    - ✅ Wishes for your voice data after death
-   - ✅ Backup and restore, own music and radio
+   - ✅ Backup and restore, own music, radio and podcasts
    - ✅ German and French first drafts; ⬜ checked by native speakers
 3. **Stage 3: accessibility audit:** ✅ board editor and board sharing (`.obf` / `.obz`); ⬜ screen-reader pass and a usability session with an SLP and people living with ALS/MND
 

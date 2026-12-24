@@ -104,6 +104,42 @@ describe('Listen', () => {
     await eventually(() => expect(getApp().listen.state).toBe('paused'));
   });
 
+  it('podcasts: asks first, follows a show, and goes on where the person stopped', async () => {
+    const ep = (i: number) => ({ wrapperType: 'podcastEpisode', trackId: i, trackName: `Episode ${i}`, episodeUrl: `https://p/${i}.mp3`, releaseDate: new Date(2026, 0, i).toISOString(), trackTimeMillis: 1_800_000 });
+    const answer = (url: unknown) => new Response(JSON.stringify(String(url).includes('lookup') ? { results: [ep(1), ep(2), ep(3)] } : { results: [{ collectionId: 9, collectionName: 'Stories', artistName: 'X' }] }));
+    get.mockImplementation((async (url: unknown) => answer(url)) as never);
+    await pick('side-listen', 'li-podcasts');
+    expect(r.el.textContent).toMatch(/internet address/);
+    expect(get).not.toHaveBeenCalled();
+    await pick('li-allow', 'li-pod-popular', 'li-sh-9', 'li-follow', 'li-ep-1');
+    expect(getApp().settings.podcastShows).toEqual([{ id: '9', name: 'Stories', by: 'X' }]);
+    expect(getApp().listen.now?.title).toBe('Episode 1');
+    const el = vi.mocked(HTMLMediaElement.prototype.play).mock.contexts.at(-1) as HTMLAudioElement;
+    const hear = (seconds: number) => {
+      Object.defineProperty(el, 'currentTime', { value: seconds, configurable: true, writable: true });
+      act(() => void el.dispatchEvent(new Event('timeupdate')));
+    };
+    hear(700);
+    expect(getApp().settings.podcastPlaces[0]).toMatchObject({ seconds: 700, done: false, episode: { id: '1' } });
+    // Another one, then back to the first: both places are kept.
+    await pick('li-ep-2');
+    hear(60);
+    await pick('li-back', 'li-back', 'li-followed', 'li-sh-9', 'li-ep-1');
+    expect(getApp().settings.podcastPlaces.map((p) => [p.episode.id, p.seconds])).toEqual(expect.arrayContaining([['1', 700], ['2', 60]]));
+    // At the end, the next one not yet finished, then the newest, then it stops.
+    const end = () => act(() => void el.dispatchEvent(new Event('ended')));
+    end();
+    expect(getApp().listen.now?.title).toBe('Episode 2');
+    end();
+    expect(getApp().listen.now?.title).toBe('Episode 3');
+    end();
+    expect(getApp().listen.now).toBeNull();
+    await pick('li-back', 'li-back', 'li-pod-off');
+    expect(getApp().settings).toMatchObject({ podcastConsent: false });
+    expect(getApp().settings.podcastShows).toHaveLength(1);
+    get.mockImplementation(async () => new Response(JSON.stringify(stations)));
+  });
+
   it('says so when the directory is not answering', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     getApp().updateSettings({ radioConsent: true });
@@ -113,10 +149,10 @@ describe('Listen', () => {
     expect(input.registry.isLive('li-back')).toBe(true);
   });
 
-  const views: ListenView[] = ['home', 'music', 'remove', 'consent', 'radio', 'styles', 'country', 'stations', 'favourites'];
+  const views: ListenView[] = ['home', 'music', 'remove', 'consent', 'radio', 'styles', 'country', 'stations', 'favourites', 'podConsent', 'podcasts', 'topics', 'podCountry', 'shows', 'followed', 'episodes'];
   for (const inputMode of INPUT_MODES) {
     it(`no touch-only traps in ${inputMode} mode`, async () => {
-      act(() => getApp().updateSettings({ inputMode, radioConsent: true, radioFavourites: [{ id: 'a', name: 'A', url: 'https://a' }] }));
+      act(() => getApp().updateSettings({ inputMode, radioConsent: true, radioFavourites: [{ id: 'a', name: 'A', url: 'https://a' }], podcastConsent: true, podcastShows: [{ id: '1', name: 'P' }] }));
       await pick('side-listen');
       for (const v of views) {
         act(() => goListen(v));
