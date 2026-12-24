@@ -89,7 +89,8 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
   - [ ] Owner: set it once on each screen
 - [x] Automated accessibility scan (axe) of the main screens: contrast, heading, live regions fixed; reduced motion respected everywhere
 - [ ] Try the app with a real screen reader (NVDA, VoiceOver)
-- [ ] Offline test: install PWA, go offline, reboot, speak
+- [x] Offline in a real browser (2026-12-24): after one visit, restarting, typing, spelling help and changing between English, German and French all work without internet; Listen says plainly that it can't
+- [ ] The same as an installed app after restarting the computer, listening to the voice
 - [ ] Usability session with an SLP and at least one person living with ALS/MND before calling anything "done"
 
 ## Owner feedback 2026-12-23 (head pointer test) — D-021
