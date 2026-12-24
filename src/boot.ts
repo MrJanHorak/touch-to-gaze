@@ -15,6 +15,7 @@ import { loadMessageBank, relinkRecordings } from './state/messageBank';
 import { bootOfflineVoice } from './state/voiceActions';
 import { bootPreparation } from './state/preparation';
 import { bootListen } from './state/listen';
+import { initKeepAwake, keepAwake } from './util/keepAwake';
 import { bootStorageProtection } from './state/storageProtection';
 import type { ObfBoard } from './types/obf';
 
@@ -83,6 +84,8 @@ export async function boot(): Promise<void> {
   await loadMessageBank();
   if (damaged.length) await repairAfterDamage(damaged);
   void bootStorageProtection();
+  initKeepAwake();
+  keepAwake(getApp().settings.keepScreenOn);
   // In the background: the device voice speaks until the offline voice is ready.
   bootOfflineVoice();
   bootPreparation();
@@ -93,6 +96,7 @@ export async function boot(): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   useApp.subscribe((s, prev) => {
     if (s.settings === prev.settings) return;
+    if (s.settings.keepScreenOn !== prev.settings.keepScreenOn) keepAwake(s.settings.keepScreenOn);
     clearTimeout(timer);
     timer = setTimeout(() => void saveSettings(s.settings).catch(() => {}), 300);
   });

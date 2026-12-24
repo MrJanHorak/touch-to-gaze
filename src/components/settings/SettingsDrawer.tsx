@@ -269,6 +269,9 @@ function TimingSection() {
       <Row title={t('Selection feedback')} hint={t('Soft click + quiet spoken preview, so you look away to check less')}>
         <Toggle id="audio-fb" label={t('Auditory feedback')} groupOrder={22} value={s.auditoryFeedback} onChange={(v) => update({ auditoryFeedback: v })} />
       </Row>
+      <Row title={t('Screen')} hint={t('Keeps the screen from going dark by itself. The device should stay plugged in.')}>
+        <Toggle id="screen-on" label={t('Keep the screen on')} groupOrder={24} value={s.keepScreenOn} onChange={(v) => update({ keepScreenOn: v })} />
+      </Row>
     </>
   );
 }

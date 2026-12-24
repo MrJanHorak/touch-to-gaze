@@ -26,6 +26,9 @@ export interface Settings {
   wakeHoldMs: number;
   auditoryFeedback: boolean;
 
+  /** Never let the screen go dark by itself (R-34). */
+  keepScreenOn: boolean;
+
   /* Switch scanning */
   switchCount: 1 | 2;
   scanIntervalMs: number;
@@ -126,6 +129,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dwellMs: 500,
   wakeHoldMs: 1500,
   auditoryFeedback: false,
+  keepScreenOn: true,
   switchCount: 1,
   scanIntervalMs: 1200,
   scanLoops: 2,
