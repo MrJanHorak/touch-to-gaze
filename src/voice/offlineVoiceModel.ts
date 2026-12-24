@@ -7,8 +7,6 @@
 
 /** Each language is a model of its own, in its own folder. */
 export const voiceModelDir = (language: string): string => `models/pocket-tts-${language}/`;
-/** What the engine calls each language. */
-export const ENGINE_LANGUAGES: Record<string, string> = { en: 'english', de: 'german', fr: 'french' };
 
 interface ManifestFile {
   file: string;

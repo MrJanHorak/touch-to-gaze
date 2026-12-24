@@ -64,7 +64,10 @@ A language changes everything together: app text, starter boards, phrases, recor
 - **Spelling.** Switzerland writes [ss, never ß](https://ata-divisions.org/GLD/wp-content/uploads/Deutsch-ist-nicht-gleich-Deutsch-Rainer-Dykowski.pdf); its keyboard and spelling help do the same. Accents, umlauts and the capitals of German nouns are filled in as you type: `muede` → *müde*, `jai` → *j'ai*.
 - **Dialect is yours.** No computer voice speaks your Swiss German, Bavarian or Québécois. The message bank asks for phrases just as you really say them.
 
-**Want to help check a language?** The checklist for reviewers is in [`docs/LANGUAGES.md`](docs/LANGUAGES.md). No programming needed.
+**Want to help?** No programming needed for either:
+
+- **Check German or French:** the checklist is in [`docs/LANGUAGES.md`](docs/LANGUAGES.md).
+- **Add your language:** step by step in [`docs/ADDING-A-LANGUAGE.md`](docs/ADDING-A-LANGUAGE.md). It starts with one command: `npm run language -- new es "Español" es-ES "España"`.
 
 | | |
 | --- | --- |
@@ -94,6 +97,7 @@ Open the printed URL.
 | `npm test` | Unit tests (Vitest) |
 | `npm run voice-model` | Once, with internet: download the English offline voice (Kyutai Pocket TTS, CC BY 4.0) into `public/models/` and verify it (D-020) |
 | `npm run voice-model -- de fr` | The same for German and French (add `en` to fetch all three) |
+| `npm run language -- check de` | What a language still lacks (also `new` and `update`) |
 | `npm run check` | Typecheck, tests and production build: run before every commit |
 | `npm run build` | Production build with an offline service worker |
 

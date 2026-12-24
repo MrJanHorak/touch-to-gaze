@@ -1,0 +1,22 @@
+{
+  "name": "Deutsch",
+  "draft": true,
+  "regions": {
+    "de-DE": "Deutschland",
+    "de-AT": "Österreich",
+    "de-CH": "Schweiz"
+  },
+  "voice": "german",
+  "lastResort": {
+    "about": "Die App hatte ein Problem. Diese Tasten sprechen weiter. Eine Hilfsperson kann „Neu starten“ drücken.",
+    "again": "Neu starten",
+    "phrases": [
+      "Ja",
+      "Nein",
+      "Ich brauche bitte sofort Hilfe.",
+      "Bitte absaugen.",
+      "Ich bekomme schlecht Luft.",
+      "Ich habe Schmerzen."
+    ]
+  }
+}

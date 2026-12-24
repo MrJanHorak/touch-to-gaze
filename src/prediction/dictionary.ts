@@ -13,6 +13,7 @@
  * British spellings (colour, favourite) count as known words, at rank 1.
  */
 
+import { loadWords } from '../i18n/packs';
 import { fold, foldUmlaut } from './language';
 
 export type Dictionary = Map<string, number>;
@@ -103,9 +104,10 @@ const RANKS = [3, 2, 1, 0.5];
 const ranked = (levels: string[][]): [number, string[]][] => levels.map((words, i) => [RANKS[i] ?? 0.5, words]);
 
 async function packWords(language: string): Promise<string[][]> {
-  if (language === 'de') return (await import('../i18n/packs/de/words.json')).default;
-  if (language === 'de-CH') return (await packWords('de')).map((level) => level.map((w) => w.replaceAll('ß', 'ss')));
-  return (await import('../i18n/packs/fr/words.json')).default;
+  if (language === 'de-CH') return (await loadWords('de')).map((level) => level.map((w) => w.replaceAll('ß', 'ss')));
+  const lists = await loadWords(language);
+  if (!lists.length) throw new Error('no word list'); // spelling help stays off rather than guess
+  return lists;
 }
 
 async function english(): Promise<Dictionary> {

@@ -1,0 +1,150 @@
+import type { LanguagePack } from '../types';
+import messages from './messages.json';
+
+/*
+ * {{name}}. FIRST DRAFT, to be checked by native speakers and speech therapists.
+ * How to fill this in: docs/ADDING-A-LANGUAGE.md. The German and French packs are examples.
+ *
+ *   'Word'                      the button says what is written on it
+ *   ['Short', 'What it says.']  the button shows the first and says the second
+ *   {familiar|polite}           two ways to say "you" (not on the boards)
+ *   [masculine|feminine]        words that depend on who is speaking
+ */
+const pack: LanguagePack = {
+  code: '{{code}}',
+  messages,
+  // The two words for "you", if the language has them. Otherwise delete this line.
+  // address: { familiar: 'tu', polite: 'usted' },
+  // true if words change with the speaker's gender.
+  gendered: false,
+  regions: {
+    '{{locale}}': {
+      // Three rows of letters, as on the usual keyboard. Extra keys go beside the space bar.
+      keys: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+      extra: "',.?",
+      // For further regions: only the words that differ. swaps: [['usual word', 'word used here']],
+    },
+  },
+  // The daily-care board. Urgent phrases first: a carer must understand them at once.
+  care: {
+    yes: '', // 'Yes'
+    no: '', // 'No'
+    help: ['', ''], // 'Help now': 'I need help right now, please.'
+    suction: ['', ''], // 'Suction': 'I need suction, please.'
+    pain: ['', ''], // 'Pain': 'I am in pain.'
+    reposition: ['', ''], // 'Reposition': 'Please reposition me.'
+    water: ['', ''], // 'Water': 'Can I have some water, please?'
+    breathe: ['', ''], // "Can't breathe": 'I am having trouble breathing.'
+    'hot-cold': ['', ''], // 'Too hot / cold': 'I am too hot or too cold.'
+    toilet: ['', ''], // 'Toilet': 'I need the toilet.'
+    wait: ['', ''], // 'Wait': 'Please wait, I am typing.'
+    family: '', // 'Family…'
+    thanks: '', // 'Thank you'
+    love: '', // 'I love you'
+    snooze: '', // 'Snooze gaze'
+    speak: '', // 'Speak'
+  },
+  // The family board, for loved ones: always the familiar form.
+  family: {
+    'f-love': '', // 'I love you'
+    'f-proud': '', // "I'm proud of you"
+    'f-day': '', // 'How was your day?'
+    'f-tired': ['', ''], // "I'm tired": "I'm tired. Can we talk later?"
+    'f-laugh': ['', ''], // 'Laugh': 'Ha ha!'
+    'f-sit': ['', ''], // 'Sit with me': 'Come sit with me.'
+    'f-funny': '', // "That's funny"
+    'f-miss': '', // 'I missed you'
+    'f-tv': ['', ''], // 'TV / music': 'Can you put on the TV or some music?'
+    'f-goodnight': '', // 'Good night'
+    'f-wait': ['', ''], // 'Wait': 'Please wait, I am typing.'
+    'f-back': '', // 'Back'
+    'f-yes': '', // 'Yes'
+    'f-no': '', // 'No'
+    'f-snooze': '', // 'Snooze gaze'
+    'f-speak': '', // 'Speak'
+  },
+  // At least 110 everyday phrases for suggestions. Do not translate the English list word for
+  // word: write what people really say (src/prediction/phrases.ts has the English one).
+  phrases: [
+  ],
+  // A few hundred everyday words, most useful first.
+  words: ''.split(' '),
+  // Ideas for the message bank. Every topic needs at least one; English has about 20 each.
+  // [text, a tip for recording it?, [other wordings it can stand in for]?]
+  say: {
+    essentials: [
+      // English begins: ['Yes', 'Say it the way you most often do. For a second version (say, a firm one), type “Yes!” and use “Your own words”.'],
+    ],
+    needs: [
+      // English begins: ['I need help', undefined, ['I need help right now, please', 'Help now']],
+    ],
+    love: [
+      // English begins: ['I love you', 'Say it to the person you say it to most. For others, type “I love you, [name]” and use “Your own words”.'],
+    ],
+    reactions: [
+      // English begins: ['Really?'],
+    ],
+    sounds: [
+      // English begins: ['(a laugh)', 'Your real laugh. Think of something funny, or get someone to make you laugh.', ['Ha ha!', 'Laugh']],
+    ],
+    greetings: [
+      // English begins: ['Hello'],
+    ],
+    feelings: [
+      // English begins: ['I’m happy'],
+    ],
+    body: [
+      // English begins: ['It hurts here'],
+    ],
+    conversation: [
+      // English begins: ['Give me a minute, I’m typing', undefined, ['Please wait, I am typing']],
+    ],
+    humour: [
+      // English begins: ['Very funny'],
+    ],
+    questions: [
+      // English begins: ['What time is it?'],
+    ],
+    helpers: [
+      // English begins: ['Please read my instructions on the screen'],
+    ],
+    phone: [
+      // English begins: ['Hello, it’s me'],
+    ],
+    outings: [
+      // English begins: ['I’d like this one, please'],
+    ],
+    occasions: [
+      // English begins: ['Happy birthday', 'For each person, type “Happy birthday, [name]” and use “Your own words”.'],
+    ],
+  },
+  // Prompts for the person's own words.
+  yours: {
+    names: [
+      // English begins: ['Your partner’s name, the way you call them'],
+    ],
+    love: [
+      // English begins: ['Your usual way of saying good night to your family'],
+    ],
+    humour: [
+      // English begins: ['Your favourite saying or catchphrase'],
+    ],
+    greetings: [
+      // English begins: ['How you answer the phone'],
+    ],
+    feelings: [
+      // English begins: ['What you say when you’re really pleased'],
+    ],
+    occasions: [
+      // English begins: ['A birthday message for each person you love'],
+    ],
+    legacy: [
+      // English begins: ['A story you always tell', 'Tell it the way you always do. Long is fine.'],
+    ],
+  },
+  // Letters for eye-gaze typing: four groups of at most seven, then all letters by frequency.
+  quadrants: ['abcdefg', 'hijklmn', 'opqrstu', 'vwxyz.?'],
+  zones: "etaoinsrhldcumfpgwybvkxjqz.?'",
+};
+
+export default pack;

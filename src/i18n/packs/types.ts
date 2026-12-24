@@ -34,15 +34,28 @@ export interface LanguagePack {
   zones: string;
 }
 
-export type Language = 'en' | 'de' | 'fr';
+/** Two-letter code; also the folder's name. */
+export type Language = string;
+
+/** about.json: what the app must know before a pack is loaded. */
+export interface LanguageAbout {
+  /** In the language itself. */
+  name: string;
+  /** Not yet checked by native speakers including a therapist and someone living with ALS/MND; the app says so. */
+  draft: boolean;
+  /** Locale → the region's name in the language; the first is the usual one. */
+  regions: Record<string, string>;
+  /** What the offline voice engine calls the language; null = it has none. */
+  voice: string | null;
+  /** The few words for when the app itself has failed (LastResort). */
+  lastResort: { about: string; again: string; phrases: string[] };
+}
 export type Phrase = string | [label: string, says: string];
 export type BankRow = [text: string, hint?: string, match?: string[]];
 export type CareCell = 'yes' | 'no' | 'help' | 'suction' | 'pain' | 'reposition' | 'water' | 'breathe' | 'hot-cold' | 'toilet' | 'wait' | 'family' | 'thanks' | 'love' | 'snooze' | 'speak';
 export type FamilyCell = 'f-yes' | 'f-no' | 'f-love' | 'f-proud' | 'f-day' | 'f-tired' | 'f-laugh' | 'f-sit' | 'f-funny' | 'f-miss' | 'f-tv' | 'f-back' | 'f-goodnight' | 'f-wait' | 'f-snooze' | 'f-speak';
 
 export interface Region {
-  /** Its name in its own language, for the chooser. */
-  name: string;
   /** Letter keys, three rows. */
   keys: [string, string, string];
   /** Extra keys beside the space bar. */

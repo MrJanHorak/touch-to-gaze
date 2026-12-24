@@ -1,0 +1,23 @@
+{
+  "name": "Français",
+  "draft": true,
+  "regions": {
+    "fr-FR": "France",
+    "fr-BE": "Belgique",
+    "fr-CH": "Suisse",
+    "fr-CA": "Canada"
+  },
+  "voice": "french",
+  "lastResort": {
+    "about": "L’application a eu un problème. Ces touches parlent encore. Un aidant peut appuyer sur « Redémarrer ».",
+    "again": "Redémarrer",
+    "phrases": [
+      "Oui",
+      "Non",
+      "J'ai besoin d'aide tout de suite.",
+      "J'ai besoin d'une aspiration.",
+      "J'ai du mal à respirer.",
+      "J'ai mal."
+    ]
+  }
+}

@@ -1,33 +1,20 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { STARTER_BOARDS } from '../../obf/starterBoards';
 import { buildContent, ENGLISH } from '../content';
-import { de } from './de';
-import { fr } from './fr';
-import { LANGUAGES, localeFor } from './index';
+import de from './de';
+import fr from './fr';
+import { LANGUAGES, loadPack, localeFor } from './index';
 
-/** Every text the app can show, read from the source: t('…'), msg('…'), tn('…', '…'). */
-function appTexts(): Set<string> {
-  const src = join(__dirname, '../..');
-  const out = new Set<string>();
-  for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
-    if (!/\.tsx?$/.test(f) || /\.test\.|^i18n|^test/.test(f)) continue;
-    const visit = (n: ts.Node): void => {
-      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && ['t', 'msg', 'tn'].includes(n.expression.text))
-        for (const a of n.arguments.slice(0, n.expression.text === 'tn' ? 2 : 1)) if (ts.isStringLiteralLike(a)) out.add(a.text);
-      ts.forEachChild(n, visit);
-    };
-    visit(ts.createSourceFile(f, readFileSync(join(src, f), 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS));
-  }
-  return out;
-}
-const texts = appTexts();
+// @ts-expect-error plain JavaScript, shared with `npm run language`
+const texts = new Set(((await import('../../../scripts/app-texts.mjs')) as { appTexts: () => string[] }).appTexts());
+const OTHERS = import.meta.glob<{ phrases: string[] }>('./*/about.json', { eager: true, import: 'lastResort' });
 const marks = (s: string) => (s.match(/\{\d\}/g) ?? []).sort().join();
 
-describe.each([de, fr])('language pack $code', (pack) => {
+// Every folder is checked, so a new language is held to the same rules from its first day.
+const packs = (await Promise.all(LANGUAGES.map((l) => loadPack(l.code)))).filter((p) => p !== null);
+
+describe.each(packs)('language pack $code', (pack) => {
   const locales = Object.keys(pack.regions);
   const all = locales.flatMap((locale) => (['m', 'f'] as const).map((gender) => ({ locale, gender, ...buildContent(pack, { locale, gender }) })));
 
@@ -113,6 +100,10 @@ describe('regions', () => {
   it('Canada puts no space before a question mark, France does', () => {
     expect(button(of(fr, 'fr-CA'), 'f-day').label).toBe('Ta journée était bien?');
     expect(button(of(fr, 'fr-FR'), 'f-day').label).toBe('Ta journée était bien\u00a0?');
+  });
+
+  it('speaks from the built-in words if the app itself fails', () => {
+    for (const l of LANGUAGES.slice(1)) expect(OTHERS[`./${l.code}/about.json`]?.phrases.filter(Boolean), l.name).toHaveLength(6);
   });
 
   it('says du first and knows the way to Sie and back; gender changes how one speaks of oneself', () => {

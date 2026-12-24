@@ -8,15 +8,14 @@ import messages from './messages.json';
  * Boards never need tu or vous. Elsewhere tu comes first and vous is one tile away (D-031). [fatigué|fatiguée]
  * follows the person's own gender. Straight apostrophes here, so typed words match.
  */
-export const fr: LanguagePack = {
+const pack: LanguagePack = {
   code: 'fr',
   messages,
   address: { familiar: 'tu', polite: 'vous' },
   gendered: true,
   regions: {
-    'fr-FR': { name: 'France', keys: ['azertyuiop', 'qsdfghjklm', 'wxcvbnéèàç'], extra: "'-.?" },
+    'fr-FR': { keys: ['azertyuiop', 'qsdfghjklm', 'wxcvbnéèàç'], extra: "'-.?" },
     'fr-BE': {
-      name: 'Belgique',
       keys: ['azertyuiop', 'qsdfghjklm', 'wxcvbnéèàç'],
       extra: "'-.?",
       swaps: [
@@ -31,7 +30,6 @@ export const fr: LanguagePack = {
       ],
     },
     'fr-CH': {
-      name: 'Suisse',
       keys: ['qwertzuiop', 'asdfghjkl', 'yxcvbnméèàç'],
       extra: "'-.?",
       swaps: [
@@ -45,7 +43,6 @@ export const fr: LanguagePack = {
       ],
     },
     'fr-CA': {
-      name: 'Canada',
       keys: ['qwertyuiop', 'asdfghjkl', 'zxcvbnméèàç'],
       extra: "'-.?",
       swaps: [
@@ -193,3 +190,5 @@ export const fr: LanguagePack = {
   quadrants: ['abcdefg', 'hijklmn', 'opqrstu', 'vwxyz.?'],
   zones: "esaitnrulodcpmévqfbghjàxèyzçkw.?'-",
 };
+
+export default pack;

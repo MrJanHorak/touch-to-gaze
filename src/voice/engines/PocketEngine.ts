@@ -1,9 +1,10 @@
+import { voiceLanguage } from '../../i18n/packs';
 import { msg, t } from '../../i18n';
 import type { Engine } from 'pocket-tts-onnx/browser';
 import type { SpeakOptions, VoiceEngine } from '../../types/voice';
 import type { VoiceFile } from '../../storage/db';
 import { PcmPlayer, type AudioCtxLike } from '../pcmPlayer';
-import { voiceModelDir, ENGINE_LANGUAGES, parseVoiceManifest, speedVerdict, type SpeedResult, type SpeedVerdict, type VoiceModelManifest } from '../offlineVoiceModel';
+import { voiceModelDir, parseVoiceManifest, speedVerdict, type SpeedResult, type SpeedVerdict, type VoiceModelManifest } from '../offlineVoiceModel';
 
 /*
  * `local-wasm`: the offline voice (R-17, D-020). Kyutai Pocket TTS via pocket-tts-onnx,
@@ -174,7 +175,7 @@ export class PocketEngine implements VoiceEngine {
       const [{ Engine }, { default: PocketWorker }] = await Promise.all([import('pocket-tts-onnx/browser'), import('pocket-tts-onnx/worker?worker')]);
       const model = this.manifest.model.bytes + this.manifest.assets.bytes;
       const engine = await Engine.load({
-        language: ENGINE_LANGUAGES[language] ?? 'english',
+        language: voiceLanguage(language) ?? 'english',
         modelsUrl: url(voiceModelDir(language)),
         // These languages never need espeak (only the Hebrew path does); keep it same-origin anyway.
         espeakWasmUrl: url(`${voiceModelDir(language)}espeak-ng.wasm`),

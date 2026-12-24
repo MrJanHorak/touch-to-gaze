@@ -77,6 +77,7 @@ One folder, `src/i18n/packs/<language>/`, data only:
 
 | File | Holds |
 | --- | --- |
+| `about.json` | The language's own name, its regions, whether it is still a draft, the offline voice, and the emergency phrases. |
 | `messages.json` | App text. The key is the English text itself, so the code stays readable and a missing text falls back to English. |
 | `index.ts` | Boards (cell by cell, same places as English), phrases, words, message-bank rows, keyboards, regions. `{Kannst du|Können Sie}` marks address (not on boards), `[fier|fière]` the speaker's gender; a region lists only the words that differ. |
 | `words.json` | 60,000 words in four levels of frequency, for spelling and completion. Made by `scripts/build-word-lists.py`. |
@@ -85,10 +86,7 @@ One folder, `src/i18n/packs/<language>/`, data only:
 
 ## Adding a language
 
-1. Copy `packs/fr/`, translate, and add it to `packs/index.ts` and `packs/types.ts`.
-2. Add its typing rules in `src/prediction/language.ts` (joined words, compounds) and a word list.
-3. Add its few last-resort phrases in `src/components/LastResort.tsx`.
-4. Leave `draft: true` until the checklist above is done and signed off.
+Step by step, for people who don't program too: [ADDING-A-LANGUAGE.md](ADDING-A-LANGUAGE.md).
 
 ## How hard, by group
 

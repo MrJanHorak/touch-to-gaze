@@ -8,15 +8,14 @@ import messages from './messages.json';
  * Boards never need du or Sie: care requests use the infinitive ("Bitte absaugen"), short, polite
  * and right for everyone. Elsewhere du comes first and Sie is one tile away (D-031).
  */
-export const de: LanguagePack = {
+const pack: LanguagePack = {
   code: 'de',
   messages,
   address: { familiar: 'du', polite: 'Sie' },
   gendered: false,
   regions: {
-    'de-DE': { name: 'Deutschland', keys: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm,.?ß'], extra: '-' },
+    'de-DE': { keys: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm,.?ß'], extra: '-' },
     'de-AT': {
-      name: 'Österreich',
       keys: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm,.?ß'],
       extra: '-',
       swaps: [
@@ -31,7 +30,6 @@ export const de: LanguagePack = {
       ],
     },
     'de-CH': {
-      name: 'Schweiz',
       keys: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm,.?'],
       extra: "-'",
       swaps: [
@@ -199,3 +197,5 @@ export const de: LanguagePack = {
   quadrants: ['abcdefg', 'hijklmn', 'opqrstu', 'vwxyz.?'],
   zones: "enisratdhulcgmobwfkzüväpößjyxq.?-'",
 };
+
+export default pack;

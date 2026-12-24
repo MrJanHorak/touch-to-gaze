@@ -124,7 +124,8 @@ export function buildContent(p: LanguagePack, c: Choice): { content: Content; me
   const region = p.regions[c.locale] ?? Object.values(p.regions)[0]!;
   const say = (x: string) => phrase(x, c.gender, region.swaps);
   return {
-    messages: Object.fromEntries(Object.entries(p.messages).map(([en, x]) => [en, swapWords(x, region.swaps)])),
+    // Texts still empty in an unfinished pack show in English.
+    messages: Object.fromEntries(Object.entries(p.messages).filter(([, x]) => x).map(([en, x]) => [en, swapWords(x, region.swaps)])),
     content: {
       language: p.code,
       boards: boardsFrom(p, c, region),

@@ -19,8 +19,6 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 
 const REPO = 'thewh1teagle/pocket-tts-onnx';
-// Our language codes; the folders on Hugging Face have the same names.
-const LANGUAGES = ['en', 'de', 'fr'];
 const HUB = 'https://huggingface.co';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,8 +49,9 @@ async function download(url, to) {
 
 async function main() {
   const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['en'];
-  const unknown = wanted.filter((l) => !LANGUAGES.includes(l));
-  if (unknown.length) throw new Error(`unknown language: ${unknown.join(', ')} (choose from ${LANGUAGES.join(', ')})`);
+  // Our two-letter codes; the folders on Hugging Face have the same names.
+  const unknown = wanted.filter((l) => !/^[a-z]{2}$/.test(l));
+  if (unknown.length) throw new Error(`not a language code: ${unknown.join(', ')} (for example: de fr)`);
   const info = await (await fetch(`${HUB}/api/models/${REPO}/revision/main`)).json();
   const rev = info.sha;
   if (!rev) throw new Error(`could not resolve ${REPO} on Hugging Face`);
