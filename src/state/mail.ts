@@ -1,7 +1,8 @@
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { gmail } from '../send/gmail';
 import { speakableText } from '../send/mailText';
 import { SendError, type Mail, type SendProblem } from '../send/types';
+import { shrinkPhoto } from '../util/photo';
 import { voice } from '../voice/VoiceManager';
 import { getConnection } from './connection';
 import { getApp } from './store';
@@ -22,8 +23,17 @@ export interface MailState {
   checking: boolean;
   /** Why the last check did not work; shown only inside the list. */
   problem: SendProblem | null;
+  /** False: the script at Google is from before photos. */
+  canPhotos: boolean;
+  /** Photos of opened emails, by photoKey. */
+  photos: Record<string, Photo>;
+  /** Which photo of the opened email is shown large. */
+  photoAt: number;
 }
-export const MAIL_START: MailState = { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null };
+/** `offline`: comes when the internet is back; `format`: a kind this browser can't show. */
+export type Photo = { state: 'loading' | 'offline' | 'failed' | 'format' } | { state: 'ready'; url: string };
+export const photoKey = (mailId: string, i: number): string => `${mailId}/${i}`;
+export const MAIL_START: MailState = { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null, canPhotos: true, photos: {}, photoAt: 0 };
 
 export const CHECK_EVERY_MS = 5 * 60_000;
 
@@ -50,9 +60,11 @@ async function check(): Promise<boolean> {
   try {
     const connection = await getConnection();
     if (!connection) throw new SendError('old');
-    const list = await gmail.mail(connection, mail().list);
+    // After a new script was set up, emails with files are fetched afresh: they may have photos.
+    const { list: had, canPhotos: could } = mail();
+    const { mails: list, photos: canPhotos } = await gmail.mail(connection, could ? had : had.filter((m) => !m.files));
     if (getApp().settings.reading === 'off') return false; // turned off, or everything deleted, meanwhile
-    patch({ list, checkedAt: Date.now(), problem: null });
+    patch({ list, canPhotos, checkedAt: Date.now(), problem: null });
     if (getApp().settings.reading === 'agreed') getApp().updateSettings({ reading: 'on' });
     return true;
   } catch (err) {
@@ -75,17 +87,75 @@ export async function checkNow(): Promise<void> {
 
 export function openMail(id: string): void {
   patch({ openId: id });
+  void loadPhotos();
   const { settings, updateSettings } = getApp();
   if (!settings.mailSeen.includes(id)) updateSettings({ mailSeen: [...settings.mailSeen, id].slice(-300) });
 }
 export const openedMail = (s: MailState): Mail | undefined => s.shown.find((m) => m.id === s.openId);
 
 export function hearMail(m: Mail): void {
-  if (getApp().speaking) voice.stop();
-  else void voice.readAloud(speakableText(m.text || m.subject, t('(a link)')));
+  if (getApp().speaking) return voice.stop();
+  const photos = m.photos.length ? tn('There is {0} photo.', 'There are {0} photos.', m.photos.length) : '';
+  void voice.readAloud([speakableText(m.text || m.subject, t('(a link)')), photos].filter(Boolean).join('\n'));
 }
 
+/* ───────── Photos ───────── */
+
+/** The app stays on for days: only the latest photos are kept. */
+const KEEP_PHOTOS = 40;
+let loading = false;
+
+/** Load what is missing of the opened email, one after the other. Quiet when offline. */
+export async function loadPhotos(): Promise<void> {
+  if (loading) return;
+  loading = true;
+  try {
+    for (;;) {
+      const m = openedMail(mail());
+      const next = m?.photos.find((p) => !['ready', 'failed', 'format'].includes(mail().photos[photoKey(m.id, p.i)]?.state ?? ''));
+      if (!m || !next) return;
+      const key = photoKey(m.id, next.i);
+      if (navigator.onLine === false) return setPhotos(Object.fromEntries(m.photos.map((p) => [photoKey(m.id, p.i), mail().photos[photoKey(m.id, p.i)]?.state === 'ready' ? mail().photos[photoKey(m.id, p.i)]! : { state: 'offline' as const }])));
+      setPhotos({ [key]: { state: 'loading' } });
+      const result = await loadPhoto(m.id, next.i);
+      if (getApp().settings.reading === 'off') {
+        if (result.state === 'ready') URL.revokeObjectURL(result.url);
+        return;
+      }
+      setPhotos({ [key]: result });
+      if (result.state === 'offline') return;
+    }
+  } finally {
+    loading = false;
+  }
+}
+
+async function loadPhoto(mailId: string, i: number): Promise<Photo> {
+  let blob: Blob;
+  try {
+    const connection = await getConnection();
+    if (!connection) return { state: 'failed' };
+    blob = await gmail.photo(connection, mailId, i);
+  } catch (err) {
+    return { state: err instanceof SendError && (err.problem === 'offline' || err.problem === 'no-answer') ? 'offline' : 'failed' };
+  }
+  try {
+    return { state: 'ready', url: URL.createObjectURL(await shrinkPhoto(blob)) };
+  } catch {
+    return { state: 'format' };
+  }
+}
+
+function setPhotos(more: Record<string, Photo>): void {
+  const all = Object.entries({ ...Object.fromEntries(Object.entries(mail().photos).filter(([k]) => !(k in more))), ...more });
+  for (const [, p] of all.slice(0, -KEEP_PHOTOS)) if (p.state === 'ready') URL.revokeObjectURL(p.url);
+  patch({ photos: Object.fromEntries(all.slice(-KEEP_PHOTOS)) });
+}
+
+export const showPhoto = (at: number): void => patch({ photoAt: at });
+
 export function forgetMail(): void {
+  for (const p of Object.values(mail().photos)) if (p.state === 'ready') URL.revokeObjectURL(p.url);
   getApp().updateSettings({ reading: 'off', readingAt: null, mailSeen: [] });
   patch(MAIL_START);
 }
@@ -96,7 +166,10 @@ export function bootMail(): void {
   };
   due();
   setInterval(due, CHECK_EVERY_MS);
-  window.addEventListener('online', due);
+  window.addEventListener('online', () => {
+    due();
+    void loadPhotos();
+  });
   window.addEventListener('offline', () => patch({ problem: getApp().settings.reading === 'on' ? 'offline' : null }));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - (mail().checkedAt ?? 0) >= CHECK_EVERY_MS) due();

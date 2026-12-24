@@ -1,6 +1,6 @@
 import { formatDate, msg, t, tn } from '../i18n';
 import type { SendProblem } from '../send/types';
-import { allowReading, allowSending, choosePerson, closeSend, copyLinkForOtherDevice, copyScript, giveUp, goSend, openGuide, pasteLink, readMail, refreshPeople, sendNow, tryAgain, tryReading, turnReadingOff, turnSendingOff, type SendView } from '../state/send';
+import { allowReading, allowSending, choosePerson, chooseReading, closeSend, copyLinkForOtherDevice, copyScript, giveUp, goSend, openGuide, pasteLink, readMail, refreshPeople, sendNow, tryAgain, tryReading, turnReadingOff, turnSendingOff, type SendView } from '../state/send';
 import { checkNow, isNew, openedMail } from '../state/mail';
 import { useApp } from '../state/store';
 import { MailView } from './MailView';
@@ -8,6 +8,8 @@ import { farPlace, menuSize, TileMenu, type MenuItem } from './TileMenu';
 
 /** New emails, here and on the side tile. */
 export const NEW_MAIL = '#28455f';
+
+const READING_NOTE = () => t('Emails and photos from the people on the list appear here, large, and emails can be read aloud. For this, the script at Google may open the whole mailbox, but it passes on only recent emails from these people. Nothing of it is saved on this device.');
 
 /** Said before it happens, so the warning doesn't frighten anyone; and when it should. */
 const SETUP_NOTE = () => t('For a helper: the guide shows each step. On the way, Google warns that it hasn’t checked this app. That is expected with a script you add to your own account, and you can go on: you copied it here yourself.');
@@ -60,9 +62,15 @@ export function SendPanel() {
           { id: 'no', label: t('Not now'), act: () => goSend('off') },
           { id: 'allow', label: t('✓ Turn on sending'), bg: green, act: () => void allowSending() },
         ];
+      case 'choose':
+        return [
+          { id: 'only', label: t('Only send'), act: () => chooseReading(false) },
+          { id: 'both', label: t('Send and read'), sub: t('With photos'), bg: green, act: () => chooseReading(true) },
+          back('off'),
+        ];
       case 'setup':
         return [
-          back('off'),
+          back('choose'),
           ...steps({ id: 'paste', label: t('3. Paste the link'), sub: t('Copied from Google'), bg: green, act: () => void pasteLink() }),
         ];
       case 'people':
@@ -72,6 +80,7 @@ export function SendPanel() {
           back('people'),
           { id: 'refresh', label: t('↻ Get the list again'), sub: t('After changing the Google Sheet'), act: () => void refreshPeople() },
           reading === 'on' ? { id: 'read-off', label: t('Stop showing emails here'), act: turnReadingOff } : { id: 'read-on', label: t('Read emails here too ▸'), sub: t('For a helper, once'), act: () => goSend(reading === 'agreed' ? 'readSetup' : 'readConsent') },
+          ...(reading === 'on' && !mail.canPhotos ? [{ id: 'photos-on', label: t('Show photos too ▸'), sub: t('For a helper, once'), act: () => goSend('readSetup') }] : []),
           { id: 'device', label: t('Use on another device too'), sub: t('Copies the private link'), act: () => void copyLinkForOtherDevice() },
           { id: 'new', label: t('Set up again…'), sub: t('With another account'), act: () => goSend('setup') },
           { id: 'off', label: t('Turn sending off'), act: turnSendingOff },
@@ -97,6 +106,7 @@ export function SendPanel() {
           ...mail.shown.map((m) => ({ id: `m-${m.id}`, label: `${isNew(m, seen) ? '● ' : ''}${m.from.name}`, sub: `${when(m.at)} · ${m.subject || m.text.slice(0, 60)}`, bg: isNew(m, seen) ? NEW_MAIL : undefined, act: () => readMail(m.id) })),
           { id: 'manage', label: t('People and settings…'), act: () => goSend('manage') },
         ];
+      case 'photo':
       case 'mail': // it is gone, for example because everything was deleted
         return [back('inbox')];
       case 'checking':
@@ -125,6 +135,8 @@ export function SendPanel() {
     sent: t('✓ Sent to {0}', name),
     failed: t('Not sent to {0}', name),
     inbox: t('Emails from my people'),
+    photo: t('Emails from my people'),
+    choose: t('Read emails here too?'),
     mail: t('Emails from my people'),
     readConsent: t('Show emails here?'),
     readSetup: t('Set up reading emails'),
@@ -143,7 +155,9 @@ export function SendPanel() {
     failed: problem ? t(PROBLEMS[problem]) : '',
     inbox: mail.problem === 'offline' ? t('No internet right now. New emails come by themselves when it is back.') : mail.problem ? t('Gmail is not answering right now. The app keeps trying.') : !mail.shown.length ? t('No emails from the last two weeks.') : mail.checkedAt ? t('Last looked at {0}', time(mail.checkedAt)) : '',
     mail: ' ',
-    readConsent: t('Emails from the people on the list appear here in large text and can be read aloud. For this, the script at Google may open the whole mailbox, but it passes on only recent emails from these people. They are not saved on this device.'),
+    photo: ' ',
+    choose: READING_NOTE(),
+    readConsent: READING_NOTE(),
     readSetup: SETUP_NOTE(),
     readTry: ' ',
   }[view];
@@ -152,7 +166,7 @@ export function SendPanel() {
     <section aria-label={t('Send')} className="flex min-h-0 flex-col gap-2">
       <div className="flex shrink-0 flex-col rounded-2xl bg-panel px-4 py-1.5" role="status" data-rest>
         <span className="text-lg text-accent">{heading}</span>
-        <span className={['consent', 'readConsent', 'off', 'setup', 'readSetup'].includes(view) || view === 'failed' ? 'text-base leading-snug' : view === 'confirm' ? 'line-clamp-4 text-xl leading-snug' : 'line-clamp-2 text-lg leading-snug'}>{line || ' '}</span>
+        <span className={['consent', 'choose', 'readConsent', 'off', 'setup', 'readSetup'].includes(view) || view === 'failed' ? 'text-base leading-snug' : view === 'confirm' ? 'line-clamp-4 text-xl leading-snug' : 'line-clamp-2 text-lg leading-snug'}>{line || ' '}</span>
       </div>
       <div className="min-h-0 flex-1">
         <TileMenu name={heading} prefix="se" place={view} items={items} />

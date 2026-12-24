@@ -5,10 +5,10 @@ import { checkedLink, gmail, keyInLink, linkForOtherDevice, scriptFor } from './
 import { readableText, speakableText } from './mailText';
 
 /** Just enough of Google's Apps Script to run the real script here. */
-interface Fake { id: string; from: string; at?: number; text?: string; subject?: string; unread?: boolean; replyTo?: string }
+interface Fake { id: string; from: string; at?: number; text?: string; subject?: string; unread?: boolean; replyTo?: string; files?: { type: string; size: number }[] }
 function google(rows: string[][], quota = 100, inbox: Fake[] = [], script = scriptFor(KEY, true)) {
   const replies: string[] = [];
-  const message = (m: Fake) => ({ getId: () => m.id, getFrom: () => m.from, getReplyTo: () => m.replyTo ?? '', isDraft: () => false, isInTrash: () => false, isUnread: () => m.unread ?? true, getDate: () => new Date(m.at ?? Date.now()), getSubject: () => m.subject ?? 'Hi', getPlainBody: () => m.text ?? 'Hello', getAttachments: () => [], reply: (words: string) => replies.push(`${m.from}: ${words}`) });
+  const message = (m: Fake) => ({ getId: () => m.id, getFrom: () => m.from, getReplyTo: () => m.replyTo ?? '', isDraft: () => false, isInTrash: () => false, isUnread: () => m.unread ?? true, getDate: () => new Date(m.at ?? Date.now()), getSubject: () => m.subject ?? 'Hi', getPlainBody: () => m.text ?? 'Hello', getAttachments: () => (m.files ?? []).map((f) => ({ getContentType: () => f.type, getSize: () => f.size, getBytes: () => [1, 2, 250] })), reply: (words: string) => replies.push(`${m.from}: ${words}`) });
 
   const mails: { to: string; subject: string; body: string }[] = [];
   const cache = new Map<string, string>();
@@ -16,7 +16,7 @@ function google(rows: string[][], quota = 100, inbox: Fake[] = [], script = scri
     console: { error: () => {} },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s: string) => ({ s, setMimeType: () => ({ s }) }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheets: () => [{ getDataRange: () => ({ getDisplayValues: () => rows }) }] }) },
-    Utilities: { DigestAlgorithm: { SHA_256: 1 }, computeDigest: (_: number, s: string) => createHash('sha256').update(s).digest(), base64EncodeWebSafe: (b: Buffer) => b.toString('base64url') },
+    Utilities: { base64Encode: (b: number[]) => Buffer.from(b).toString('base64'), DigestAlgorithm: { SHA_256: 1 }, computeDigest: (_: number, s: string) => createHash('sha256').update(s).digest(), base64EncodeWebSafe: (b: Buffer) => b.toString('base64url') },
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
     CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => cache.set(k, v) }) },
     GmailApp: {
@@ -112,14 +112,31 @@ describe('reading, asked by the app', () => {
   beforeEach(() => (g = google(SHEET, 100, inbox)));
 
   it('shows recent emails from people on the list and nobody else, newest first', async () => {
-    const mails = await gmail.mail(AT, []);
+    const { mails, photos } = await gmail.mail(AT, []);
+    expect(photos).toBe(true);
     expect(mails.map((m) => [m.id, m.from.name, m.unread])).toEqual([['b', 'ben', false], ['a', 'Anna', true]]);
     expect(mails[1]).toMatchObject({ subject: 'Sunday', text: 'See you at three?' });
     // The next time only what is new is fetched, and what was read elsewhere is noticed.
     inbox[1]!.unread = false;
-    const again = await gmail.mail(AT, mails);
+    const { mails: again } = await gmail.mail(AT, mails);
     inbox[1]!.unread = true;
     expect(again[1]).toEqual({ ...mails[1], unread: false });
+  });
+
+  it('finds the photos in an email, without logos, and hands them over one by one', async () => {
+    g = google(SHEET, 100, [{ id: 'p', from: 'Anna <anna@example.com>', files: [{ type: 'image/png', size: 900 }, { type: 'image/jpeg', size: 3e6 }, { type: 'application/pdf', size: 9000 }, { type: 'image/heic', size: 2e6 }, { type: 'image/jpeg', size: 9e7 }] }, inbox[2]!]);
+    const { mails } = await gmail.mail(AT, []);
+    expect(mails[0]).toMatchObject({ files: 1, photos: [{ i: 1, type: 'image/jpeg' }, { i: 3, type: 'image/heic' }, { i: 4, type: 'image/jpeg' }] });
+    const photo = await gmail.photo(AT, 'p', 1);
+    expect([photo.type, ...new Uint8Array(await photo.arrayBuffer())]).toEqual(['image/jpeg', 1, 2, 250]);
+    await expect(gmail.photo(AT, 'p', 2)).rejects.toMatchObject({ problem: 'failed' }); // not a picture
+    await expect(gmail.photo(AT, 'p', 4)).rejects.toMatchObject({ problem: 'failed' }); // far too large
+    await expect(gmail.photo(AT, 'x', 0)).rejects.toMatchObject({ problem: 'person' }); // not from the list
+  });
+
+  it('still understands the script from before photos', async () => {
+    web.mockResolvedValueOnce(new Response(JSON.stringify({ app: 'touch-to-gaze', ok: true, mails: [{ id: 'a', from: '1', name: 'Anna', at: 1, text: 'x', files: 2, unread: true }] })));
+    expect(await gmail.mail(AT, [])).toMatchObject({ photos: false, mails: [{ files: 2, photos: [] }] });
   });
 
   it('needs the key; a script without reading says so', async () => {
@@ -159,6 +176,7 @@ describe('making an email pleasant to read', () => {
     ['On my way.\nSee you soon', 'On my way.\nSee you soon'],
     ['Le chat dort.\n\n\n\nBisous', 'Le chat dort.\n\nBisous'],
     ['> all quoted', '> all quoted'],
+    ['Look!\n[image: IMG_1.jpg]\nSoon', 'Look!\n\nSoon'],
   ])('%j', (raw, own) => expect(readableText(raw)).toBe(own));
   it('does not spell out web addresses', () => expect(speakableText('Look: https://example.com/a?b=c nice', '(a link)')).toBe('Look: (a link) nice'));
 });

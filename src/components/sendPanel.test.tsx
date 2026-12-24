@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { input } from '../input/InputManager';
 import { STARTER_BOARDS } from '../obf/starterBoards';
 import { wipePersonalData } from '../state/privacyActions';
-import { checkMail, MAIL_START } from '../state/mail';
-import { goSend, SEND_START, type SendView } from '../state/send';
+import { checkMail, loadPhotos, MAIL_START } from '../state/mail';
+import { goSend, openPhoto, SEND_START, type SendView } from '../state/send';
 import { getApp } from '../state/store';
 import * as store from '../storage/db';
 import { expectNoTraps, reachableBySwitch } from '../test/noTraps';
@@ -31,8 +31,8 @@ const pick = async (...ids: string[]) => {
   }
 };
 const until = (view: SendView) => act(async () => void (await vi.waitFor(() => expect(getApp().send.view).toBe(view), { timeout: 3000 })));
-const mails = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, unread: i < 2, from: `p${i % 2}`, name: `Person ${i % 2}`, at: Date.now() - i * 1000, subject: `Subject ${i}`, text: `Text ${i}. More.`, files: 0 }));
-const answerWith = (list: object[]) => web.mockImplementation(async (_url, init) => ok(String(init.body).includes('"mail"') ? { mails: list } : String(init.body).includes('"people"') ? { people } : {}));
+const mails = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, unread: i < 2, from: `p${i % 2}`, name: `Person ${i % 2}`, at: Date.now() - i * 1000, subject: `Subject ${i}`, text: `Text ${i}. More.`, photos: i === 2 ? [{ i: 0, type: 'image/jpeg', size: 1 }, { i: 3, type: 'image/jpeg', size: 1 }] : [], files: 0 }));
+const answerWith = (list: object[]) => web.mockImplementation(async (_url, init) => ok(String(init.body).includes('"photo"') ? { type: 'image/jpeg', data: 'AQID' } : String(init.body).includes('"mail"') ? { mails: list, version: 2 } : String(init.body).includes('"people"') ? { people } : {}));
 const readingOn = async () => {
   await ready();
   answerWith(mails);
@@ -69,6 +69,8 @@ describe('Send', () => {
     await pick('side-send', 'se-start');
     expect(r.el.textContent).toMatch(/Google sees them/);
     await pick('se-allow');
+    await until('choose');
+    await pick('se-only');
     await until('setup');
     await pick('se-paste');
     expect(getApp().notice).toMatch(/not the link/);
@@ -176,6 +178,61 @@ describe('Send', () => {
     expect(getApp().send.answering).toBeNull();
   });
 
+  it('choosing “send and read” at the start needs only one script', async () => {
+    const written: string[] = [];
+    vi.stubGlobal('ClipboardItem', undefined);
+    vi.stubGlobal('navigator', { clipboard: { readText: async () => LINK, writeText: async (s: string) => void written.push(s) }, onLine: true, language: 'en-US', languages: ['en-US'] });
+    answerWith(mails);
+    act(() => getApp().set({ utterance: '' }));
+    await pick('side-send', 'se-start', 'se-allow', 'se-both', 'se-copy');
+    await act(async () => void (await vi.waitFor(() => expect(written).toHaveLength(1))));
+    expect(written[0]).toMatch(/GmailApp/);
+    await pick('se-paste');
+    await until('people');
+    expect(getApp().settings.reading).toBe('on');
+    expect(getApp().mail.list).toHaveLength(5);
+  });
+
+  it('photos: large, one at a time, with Help, Pause and Speak still there; quiet when offline', async () => {
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 100, height: 100, close: () => {} }));
+    let n = 0;
+    URL.createObjectURL = () => `blob:${n++}`;
+    URL.revokeObjectURL = vi.fn();
+    await readingOn();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await pick('side-send', 'se-m-m2', 'se-photos');
+    expect(r.el.textContent).toMatch(/comes by itself/);
+    expect(web).not.toHaveBeenCalled();
+    online.mockRestore();
+    await act(async () => void (await loadPhotos()));
+    expect(asked().map((a) => [a.do, a.id, a.i])).toEqual([['photo', 'm2', 0], ['photo', 'm2', 3]]);
+    const shown = () => r.el.querySelector<HTMLImageElement>('section img')!;
+    expect([shown().getAttribute('src'), shown().alt]).toEqual(['blob:0', 'Photo 1 of 2 from Person 0']);
+    for (const id of ['ph-back', 'ph-help', 'ph-next', 'side-snooze', 'u-speak']) expect(input.registry.isLive(id)).toBe(true);
+    expect(input.registry.isLive('ph-prev')).toBe(false);
+    await pick('ph-next');
+    expect(shown().getAttribute('src')).toBe('blob:1');
+    await pick('ph-back');
+    expect(input.registry.isLive('cell-0-2')).toBe(true); // the board is back
+    await act(async () => void (await wipePersonalData()));
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+  });
+
+  it('an earlier script still works, and tells a helper how to get photos', async () => {
+    await readingOn();
+    web.mockImplementation(async () => ok({ mails: [{ ...mails[0], photos: undefined, files: 1 }] }));
+    await act(async () => void (await checkMail()));
+    await pick('side-send', 'se-m-m0');
+    expect(r.el.textContent).toMatch(/Show photos too/);
+    await pick('se-back', 'se-manage', 'se-photos-on', 'se-try');
+    await until('readSetup');
+    expect(getApp().notice).toMatch(/earlier script/);
+    answerWith([{ ...mails[0], photos: [{ i: 0, type: 'image/jpeg', size: 1 }] }]);
+    await pick('se-try');
+    await until('inbox');
+    expect(getApp().mail.list[0]!.photos).toHaveLength(1); // fetched afresh
+  });
+
   it('a new email never moves the list under the person’s eyes', async () => {
     await readingOn();
     await pick('side-send');
@@ -231,7 +288,7 @@ describe('Send', () => {
     expect(getApp().settings).toMatchObject({ reading: 'off', mailSeen: [] });
   });
 
-  const views: SendView[] = ['off', 'consent', 'setup', 'checking', 'people', 'manage', 'confirm', 'sending', 'sent', 'failed', 'inbox', 'mail', 'readConsent', 'readSetup', 'readTry'];
+  const views: SendView[] = ['off', 'consent', 'setup', 'checking', 'people', 'manage', 'confirm', 'sending', 'sent', 'failed', 'inbox', 'mail', 'readConsent', 'readSetup', 'readTry', 'choose'];
   for (const inputMode of INPUT_MODES) {
     it(`no touch-only traps in ${inputMode} mode`, async () => {
       await readingOn();
@@ -245,6 +302,12 @@ describe('Send', () => {
         expect(reachableBySwitch().has('side-snooze')).toBe(true);
         if (inputMode === 'webcam-gaze') expect(r.el.querySelectorAll('[data-target-id^="se-"]').length).toBeLessThanOrEqual(4);
       }
+      act(() => {
+        getApp().set({ mail: { ...getApp().mail, openId: 'm2' } });
+        openPhoto(1);
+      });
+      expectNoTraps(r.el);
+      expect(reachableBySwitch().has('ph-help')).toBe(true);
     });
   }
 });

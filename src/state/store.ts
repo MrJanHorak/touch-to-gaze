@@ -125,7 +125,7 @@ export const useApp = create<AppState>()((set) => ({
   storageProtection: null,
   listen: { open: false, view: 'home', now: null, state: 'stopped', tracks: [], found: { title: '', status: 'done', stations: [] }, shows: { title: '', status: 'done', list: [] }, episodes: { show: null, status: 'done', list: [], from: 'podcasts' } },
   send: { open: false, view: 'off', to: null, place: 0, message: null, problem: null, answering: null },
-  mail: { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null },
+  mail: { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null, canPhotos: true, photos: {}, photoAt: 0 },
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

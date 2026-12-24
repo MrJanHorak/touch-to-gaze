@@ -19,6 +19,12 @@ export interface OutgoingMessage {
   re?: string;
 }
 
+/** A photo in an email, not loaded yet: its place among the attachments. */
+export interface PhotoRef {
+  i: number;
+  type: string;
+}
+
 /** An email from someone on the list. */
 export interface Mail {
   id: string;
@@ -26,7 +32,8 @@ export interface Mail {
   at: number;
   subject: string;
   text: string;
-  /** Photos and files that can't be shown here yet. */
+  photos: PhotoRef[];
+  /** Attachments that can't be shown here. */
   files: number;
   /** Not read yet in the mailbox (the person or a helper may have read it on a phone). */
   unread: boolean;
@@ -64,5 +71,6 @@ export interface Sender {
 }
 export interface Reader {
   /** The newest emails from people on the list. `have`: those already here are not fetched again. */
-  mail(c: Connection, have: readonly Mail[]): Promise<Mail[]>;
+  mail(c: Connection, have: readonly Mail[]): Promise<{ mails: Mail[]; /** False: what is set up can't send photos yet. */ photos: boolean }>;
+  photo(c: Connection, mailId: string, i: number): Promise<Blob>;
 }

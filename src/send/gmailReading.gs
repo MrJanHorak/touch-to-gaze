@@ -3,6 +3,9 @@
 
 var DAYS = 14;
 var MOST = 20;
+/** Smaller pictures are mostly logos in signatures. */
+var SMALLEST_PHOTO = 6000;
+var LARGEST_PHOTO = 20000000;
 
 /** Run this once in the editor (choose it at the top, then Run), so Google asks for permission. */
 function allowReading() {
@@ -42,10 +45,30 @@ function mail(ask) {
       out.at = m.getDate().getTime();
       out.subject = String(m.getSubject() || '').slice(0, 200);
       out.text = String(m.getPlainBody() || '').slice(0, MAX_LENGTH);
-      out.files = m.getAttachments().length;
+      out.photos = [];
+      out.files = 0;
+      m.getAttachments().forEach(function (a, i) {
+        if (!isPicture(a)) out.files++;
+        else if (a.getSize() >= SMALLEST_PHOTO) out.photos.push({ i: i, type: a.getContentType(), size: a.getSize() });
+      });
       return out;
     }),
   };
+}
+
+function isPicture(a) {
+  return /^image\//.test(a.getContentType());
+}
+
+/** One photo, only from an email by someone in the Sheet. */
+function photo(ask) {
+  if (!KEY) return { ok: false, error: 'key' };
+  var m = GmailApp.getMessageById(String(ask.id));
+  var from = addressOf(m.getFrom());
+  if (!people().some(function (p) { return p.email.toLowerCase() === from; })) return { ok: false, error: 'person' };
+  var a = m.getAttachments()[Number(ask.i)];
+  if (!a || !isPicture(a) || a.getSize() > LARGEST_PHOTO) return { ok: false, error: 'failed' };
+  return { ok: true, type: a.getContentType(), data: Utilities.base64Encode(a.getBytes()) };
 }
 
 /** "Anna <anna@example.com>" or just the address. */

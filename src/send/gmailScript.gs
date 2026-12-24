@@ -14,6 +14,8 @@
 /** Filled in when the app copies this script. With a key, the link alone is not enough. */
 var KEY = '';
 var MAX_LENGTH = 10000;
+/** 2: photos. The app says so when a newer script would help. */
+var VERSION = 2;
 
 /** Opening the link in a browser shows whether it works. No names are shown. */
 function doGet() {
@@ -28,12 +30,14 @@ function doPost(e) {
     else if (ask.do === 'people') answer = { ok: true, people: people().map(function (p) { return { id: p.id, name: p.name }; }) };
     else if (ask.do === 'send') answer = send(ask);
     else if (ask.do === 'mail' && typeof mail === 'function') answer = mail(ask);
+    else if (ask.do === 'photo' && typeof photo === 'function') answer = photo(ask);
     else answer = { ok: false, error: 'old' };
   } catch (err) {
     console.error(err);
     answer = { ok: false, error: 'failed' };
   }
   answer.app = 'touch-to-gaze';
+  answer.version = VERSION;
   return ContentService.createTextOutput(JSON.stringify(answer)).setMimeType(ContentService.MimeType.JSON);
 }
 

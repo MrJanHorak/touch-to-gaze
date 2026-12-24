@@ -1,8 +1,8 @@
-# Preparar el envío (para un ayudante)
+# Preparar el envío y la lectura (para un ayudante)
 
 [Deutsch](EMAIL-SETUP.de.md) · [English](EMAIL-SETUP.md) · [Français](EMAIL-SETUP.fr.md)
 
-Después, la persona podrá enviar por correo lo que escribe, sin ayuda, a la gente que elijan juntos. Lo preparas una sola vez. Lleva unos 10 minutos y no cuesta nada.
+Después, la persona podrá enviar por correo lo que escribe, sin ayuda, a la gente que elijan juntos. Si quieres, también podrá leer sus correos y ver sus fotos. **Un solo script lo hace todo.** Lo preparas una sola vez. Lleva unos 10 minutos y no cuesta nada.
 
 **Necesitas:** una cuenta de Gmail (mejor la de la propia persona: así los correos salen de ella y las respuestas le llegan a ella) y el ordenador o la tableta donde está Touch to Gaze. Esta parte es más fácil en un ordenador.
 
@@ -30,11 +30,12 @@ Esos nombres se verán en los botones. **Pon también tu propio correo**, para l
 ## 2. Pegar el script
 
 1. En Touch to Gaze, elige **Enviar**, después **Preparar el envío**, lee la página y elige **Activar el envío**.
-2. Elige **2. Copiar el script**. La aplicación le pone una clave secreta, así que cópialo solo desde la aplicación.
-3. En la hoja de Google, abre el menú **Extensiones → Apps Script** (Extensions). Se abre otra pestaña.
-4. Borra todo lo que hay en el recuadro grande y pega.
-5. Arriba a la izquierda pone *Proyecto sin título* (Untitled project). Haz clic y llámalo **Touch to Gaze**, para reconocerlo en las preguntas de Google.
-6. Haz clic en el icono **Guardar** (un disquete pequeño).
+2. Elige **Solo enviar**, o **Enviar y leer** para ver también los correos y las fotos en la aplicación. [Lo que permites con esto](#read) se explica más abajo. Puedes cambiarlo después.
+3. Elige **2. Copiar el script**. La aplicación le pone una clave secreta, así que cópialo solo desde la aplicación.
+4. En la hoja de Google, abre el menú **Extensiones → Apps Script** (Extensions). Se abre otra pestaña.
+5. Borra todo lo que hay en el recuadro grande y pega.
+6. Arriba a la izquierda pone *Proyecto sin título* (Untitled project). Haz clic y llámalo **Touch to Gaze**, para reconocerlo en las preguntas de Google.
+7. Haz clic en el icono **Guardar** (un disquete pequeño).
 
 ## 3. Activarlo
 
@@ -42,7 +43,7 @@ Esos nombres se verán en los botones. **Pon también tu propio correo**, para l
 2. Junto a *Seleccionar tipo*, haz clic en la rueda dentada y elige **App web** o **Aplicación web** (Web app).
 3. Pon **Ejecutar como** (Execute as) en **Yo** y el **acceso** (Who has access) en **Cualquier usuario** (Anyone).
 4. Haz clic en **Implementar**, después en **Autorizar acceso** (Authorize access), y elige la misma cuenta de Gmail.
-5. Ahora llega **el aviso de Google. No te preocupes, es normal**: la parte siguiente te guía clic a clic. Permites que el script envíe correos y lea solo esta hoja. No puede leer los correos de la persona (eso se decide aparte, más abajo).
+5. Ahora llega **el aviso de Google. No te preocupes, es normal**: la parte siguiente te guía clic a clic. Con *Solo enviar*, permites que el script envíe correos y lea solo esta hoja; no puede leer los correos de la persona. Con *Enviar y leer*, Google pide acceso a todo el buzón: [por qué, y qué hace el script con eso](#read).
 6. Copia el enlace de **App web**. Termina en `/exec`.
 
 <a name="aviso"></a>
@@ -78,13 +79,17 @@ En el paso 3, Google muestra una página con una señal de advertencia: **«Goog
 
 ## Leer también los correos en la aplicación
 
-Es opcional. Los correos de las personas de la lista aparecen entonces en Touch to Gaze, con letra grande. La persona puede escucharlos en voz alta y responder. Haz primero los pasos 1 a 4 y comprueba que el envío funciona.
+Es opcional. Los correos de las personas de la lista aparecen en Touch to Gaze, con letra grande, y sus fotos lo más grandes posible. La persona puede escuchar los correos en voz alta y responder.
 
-**Lo que permites con esto:** Google no tiene un permiso para «solo los correos de estas personas». Por eso el script recibe acceso a todo el buzón, y la pregunta de Google suena inquietante: habla de leer, enviar e incluso eliminar. El script solo pasa correos de las personas de la hoja, de las últimas dos semanas, y no cambia ni borra nada. [Aquí puedes leerlo](../src/send/gmailReading.gs) (en inglés). Si prefieres no hacerlo, el envío funciona sin esto.
+**Lo que permites con esto:** Google no tiene un permiso para «solo los correos de estas personas». Por eso el script recibe acceso a todo el buzón, y la pregunta de Google suena inquietante: habla de leer, enviar e incluso eliminar. El script solo pasa correos y fotos de las personas de la hoja, de las últimas dos semanas, y no cambia ni borra nada. [Aquí puedes leerlo](../src/send/gmailReading.gs) (en inglés). Si prefieres no hacerlo, el envío funciona sin esto.
 
-1. En la aplicación, elige **Enviar → Personas y ajustes… → Leer también los correos aquí**, lee la página y elige **Mostrar los correos aquí**. Después elige **2. Copiar el script**.
+**¿Elegiste *Enviar y leer* en el paso 2?** Entonces no hay que hacer nada más.
+
+**¿Hasta ahora solo envías, o preparaste la lectura antes de que hubiera fotos?** Entonces hay que cambiar el script una vez:
+
+1. En la aplicación, elige **Enviar** (o **Mensajes**) **→ Personas y ajustes…**, y después **Leer también los correos aquí** o **Mostrar también las fotos**. Si la aplicación lo pregunta, elige **Mostrar los correos aquí**. Después elige **2. Copiar el script**.
 2. Abre la hoja de Google y **Extensiones → Apps Script**. Borra todo lo que hay en el recuadro grande, pega y haz clic en **Guardar**.
-3. Arriba, en la lista de funciones, elige **allowReading** y haz clic en **Ejecutar** (Run). Google vuelve a pedir permiso, con [el mismo aviso](#aviso): aquí también es normal.
+3. Solo si la lectura es nueva: arriba, en la lista de funciones, elige **allowReading** y haz clic en **Ejecutar** (Run). Google vuelve a pedir permiso, con [el mismo aviso](#aviso): aquí también es normal.
 4. Haz clic en **Implementar → Gestionar implementaciones** o **Administrar implementaciones** (Manage deployments), y después en el **lápiz**. En **Versión**, elige **Nueva versión** y luego **Implementar**. El enlace sigue siendo el mismo. (No uses aquí *Nueva implementación*: el enlace sería otro.)
 5. En la aplicación, elige **3. Probar**. Aparecen los correos.
 
@@ -93,7 +98,8 @@ Es opcional. Los correos de las personas de la lista aparecen entonces en Touch 
 - La aplicación mira cada 5 minutos mientras está abierta, y enseguida al empezar, cuando vuelve internet y cuando se abre *Mensajes*. Un correo nuevo se ve en el botón *Mensajes*. Nada salta a la pantalla.
 - Sin internet, todo lo demás sigue igual. Los correos que ya han llegado se pueden leer hasta que se cierra la aplicación.
 - Se leen con la voz del dispositivo, no con la de la persona, para que nadie las confunda.
-- Las fotos y los archivos todavía no se ven aquí. El correo dice cuántos hay.
+- Fotos: abre el correo y elige **Ver fotos**. *Ayuda* y *Pausar la mirada* siguen en la pantalla. Otros archivos adjuntos, como los PDF, solo se abren en Gmail.
+- Algunas fotos de iPhone (HEIC) y las muy grandes no se pueden mostrar aquí. Se pueden ver en Gmail.
 - Una respuesta va solo a quien escribió, no a otros destinatarios.
 
 ## Más adelante

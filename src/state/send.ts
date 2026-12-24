@@ -4,12 +4,12 @@ import { guideUrl } from '../send/guides';
 import { SendError, type Connection, type Mail, type OutgoingMessage, type Person, type SendProblem } from '../send/types';
 import { getConnection, keyForScript, saveConnection, withKey } from './connection';
 import { closeListen } from './listen';
-import { checkMail, checkWhenOpened, forgetMail, isNew, openMail, showNewest } from './mail';
+import { checkMail, checkWhenOpened, forgetMail, isNew, loadPhotos, openMail, showNewest, showPhoto } from './mail';
 import { getApp } from './store';
 
 /* Send (R-28, D-036): the person sends what they wrote, by themselves, to someone they chose. */
 
-export type SendView = 'off' | 'consent' | 'setup' | 'checking' | 'people' | 'manage' | 'confirm' | 'sending' | 'sent' | 'failed' | 'inbox' | 'mail' | 'readConsent' | 'readSetup' | 'readTry';
+export type SendView = 'off' | 'consent' | 'setup' | 'checking' | 'people' | 'manage' | 'confirm' | 'sending' | 'sent' | 'failed' | 'inbox' | 'mail' | 'readConsent' | 'readSetup' | 'readTry' | 'photo' | 'choose';
 
 export interface SendState {
   open: boolean;
@@ -63,6 +63,12 @@ export const goSend = (view: SendView): void => {
 export function readMail(id: string): void {
   openMail(id);
   goSend('mail');
+}
+/** Large, with Help and Pause still there. */
+export function openPhoto(at: number): void {
+  showPhoto(at);
+  goSend('photo');
+  void loadPhotos();
 }
 /** Back to the keyboard to write; choosing the tile again leads to "Send this to …?". */
 export function answerMail(m: Mail): void {
@@ -122,7 +128,12 @@ export async function allowSending(): Promise<void> {
   // Turned off earlier and back on: nothing to set up again.
   const c = await getConnection();
   if (c) await connect(c);
-  else goSend('setup');
+  else goSend('choose');
+}
+/** Asked before the script is copied, so one script and one visit to Google are enough. */
+export function chooseReading(also: boolean): void {
+  getApp().updateSettings(also ? { reading: 'agreed', readingAt: Date.now() } : { reading: 'off', readingAt: null });
+  goSend('setup');
 }
 
 export function turnSendingOff(): void {
@@ -187,6 +198,7 @@ async function connect(connection: Connection): Promise<void> {
     if (!getApp().settings.sendConsent) return;
     await saveConnection(connection);
     getApp().updateSettings({ sendPeople: people });
+    if (getApp().settings.reading === 'agreed') await checkMail();
     back(people.length ? 'people' : 'setup');
     if (!people.length) notice(t('Connected, but the list is empty. Write names and email addresses in the Google Sheet, then try again.'));
   } catch (err) {
@@ -213,9 +225,11 @@ export async function tryReading(firstTry = false): Promise<void> {
   patch({ view: 'readTry' });
   const works = await checkMail();
   if (state().view !== 'readTry') return;
-  goSend(works ? 'inbox' : 'readSetup');
-  if (!works && !firstTry) {
-    const { problem } = getApp().mail;
+  // Working, but without photos: the helper came here to change that.
+  const done = works && (firstTry || getApp().mail.canPhotos);
+  goSend(done ? 'inbox' : 'readSetup');
+  if (!done && !firstTry) {
+    const problem = works ? 'old' : getApp().mail.problem;
     // An earlier script doesn't know the question and answers "failed".
     notice(problem === 'no-answer' ? t('Google did not answer. Check that you ran “allowReading” and gave permission, as the guide shows, then try again.') : whyNot(problem === 'failed' ? 'old' : problem));
   }

@@ -17,7 +17,9 @@ export function readableText(raw: string): string {
     .slice(0, at)
     .split('\n')
     .filter((l) => !/^\s*>/.test(l))
-    .join('\n');
+    .join('\n')
+    // Gmail's stand-in for a picture in the text; the picture itself is shown.
+    .replace(/\[(?:image|cid):[^\]\n]*\]/gi, '');
   const tidy = (s: string) => s.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
   // Someone may write below or between the quoted lines: then show it all rather than nothing.
   return tidy(own) || tidy(text);

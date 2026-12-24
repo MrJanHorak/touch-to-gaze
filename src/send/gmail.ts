@@ -13,6 +13,8 @@ export const GMAIL_HOSTS = ['https://script.google.com', 'https://script.googleu
 
 /** Google can take several seconds to wake a script up. */
 export const TIMEOUT_MS = 40_000;
+const PHOTO_TIMEOUT_MS = 90_000;
+export const MAX_PHOTOS = 20;
 export const MAX_PEOPLE = 60;
 
 /** The script to paste at Google. The part that reads is left out unless wanted, so Google doesn't ask for more than is needed. */
@@ -32,7 +34,7 @@ export const linkForOtherDevice = ({ link, key }: Connection): string => (key ? 
 
 const PROBLEMS: readonly SendProblem[] = ['limit', 'person', 'old', 'failed'];
 
-async function ask({ link, key }: Connection, body: object): Promise<Record<string, unknown>> {
+async function ask({ link, key }: Connection, body: object, timeout = TIMEOUT_MS): Promise<Record<string, unknown>> {
   if (navigator.onLine === false) throw new SendError('offline');
   let answer: unknown;
   try {
@@ -44,7 +46,7 @@ async function ask({ link, key }: Connection, body: object): Promise<Record<stri
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeout),
     });
     answer = await r.json();
   } catch {
@@ -70,9 +72,15 @@ export const gmail: Sender & Reader = {
     await ask(c, { do: 'send', to: to.id, text, id, ...(re ? { re } : {}) });
   },
   async mail(c, have) {
-    const { mails } = await ask(c, { do: 'mail', have: have.map((m) => m.id) });
+    const { mails, version } = await ask(c, { do: 'mail', have: have.map((m) => m.id) });
     if (!Array.isArray(mails)) throw new SendError('no-answer');
-    return mails.map((m) => checkedMail(m, have)).filter((m) => m !== null);
+    const photos = typeof version === 'number' && version >= 2;
+    return { mails: mails.map((m) => checkedMail(m, have)).filter((m) => m !== null), photos };
+  },
+  async photo(c, mailId, i) {
+    const { data, type } = await ask(c, { do: 'photo', id: mailId, i }, PHOTO_TIMEOUT_MS);
+    if (typeof data !== 'string' || typeof type !== 'string' || !/^image\//.test(type)) throw new SendError('failed');
+    return new Blob([Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))], { type });
   },
 };
 
@@ -81,7 +89,7 @@ function checkedMail(raw: unknown, have: readonly Mail[]): Mail | null {
   const m = raw as Record<string, unknown>;
   const unread = m.unread === true;
   const known = have.find((x) => x.id === m.id);
-  if (known) return { ...known, unread };
+  if (known && m.from === undefined) return { ...known, unread };
   if (typeof m.id !== 'string' || typeof m.from !== 'string' || typeof m.name !== 'string' || typeof m.at !== 'number') return null;
   return {
     id: m.id,
@@ -89,6 +97,7 @@ function checkedMail(raw: unknown, have: readonly Mail[]): Mail | null {
     at: m.at,
     subject: typeof m.subject === 'string' ? m.subject.trim() : '',
     text: readableText(typeof m.text === 'string' ? m.text : ''),
+    photos: Array.isArray(m.photos) ? m.photos.filter((p) => Number.isInteger(p?.i) && typeof p?.type === 'string').slice(0, MAX_PHOTOS).map(({ i, type }) => ({ i, type })) : [],
     files: typeof m.files === 'number' ? m.files : 0,
     unread,
   };

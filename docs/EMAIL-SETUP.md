@@ -1,8 +1,8 @@
-# Setting up Send (for a helper)
+# Setting up Send and Read (for a helper)
 
 [Deutsch](EMAIL-SETUP.de.md) · [Español](EMAIL-SETUP.es.md) · [Français](EMAIL-SETUP.fr.md)
 
-After this, the person can send what they write as an email, by themselves, to the people they choose. You set it up once. It takes about 10 minutes and costs nothing.
+After this, the person can send what they write as an email, by themselves, to the people they choose. If you like, they can also read the emails and see the photos these people send. **One script does it all.** You set it up once. It takes about 10 minutes and costs nothing.
 
 **You need:** a Gmail account (the person's own is best, so the emails come from them and the answers go to them), and the computer or tablet that runs Touch to Gaze. A computer is easier for this part.
 
@@ -28,11 +28,12 @@ The names are what the person will see on the buttons. **Put your own address in
 ## 2. Put the script in
 
 1. In Touch to Gaze, choose **Send**, then **Set up sending**, read the page and choose **Turn on sending**.
-2. Choose **2. Copy the script**. The app puts a secret key into it, so please copy it from the app and not from anywhere else.
-3. Back in the Google Sheet, open the menu **Extensions → Apps Script**. A new tab opens.
-4. Delete everything in the large box, and paste.
-5. At the top left it says *Untitled project*. Click it and call it **Touch to Gaze**, so you recognize it in Google's questions.
-6. Click the **Save** icon (a small disk).
+2. Choose **Only send**, or **Send and read** to see emails and photos in the app too. [What reading allows](#read) is explained below. You can change this later.
+3. Choose **2. Copy the script**. The app puts a secret key into it, so please copy it from the app and not from anywhere else.
+4. Back in the Google Sheet, open the menu **Extensions → Apps Script**. A new tab opens.
+5. Delete everything in the large box, and paste.
+6. At the top left it says *Untitled project*. Click it and call it **Touch to Gaze**, so you recognize it in Google's questions.
+7. Click the **Save** icon (a small disk).
 
 ## 3. Switch it on
 
@@ -40,7 +41,7 @@ The names are what the person will see on the buttons. **Put your own address in
 2. Next to *Select type*, click the gear and choose **Web app**.
 3. Set **Execute as** to **Me**, and **Who has access** to **Anyone**.
 4. Click **Deploy**, then **Authorize access**, and choose the same Gmail account.
-5. Now comes **Google's warning. Don't worry, it is expected**: the next part goes through it click by click. You are allowing the script to send email and to read this one Sheet. It cannot read the person's email (that is a separate choice, further down).
+5. Now comes **Google's warning. Don't worry, it is expected**: the next part goes through it click by click. With *Only send* you allow the script to send email and to read this one Sheet, and it cannot read the person's email. With *Send and read*, Google asks for the whole mailbox: [why, and what the script does with it](#read).
 6. Copy the **Web app** link. It ends in `/exec`.
 
 ## Google's warning: what it means
@@ -74,13 +75,17 @@ In step 3, Google shows a page with a warning sign: **"Google hasn't verified th
 
 ## Read emails in the app too
 
-Optional. Emails from the people on the list then appear in Touch to Gaze, in large text. The person can have them read aloud and answer them. Do steps 1 to 4 first and check that sending works.
+Optional. Emails from the people on the list appear in Touch to Gaze, in large text, and their photos as large as the screen allows. The person can have the emails read aloud and answer them.
 
-**What this allows:** Google has no permission for "only emails from these people". The script therefore gets access to the whole mailbox, and Google's question sounds alarming: it lists reading, sending and even deleting email. The script itself only passes on emails from people in the Sheet, from the last two weeks, and it changes and deletes nothing. [You can read it here.](../src/send/gmailReading.gs) If you would rather not, sending works without it.
+**What this allows:** Google has no permission for "only emails from these people". The script therefore gets access to the whole mailbox, and Google's question sounds alarming: it lists reading, sending and even deleting email. The script itself only passes on emails and photos from people in the Sheet, from the last two weeks, and it changes and deletes nothing. [You can read it here.](../src/send/gmailReading.gs) If you would rather not, sending works without it.
 
-1. In the app, choose **Messages** (or **Send**) **→ People and settings… → Read emails here too**, read the page, and choose **Show emails here**. Then choose **2. Copy the script**.
+**You chose *Send and read* in step 2?** Then there is nothing more to do.
+
+**You only send so far, or you set up reading before there were photos?** Then the script needs to be replaced once:
+
+1. In the app, choose **Messages** (or **Send**) **→ People and settings…**, then **Read emails here too** or **Show photos too**. If the app asks, choose **Show emails here**. Then choose **2. Copy the script**.
 2. Open the Google Sheet, then **Extensions → Apps Script**. Delete everything in the large box, paste, and click **Save**.
-3. At the top, choose **allowReading** in the list of functions and click **Run**. Google asks for permission again, with [the same warning](#googles-warning-what-it-means): it is expected here too.
+3. Only if reading is new: at the top, choose **allowReading** in the list of functions and click **Run**. Google asks for permission again, with [the same warning](#googles-warning-what-it-means): it is expected here too.
 4. Click **Deploy → Manage deployments**, then the **pencil**. Under **Version**, choose **New version**, then **Deploy**. The link stays the same. (Please don't use *New deployment* here: it would make a different link.)
 5. Back in the app, choose **3. Try it**. The emails appear.
 
@@ -89,7 +94,8 @@ Optional. Emails from the people on the list then appear in Touch to Gaze, in la
 - The app looks every 5 minutes while it is open, and at once when it starts, when the internet comes back and when *Messages* is opened. A new email shows as a sign on the *Messages* tile. Nothing pops up over what the person is doing.
 - Without internet, everything else goes on as usual. Emails that have already arrived stay readable until the app is closed.
 - Emails are read aloud in the device's voice, not the person's own, so nobody mistakes them for the person speaking.
-- Photos and files don't show here yet. The email says how many there are.
+- Photos: open the email and choose **See photos**. *Help* and *Pause* stay on the screen. Other attachments, such as PDFs, open only in Gmail.
+- Some photos from iPhones (HEIC) and very large ones can't be shown here. They can be seen in Gmail.
 - An answer goes only to the person who wrote, not to others who got the same email.
 
 ## Later

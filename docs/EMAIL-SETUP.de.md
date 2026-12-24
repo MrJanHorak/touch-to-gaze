@@ -1,8 +1,8 @@
-# Senden einrichten (für eine Hilfsperson)
+# Senden und Lesen einrichten (für eine Hilfsperson)
 
 [English](EMAIL-SETUP.md) · [Español](EMAIL-SETUP.es.md) · [Français](EMAIL-SETUP.fr.md)
 
-Danach kann die Person selbst als E-Mail senden, was sie schreibt, und zwar an Menschen, die ihr auswählt. Du richtest es einmal ein. Das dauert etwa 10 Minuten und kostet nichts.
+Danach kann die Person selbst als E-Mail senden, was sie schreibt, und zwar an Menschen, die ihr auswählt. Wenn du möchtest, kann sie auch deren E-Mails lesen und ihre Fotos sehen. **Ein einziges Skript macht das alles.** Du richtest es einmal ein. Das dauert etwa 10 Minuten und kostet nichts.
 
 **Du brauchst:** ein Gmail-Konto (am besten das der Person selbst: Dann kommen die E-Mails von ihr, und die Antworten gehen an sie) und den Computer oder das Tablet, auf dem Touch to Gaze läuft. Am Computer geht dieser Teil leichter.
 
@@ -30,11 +30,12 @@ Die Namen stehen später auf den Tasten. **Trage auch deine eigene Adresse ein**
 ## 2. Das Skript einfügen
 
 1. Wähle in Touch to Gaze **Senden**, dann **Senden einrichten**, lies die Seite und wähle **Senden einschalten**.
-2. Wähle **2. Skript kopieren**. Die App setzt einen geheimen Schlüssel ein. Kopiere das Skript deshalb bitte nur aus der App.
-3. Öffne in der Google-Tabelle das Menü **Erweiterungen → Apps Script** (Extensions). Ein neuer Tab geht auf.
-4. Lösche alles, was im großen Feld steht, und füge das Kopierte ein.
-5. Oben links steht *Unbenanntes Projekt* (Untitled project). Klicke darauf und nenne es **Touch to Gaze**, damit du es in Googles Fragen wiedererkennst.
-6. Klicke auf das Symbol **Speichern** (eine kleine Diskette).
+2. Wähle **Nur senden** oder **Senden und lesen**, wenn E-Mails und Fotos auch in der App erscheinen sollen. [Was du damit erlaubst](#read), steht weiter unten. Du kannst es später ändern.
+3. Wähle **2. Skript kopieren**. Die App setzt einen geheimen Schlüssel ein. Kopiere das Skript deshalb bitte nur aus der App.
+4. Öffne in der Google-Tabelle das Menü **Erweiterungen → Apps Script** (Extensions). Ein neuer Tab geht auf.
+5. Lösche alles, was im großen Feld steht, und füge das Kopierte ein.
+6. Oben links steht *Unbenanntes Projekt* (Untitled project). Klicke darauf und nenne es **Touch to Gaze**, damit du es in Googles Fragen wiedererkennst.
+7. Klicke auf das Symbol **Speichern** (eine kleine Diskette).
 
 ## 3. Einschalten
 
@@ -42,7 +43,7 @@ Die Namen stehen später auf den Tasten. **Trage auch deine eigene Adresse ein**
 2. Klicke neben *Typ auswählen* auf das Zahnrad und wähle **Web-App** oder **Webanwendung** (Web app).
 3. Stelle **Ausführen als** (Execute as) auf **Ich** und **Zugriff** (Who has access) auf **Jeder** (Anyone).
 4. Klicke auf **Bereitstellen**, dann auf **Zugriff autorisieren** (Authorize access), und wähle dasselbe Gmail-Konto.
-5. Jetzt kommt **Googles Warnung. Keine Sorge, sie ist zu erwarten:** Der nächste Abschnitt führt dich Klick für Klick hindurch. Du erlaubst dem Skript, E-Mails zu senden und diese eine Tabelle zu lesen. Die E-Mails der Person kann es nicht lesen (das ist eine eigene Entscheidung, weiter unten).
+5. Jetzt kommt **Googles Warnung. Keine Sorge, sie ist zu erwarten:** Der nächste Abschnitt führt dich Klick für Klick hindurch. Bei *Nur senden* erlaubst du dem Skript, E-Mails zu senden und diese eine Tabelle zu lesen; die E-Mails der Person kann es nicht lesen. Bei *Senden und lesen* fragt Google nach dem ganzen Postfach: [warum, und was das Skript damit tut](#read).
 6. Kopiere den Link unter **Web-App**. Er endet mit `/exec`.
 
 <a name="warnung"></a>
@@ -78,13 +79,17 @@ In Schritt 3 zeigt Google eine Seite mit einem Warnzeichen: **„Google hat dies
 
 ## E-Mails auch in der App lesen
 
-Wenn du möchtest: E-Mails von den Personen auf der Liste erscheinen dann in Touch to Gaze, in großer Schrift. Die Person kann sie sich vorlesen lassen und beantworten. Mache zuerst die Schritte 1 bis 4 und prüfe, ob das Senden klappt.
+Wenn du möchtest: E-Mails von den Personen auf der Liste erscheinen in Touch to Gaze, in großer Schrift, und ihre Fotos so groß wie möglich. Die Person kann sich die E-Mails vorlesen lassen und sie beantworten.
 
-**Was du damit erlaubst:** Google kennt keine Erlaubnis „nur E-Mails von diesen Personen“. Das Skript bekommt deshalb Zugriff auf das ganze Postfach, und Googles Frage klingt beunruhigend: Sie nennt Lesen, Senden und sogar Löschen. Das Skript selbst gibt nur E-Mails von Personen aus der Tabelle weiter, aus den letzten zwei Wochen, und es ändert und löscht nichts. [Hier steht, was es tut](../src/send/gmailReading.gs) (auf Englisch). Wenn du das nicht möchtest: Senden geht auch ohne.
+**Was du damit erlaubst:** Google kennt keine Erlaubnis „nur E-Mails von diesen Personen“. Das Skript bekommt deshalb Zugriff auf das ganze Postfach, und Googles Frage klingt beunruhigend: Sie nennt Lesen, Senden und sogar Löschen. Das Skript selbst gibt nur E-Mails und Fotos von Personen aus der Tabelle weiter, aus den letzten zwei Wochen, und es ändert und löscht nichts. [Hier steht, was es tut](../src/send/gmailReading.gs) (auf Englisch). Wenn du das nicht möchtest: Senden geht auch ohne.
 
-1. Wähle in der App **Senden → Personen und Einstellungen … → E-Mails auch hier lesen**, lies die Seite und wähle **E-Mails hier zeigen**. Wähle dann **2. Skript kopieren**.
+**Du hast in Schritt 2 *Senden und lesen* gewählt?** Dann ist nichts weiter zu tun.
+
+**Bisher wird nur gesendet, oder das Lesen wurde eingerichtet, bevor es Fotos gab?** Dann muss das Skript einmal ersetzt werden:
+
+1. Wähle in der App **Senden** (oder **Nachrichten**) **→ Personen und Einstellungen …**, dann **E-Mails auch hier lesen** oder **Auch Fotos zeigen**. Fragt die App nach, wähle **E-Mails hier zeigen**. Wähle dann **2. Skript kopieren**.
 2. Öffne die Google-Tabelle, dann **Erweiterungen → Apps Script**. Lösche alles im großen Feld, füge das Kopierte ein und klicke auf **Speichern**.
-3. Wähle oben in der Liste der Funktionen **allowReading** und klicke auf **Ausführen** (Run). Google fragt noch einmal um Erlaubnis, mit [derselben Warnung](#warnung): Sie ist auch hier zu erwarten.
+3. Nur wenn das Lesen neu ist: Wähle oben in der Liste der Funktionen **allowReading** und klicke auf **Ausführen** (Run). Google fragt noch einmal um Erlaubnis, mit [derselben Warnung](#warnung): Sie ist auch hier zu erwarten.
 4. Klicke auf **Bereitstellen → Bereitstellungen verwalten** (Manage deployments), dann auf den **Stift**. Wähle bei **Version** die Option **Neue Version** und dann **Bereitstellen**. Der Link bleibt gleich. (Bitte nicht *Neue Bereitstellung*: Das ergäbe einen anderen Link.)
 5. Wähle in der App **3. Ausprobieren**. Die E-Mails erscheinen.
 
@@ -93,7 +98,8 @@ Wenn du möchtest: E-Mails von den Personen auf der Liste erscheinen dann in Tou
 - Die App sieht alle 5 Minuten nach, solange sie offen ist, und sofort beim Start, wenn das Internet wieder da ist und wenn *Nachrichten* geöffnet wird. Eine neue E-Mail zeigt sich auf der Taste *Nachrichten*. Nichts springt ins Bild.
 - Ohne Internet läuft alles andere weiter. Schon angekommene E-Mails bleiben lesbar, bis die App geschlossen wird.
 - Vorgelesen wird mit der Stimme des Geräts, nicht mit der eigenen Stimme der Person, damit niemand sie verwechselt.
-- Fotos und Dateien erscheinen hier noch nicht. Die E-Mail sagt, wie viele es sind.
+- Fotos: E-Mail öffnen und **Fotos ansehen** wählen. *Hilfe* und *Blickpause* bleiben auf dem Bildschirm. Andere Anhänge, zum Beispiel PDFs, lassen sich nur in Gmail öffnen.
+- Manche Fotos von iPhones (HEIC) und sehr große Fotos lassen sich hier nicht zeigen. In Gmail sind sie zu sehen.
 - Eine Antwort geht nur an die Person, die geschrieben hat, nicht an andere Empfänger.
 
 ## Später
