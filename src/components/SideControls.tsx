@@ -1,3 +1,4 @@
+import { toggleListen } from '../state/listen';
 import { useApp } from '../state/store';
 import { openSettings, snooze, toggleMyVoice } from '../state/actions';
 import { isOwnVoice } from '../state/messageBank';
@@ -12,6 +13,7 @@ export function SideControls() {
   const status = useApp((s) => s.driverStatus);
   const recordings = useApp((s) => s.bankClips.filter(isOwnVoice).length);
   const editing = useApp((s) => s.editor !== null);
+  const listen = useApp((s) => s.listen);
   const onMyVoice = useApp((s) => s.boardStack.some(isMyVoiceBoard));
   return (
     <aside className="flex min-h-0 w-[15vw] min-w-40 flex-col gap-2">
@@ -55,6 +57,24 @@ export function SideControls() {
           <span className="text-3xl">⚙</span>
           <span>Settings</span>
           <span className="text-sm font-normal text-muted">{INPUT_MODE_LABELS[mode]}</span>
+        </span>
+      </Tile>
+      {/* Below Settings, so nothing that was here before has moved. */}
+      <Tile
+        id="side-listen"
+        label={listen.open ? 'Back to the keyboard' : 'Listen to music or radio'}
+        group="side"
+        groupOrder={900}
+        order={3}
+        preview="listen"
+        selected={listen.open}
+        disabled={editing}
+        onActivate={toggleListen}
+        className="h-[16vh] min-h-24 text-xl"
+      >
+        <span className="pointer-events-none flex min-w-0 flex-col items-center gap-1 px-1">
+          <span>{listen.open ? '⌨ Keyboard' : '♪ Listen'}</span>
+          {listen.now && <span className="line-clamp-1 text-sm font-normal text-muted">{listen.state === 'playing' ? listen.now.title : 'Paused'}</span>}
         </span>
       </Tile>
       <CameraIndicator />

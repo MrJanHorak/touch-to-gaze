@@ -1,6 +1,9 @@
 import { useApp } from '../../state/store';
 import { requiresCoarseKeyboard } from '../../input/geometry';
 import { isTyping } from '../../state/boardEditor';
+import { closeListen } from '../../state/listen';
+import { ErrorBoundary } from '../ErrorBoundary';
+import { ListenPanel } from '../ListenPanel';
 import { BoardEditorPanel } from '../BoardEditorPanel';
 import { QwertyKeyboard } from './QwertyKeyboard';
 import { QuadrantZoomKeyboard } from './QuadrantZoomKeyboard';
@@ -15,7 +18,14 @@ export function KeyboardArea() {
   const gazeStyle = useApp((s) => s.settings.gazeKeyboard);
   const pointerStyle = useApp((s) => s.settings.pointerKeyboard);
   const editor = useApp((s) => s.editor);
+  const listening = useApp((s) => s.listen.open);
   if (editor && !isTyping(editor)) return <BoardEditorPanel e={editor} />;
+  if (listening && !editor)
+    return (
+      <ErrorBoundary onError={closeListen}>
+        <ListenPanel />
+      </ErrorBoundary>
+    );
   // Head pointer and eye trackers may choose larger keys; coarse webcam gaze never gets QWERTY.
   const style = requiresCoarseKeyboard(mode) ? gazeStyle : mode === 'head' || mode === 'precision-dwell' ? pointerStyle : 'qwerty';
   if (style === 'qwerty') return <QwertyKeyboard />;

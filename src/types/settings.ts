@@ -1,3 +1,4 @@
+import type { Station } from '../media/radio';
 import type { InputMode } from './input';
 import type { VoiceEngineId } from './voice';
 
@@ -72,6 +73,15 @@ export interface Settings {
   /** Message bank: how many recordings to suggest per day before resting (D-015). */
   bankDailyGoal: number;
 
+  /** Volume of music and radio, separate from the voice. */
+  mediaVolume: number;
+  /** Radio uses the internet, so only after an informed yes (R-30); asked again on every device. */
+  radioConsent: boolean;
+  radioConsentAt: number | null;
+  /** Two-letter country for station lists; null = from the browser's language. */
+  radioCountry: string | null;
+  radioFavourites: Station[];
+
   /** When a backup was last saved from this device (D-026). */
   lastBackupAt: number | null;
 
@@ -121,6 +131,11 @@ export const DEFAULT_SETTINGS: Settings = {
   gazeCalibrationPoints: 9,
   bankDailyGoal: 10,
   lastBackupAt: null,
+  mediaVolume: 0.5,
+  radioConsent: false,
+  radioConsentAt: null,
+  radioCountry: null,
+  radioFavourites: [],
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   offlineVoiceName: null,

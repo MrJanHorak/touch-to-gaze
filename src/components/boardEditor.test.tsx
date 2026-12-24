@@ -24,6 +24,8 @@ const pick = async (...ids: string[]) => {
     await act(async () => {
       input.activate(id, 'switch');
       await new Promise((ok) => setTimeout(ok, 5));
+      // Wait for saving too (a read after the write in the same store), however busy the machine is.
+      await (await store.db()).transaction(['boards', 'boardVersions'], 'readwrite').done;
     });
   }
 };

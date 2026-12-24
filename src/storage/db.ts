@@ -26,7 +26,18 @@ interface TtgDB extends DBSchema {
   /** Phrases generated ahead of time in the person's offline voice (D-022). Synthetic; wiped with clips. */
   prepared: { key: string; value: PreparedPhrase; indexes: { byVoice: string } };
   /** Earlier versions of boards, so no edit or deletion is ever final (D-027). */
+  /** The person's own music files (D-028). */
+  tracks: { key: string; value: Track };
   boardVersions: { key: string; value: BoardVersion; indexes: { byBoard: string } };
+}
+
+export interface TrackMeta {
+  id: string;
+  title: string;
+  addedAt: number;
+}
+export interface Track extends TrackMeta {
+  blob: Blob;
 }
 
 export interface BoardVersion {
@@ -74,7 +85,7 @@ export interface VoiceFile {
 export type VoiceConsentBy = 'self' | 'helper-with-permission' | 'earlier-wishes';
 
 const DB_NAME = 'touch-to-gaze';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 let dbPromise: Promise<IDBPDatabase<TtgDB>> | null = null;
 
@@ -94,6 +105,7 @@ export function db(): Promise<IDBPDatabase<TtgDB>> {
       if (oldVersion < 4) d.createObjectStore('voices', { keyPath: 'id' });
       if (oldVersion < 5) d.createObjectStore('prepared', { keyPath: 'key' }).createIndex('byVoice', 'voiceKey');
       if (oldVersion < 6) d.createObjectStore('boardVersions', { keyPath: 'key' }).createIndex('byBoard', 'boardId');
+      if (oldVersion < 7) d.createObjectStore('tracks', { keyPath: 'id' });
     },
     blocking(_current, _blocked, event) {
       // A newer version of the app was opened in another tab: let go, so that one can start.
@@ -160,6 +172,27 @@ export async function saveBoards(c: { put: ObfBoard[]; remove?: string[]; earlie
 /** Newest first. */
 export async function listBoardVersions(): Promise<BoardVersion[]> {
   return (await (await db()).getAll('boardVersions')).sort((a, b) => b.savedAt - a.savedAt);
+}
+
+/* The person's own music */
+export async function addTracks(ts: Track[]): Promise<void> {
+  const tx = (await db()).transaction('tracks', 'readwrite');
+  await Promise.all([...ts.map((t) => tx.store.put(t)), tx.done]);
+}
+export async function getTrack(id: string): Promise<Track | undefined> {
+  return (await db()).get('tracks', id);
+}
+export async function deleteTrack(id: string): Promise<void> {
+  await (await db()).delete('tracks', id);
+}
+/** Titles in the order they were added, one at a time so big files aren't all in memory together. */
+export async function listTracks(): Promise<TrackMeta[]> {
+  const out: TrackMeta[] = [];
+  for (let c = await (await db()).transaction('tracks').store.openCursor(); c; c = await c.continue()) {
+    const { id, title, addedAt } = c.value;
+    out.push({ id, title, addedAt });
+  }
+  return out.sort((a, b) => a.addedAt - b.addedAt);
 }
 
 /* Message bank clips */

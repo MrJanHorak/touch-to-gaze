@@ -57,13 +57,14 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | --- | --- | --- | --- |
 | R-31 | Everything personal can be saved to one file and restored on another device without technical help beyond choosing a file. | A lost device must not mean a lost voice. | ✅ D-026 |
 | R-24 | Boards are Open Board Format `open-board-0.1`; `.obf` and `.obz` import/export round-trip including audio. | No vendor lock-in; boards travel between apps. | ✅ D-027 (pictures are kept in the file but not shown yet) |
+| R-33 | People can use the app in their own language, with phrases that fit their culture, not a word-for-word translation. | Studies show lists don't carry over by translation. | ⬜ plan in `docs/LANGUAGES.md` (D-029) |
 | R-32 | The person can change their own boards, in every input mode, without a helper; nothing they change is ever lost for good. | Their words, their choice. | ✅ D-027 |
 
 ## Autonomy (D-019)
 
 | ID | Requirement | Why | Status |
 | --- | --- | --- | --- |
-| R-25 | The person can choose and control music, radio, podcasts and video themselves, from the same layout and with every input mode. | Long hours alone; dignity and choice. Established AAC suites (Grid 3, TD Control) include this. | ⬜ |
+| R-25 | The person can choose and control music, radio, podcasts and video themselves, from the same layout and with every input mode. | Long hours alone; dignity and choice. Established AAC suites (Grid 3, TD Control) include this. | 🟡 own music and radio (D-028); podcasts and video to do |
 | R-26 | While watching, controls stay out of the way: hidden until a deliberate gesture (long look at a corner or the two-step wake), so watching never presses anything. | Midas touch; Windows eye control pauses for the same reason. | ⬜ |
 | R-27 | Help and Pause stay reachable on top of any media or site, at fixed positions. | Safety must never depend on leaving a video. | ⬜ |
 | R-28 | The person can write messages and email with the app's keyboard and prediction, and send them themselves. | Independence and privacy. | ⬜ |

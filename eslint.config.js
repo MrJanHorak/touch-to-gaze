@@ -28,5 +28,5 @@ export default ts.config(
   },
   { files: ['src/components/**'], ignores: ['**/*.test.tsx'], rules: limit(noStorage) },
   { files: ['src/{input,vision,voice,state,storage}/**'], rules: limit(noComponents) },
-  { files: ['src/{prediction,obf,messageBank,types,storage,backup,util}/**'], rules: limit(noComponents, noState) },
+  { files: ['src/{prediction,obf,messageBank,types,storage,backup,util,media}/**'], rules: limit(noComponents, noState) },
 );

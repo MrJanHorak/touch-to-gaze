@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { requiresCoarseKeyboard } from '../input/geometry';
 import { allowed, BUTTON_COLOURS, buttonAt } from '../obf/edit';
 import { buttonText } from '../obf/validate';
 import {
@@ -25,41 +24,17 @@ import { isOwnVoice } from '../state/messageBank';
 import { useApp } from '../state/store';
 import type { BoardVersion } from '../storage/db';
 import { voice } from '../voice/VoiceManager';
-import { Tile } from './Tile';
+import { TileMenu, type MenuItem } from './TileMenu';
 
-interface Item {
-  id: string;
-  label: string;
-  sub?: string;
-  bg?: string;
-  disabled?: boolean;
-  selected?: boolean;
-  act: () => void;
-}
-
-/**
- * The editor's menus, in the keyboard's place (D-027). Every menu is the same grid of
- * tiles: eight at a time, or four large ones for webcam gaze, with More for the rest.
- */
+/** The board editor's menus, in the keyboard's place (D-027). */
 export function BoardEditorPanel({ e }: { e: EditorState }) {
-  const coarse = requiresCoarseKeyboard(useApp((s) => s.settings.inputMode));
-  const items = useItems(e);
-  const [page, setPage] = useState(0);
   const file = useRef<HTMLInputElement>(null);
-  const place = `${e.step}|${e.boardId}|${String(e.cell)}`;
-  useEffect(() => setPage(0), [place]);
-
-  const size = coarse ? 4 : 8;
-  const paged = items.length > size;
-  const per = paged ? size - 1 : size;
-  const pages = Math.max(1, Math.ceil(items.length / per));
-  const at = Math.min(page, pages - 1);
-  const shown = items.slice(at * per, at * per + per);
-  // More keeps the last place on every page, so it can be selected again without looking for it.
-  if (paged) shown.push(...Array<Item>(per - shown.length).fill({ id: '', label: '', act: () => {} }), { id: 'more', label: at < pages - 1 ? 'More ▸' : '◂ First page', sub: `${at + 1} of ${pages}`, act: () => setPage(at < pages - 1 ? at + 1 : 0) });
-
+  const items = useItems(e).map((it) =>
+    // Browsers open a file picker only from a real tap or click, so this one is for a helper.
+    it.id === 'open-file' ? { ...it, act: () => file.current?.click() } : it,
+  );
   return (
-    <section aria-label="Edit the board" className={`grid min-h-0 grid-cols-2 gap-3 ${coarse ? 'grid-rows-2' : 'grid-rows-4'}`}>
+    <div className="min-h-0">
       <input
         ref={file}
         type="file"
@@ -73,37 +48,12 @@ export function BoardEditorPanel({ e }: { e: EditorState }) {
           if (f) void openShared(f);
         }}
       />
-      {shown.map((it, i) =>
-        it.id ? (
-          <Tile
-            key={it.id}
-            id={`ed-${it.id}`}
-            label={it.sub ? `${it.label}, ${it.sub}` : it.label}
-            group={`ed-r${Math.floor(i / 2)}`}
-            groupOrder={400 + Math.floor(i / 2)}
-            order={i % 2}
-            preview={it.label}
-            disabled={it.disabled}
-            selected={it.selected}
-            bg={it.bg}
-            // Browsers open a file picker only from a real tap or click, so this one is for a helper.
-            onActivate={it.id === 'open-file' ? () => file.current?.click() : it.act}
-            className="text-[clamp(1rem,1.7vw,1.6rem)]"
-          >
-            <span className="pointer-events-none flex min-w-0 flex-col items-center px-1">
-              <span className="line-clamp-2">{it.label}</span>
-              {it.sub && <span className="line-clamp-1 text-sm font-normal text-muted">{it.sub}</span>}
-            </span>
-          </Tile>
-        ) : (
-          <div key={`empty-${i}`} aria-hidden />
-        ),
-      )}
-    </section>
+      <TileMenu name="Edit the board" prefix="ed" place={`${e.step}|${e.boardId}|${String(e.cell)}`} items={items} />
+    </div>
   );
 }
 
-function useItems(e: EditorState): Item[] {
+function useItems(e: EditorState): MenuItem[] {
   const boards = useApp((s) => s.boards);
   const clips = useApp((s) => s.bankClips);
   const home = useApp((s) => s.settings.rootBoardId);

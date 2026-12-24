@@ -1,3 +1,4 @@
+import { checkedStation, isCountry } from '../media/radio';
 import { DEFAULT_SETTINGS, DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG, LEGACY_WISH_LABELS, type Settings } from '../types/settings';
 
 /*
@@ -15,6 +16,8 @@ export const DEVICE_SETTINGS = [
   'inputMode',
   'cameraConsent',
   'cameraConsentAt',
+  'radioConsent',
+  'radioConsentAt',
   'headInvertX',
   'viewingDistanceCm',
   'pxPerCm',
@@ -62,6 +65,9 @@ const CHECKS: Record<Exclude<keyof Settings, (typeof DEVICE_SETTINGS)[number]>, 
   rate: between(0.5, 2),
   rootBoardId: (v) => typeof v === 'string',
   showPointer: bool,
+  mediaVolume: between(0.1, 1),
+  radioCountry: (v) => v === null || isCountry(v),
+  radioFavourites: (v) => Array.isArray(v) && v.length <= 40 && v.every((s) => checkedStation(s) !== null),
 };
 
 /** The settings that go into a backup. Words the person kept are private speech: only with `includeSaid`. */

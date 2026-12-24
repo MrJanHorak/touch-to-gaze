@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Backup and restore done (D-026). Board editor and sharing done (D-027). Next: real-world testing and Watch & Listen; ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
+**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Backup and restore done (D-026). Board editor and sharing done (D-027); own music and radio done (D-028). Next: real-world testing, podcasts and video, and the first language pack (D-029); ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -56,9 +56,11 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
 Goal: the person can choose what to watch, hear and say to whom, on their own, without leaving the safety of the app (D-019, R-25–R-30). Rules for every item: Help and Pause stay on top at fixed positions; while watching, controls hide until a deliberate gesture; nothing private is logged or shown to caregivers; each networked service is opt-in with a consent screen and its host added to the CSP.
 
 ### A. Inside the app (no installs)
-- [ ] *Watch & Listen* area in the keyboard region's slot (board positions unchanged), opened from a side tile
+- [x] *Listen* area in the keyboard region's slot (board positions unchanged), opened from a side tile (D-028)
+- [x] Internet radio with favourites (opt-in, no account); local music files; music drops low while speaking
+  - [ ] Owner: try real radio stations (the live directory could not be reached from the build environment)
 - [ ] YouTube via the IFrame Player API: big play/pause, back/forward 10 s, volume, next; favourites list built from Tiles
-- [ ] Internet radio and podcasts (RSS) with favourites; local music and video files from the device
+- [ ] Podcasts (RSS) with favourites; local video files from the device
 - [ ] Spotify via the Web Playback SDK: Premium only; Development Mode allows 5 authorised users per developer, so a family registers its own app (document the steps); show a plain message for non-Premium accounts
 - [ ] Watching mode: controls hidden; bring back with a long look at a corner or the two-step wake; auto-pause when no face is seen (reuse the tracker)
 - [ ] Messages: write with the app keyboard + prediction, then hand off via the system share sheet / `mailto:` / `sms:`; recent recipients as Tiles
@@ -142,3 +144,4 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 5. ✅ **DECIDED 2026-12-15: keep gaze calibration between sessions** (owner: "the easiest option for the ALS user"). See D-013.
 6. ✅ **DECIDED 2026-12-23 (D-020): family-first voice, made on the device with Pocket TTS.** VoxCPM (owner's `voiceover-automation` + `voxcpm-realtime`) and ElevenLabs stay as optional upgrades.
 7. **Where to host the voice model for families** (new, D-020). The model file is ~177 MB, larger than many free static hosts accept for a single file. Options: (a) download it from Hugging Face on first use (a public file download; no personal data is sent, but it is a third-party request and needs its host in the CSP and a line in the privacy notes); (b) an object store on the app's own domain (e.g. Cloudflare R2 behind the same domain); (c) a desktop build that ships the files. Decide before the first public release.
+8. **First language pack and its reviewers** (new, D-029). Which language first, and who can review it: a native-speaking speech therapist and someone living with ALS/MND or their family? Spanish, French, German, Italian and Portuguese are easiest because the offline own voice supports them. Evidence and plan: `docs/LANGUAGES.md`.

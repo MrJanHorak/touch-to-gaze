@@ -37,7 +37,7 @@
 | `src/input/` | `InputManager`, `TargetRegistry`, `DwellController`, `Scanner`, `geometry`, `smoothing`, `drivers/*` |
 | `src/voice/` | `VoiceManager` (fallback chain), `engines/*` |
 | `src/prediction/` | Offline abbreviation expansion, word completion, usage learning |
-| `src/storage/db.ts` | IndexedDB schema (v6, additive upgrades only) and helpers, privacy wipe |
+| `src/storage/db.ts` | IndexedDB schema (v7, additive upgrades only) and helpers, privacy wipe |
 | `src/state/` | `store.ts` (zustand), `actions.ts` (all user-visible behaviour) |
 | `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |
 | `src/vision/` | `MediaPipeTracker` (one camera + FaceLandmarker, shared, ref-counted), pure maths: `headPose`, `gazeFeatures`, `gazeCalibration` |
@@ -45,6 +45,7 @@
 | `src/messageBank/` | Phrase library, daily planner, audio helpers (WAV, trim, level), linking rules, microphone recorder, generated "My voice" board |
 | `src/state/messageBank.ts` | Recordings and progress: keep, link to boards, typed-message lookup, export zip, privacy wipe |
 | `src/obf/edit.ts`, `share.ts`, `colour.ts` | Changing boards, .obf / .obz files, readable colours (pure); `src/state/boardEditor.ts` runs the editor on the main screen (D-027) |
+| `src/media/`, `src/state/listen.ts` | Music player (drops low while speaking) and radio directory (pure); Listen screen logic (D-028) |
 | `src/backup/` | Backup file format and checks, and which settings travel (pure); `src/state/backup.ts` saves and restores (D-026) |
 | `src/state/recovery.ts`, `ErrorBoundary`, `SafeBoard`, `LastResort` | Keeping speech available after a display error (D-025) |
 | `src/state/gazePositions.ts` | Saved gaze calibrations per position (load, pick, rename, forget, persist); rules in `src/vision/gazeProfiles.ts` |

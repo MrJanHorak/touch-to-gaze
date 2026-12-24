@@ -11,6 +11,7 @@ import { runGazeCalibration, runQuickCheck } from './state/gazeCalibrationFlow';
 import { loadMessageBank, relinkRecordings } from './state/messageBank';
 import { bootOfflineVoice } from './state/voiceActions';
 import { bootPreparation } from './state/preparation';
+import { bootListen } from './state/listen';
 import { bootStorageProtection } from './state/storageProtection';
 import type { ObfBoard } from './types/obf';
 
@@ -60,6 +61,7 @@ export async function boot(): Promise<void> {
   // In the background: the device voice speaks until the offline voice is ready.
   bootOfflineVoice();
   bootPreparation();
+  void bootListen();
   // The English word list (for spelling help) loads after the first screen.
   void loadDictionary();
 

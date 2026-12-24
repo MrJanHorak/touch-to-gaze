@@ -49,7 +49,7 @@ Node 22+. No backend. No environment variables required.
 
 - TypeScript strict (`noUncheckedIndexedAccess` on). No `any` without a comment explaining why.
 - Pure logic (dwell, scanning, geometry, prediction, OBF parsing) lives in framework-free modules with unit tests beside them (`*.test.ts`). UI components stay thin.
-- Layers (enforced by `eslint.config.js`): screens reach storage only through `src/state`; `prediction`, `obf`, `messageBank`, `types` and `storage` never import app state; nothing below the screens imports a component.
+- Layers (enforced by `eslint.config.js`): screens reach storage only through `src/state`; `prediction`, `obf`, `messageBank`, `media`, `backup`, `types` and `storage` never import app state; nothing below the screens imports a component.
 - New full-screen parts get their own `ErrorBoundary` in `App.tsx` and an entry in `state/recovery.ts` (D-025).
 - State: one zustand store (`src/state/store.ts`). User-visible behaviour lives in `src/state/actions.ts` so every input mode triggers identical logic.
 - Tailwind v4 with theme tokens in `src/index.css` (`ink`, `panel`, `tile`, `text`, `muted`, `accent`, `scan`, `danger`). Dark, low-glare by default; avoid pure white and saturated large areas.

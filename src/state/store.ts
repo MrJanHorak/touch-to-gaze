@@ -71,6 +71,9 @@ export interface AppState {
   /** Whether the browser promised not to clear this device's recordings by itself (null = not checked yet). */
   storageProtection: import('../storage/persist').StorageProtection | null;
 
+  /** Music and radio (D-028). */
+  listen: import('./listen').ListenState;
+
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
 
@@ -111,6 +114,7 @@ export const useApp = create<AppState>()((set) => ({
   autoFix: null,
   editor: null,
   storageProtection: null,
+  listen: { open: false, view: 'home', now: null, state: 'stopped', tracks: [], found: { title: '', status: 'done', stations: [] } },
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
