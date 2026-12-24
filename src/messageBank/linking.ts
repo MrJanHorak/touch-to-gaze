@@ -56,7 +56,7 @@ export const clipSoundId = (clipId: string): string => `ttg-clip-${clipId}`;
  */
 export function linkClip(board: ObfBoard, phrases: string[], clipId: string): ObfBoard | null {
   const wanted = new Set(phrases.map(normalizePhrase).filter(Boolean));
-  const hits = board.buttons.filter((b) => !b.action && !b.load_board && buttonPhrases(b).some((p) => wanted.has(p)));
+  const hits = board.buttons.filter((b) => !b.action && !b.load_board && !b.ext_ttg_clip_chosen && buttonPhrases(b).some((p) => wanted.has(p)));
   if (!hits.length) return null;
   const soundId = clipSoundId(clipId);
   const ids = new Set(hits.map((b) => b.id));
@@ -76,7 +76,7 @@ export function unlinkClip(board: ObfBoard, clipId: string): ObfBoard | null {
   if (!(board.sounds ?? []).some((s) => s.id === soundId)) return null;
   const buttons = board.buttons.map((b) => {
     if (b.sound_id !== soundId) return b;
-    const { sound_id: _drop, ...rest } = b;
+    const { sound_id: _drop, ext_ttg_clip_chosen: _chosen, ...rest } = b;
     return rest;
   });
   return { ...board, buttons, sounds: (board.sounds ?? []).filter((s) => s.id !== soundId) };

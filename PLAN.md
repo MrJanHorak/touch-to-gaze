@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Backup and restore done (D-026). Next: real-world testing, the board editor (with `.obf` / `.obz` import and export) and Watch & Listen; ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
+**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Safety review done (D-025). Backup and restore done (D-026). Board editor and sharing done (D-027). Next: real-world testing and Watch & Listen; ElevenLabs (own key, optional) moves to the end. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -74,14 +74,11 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 
 ## Stage 3 — Accessibility & OBF audit ⬜
 
-- [ ] `.obf` import/export; `.obz` (JSZip) import/export with bundled images + sound clips; round-trip tests (R-24)
-- [ ] Board editor operable without fine touch (add/rename/recolour cells, bind clips). Requested by the owner 2026-12-16 ("should people be able to make their own boards?" → yes). Design notes:
-  - Two ways in: *quick edit* on the board itself for the person (long dwell on a cell → change words / pick a recording / move / remove), and a fuller editor for family and SLPs.
-  - Everything from Tiles; typing uses the app's own keyboard (no text fields).
-  - New boards start from a template (4×4 with Yes / No / Back / Snooze / Speak already in their usual cells), so muscle memory survives custom boards (R-01).
-  - Pin a recording from *My voice* onto any board.
-  - Undo for every change; never lose a board (keep the previous version).
-  - Export / import `.obf` / `.obz` so an SLP can prepare boards elsewhere (R-24).
+- [x] `.obf` / `.obz` import and export with sounds, round-trip tests (R-24, D-027). Pictures are kept in the file; **showing them on buttons is still to do**.
+- [x] **Board editor (R-32, D-027):** on the main screen in every input mode; words, short name, recording, colour, link to a board, move / swap, remove; new boards from a template; rename, home board, delete; undo and earlier versions; share with or without recordings
+  - [ ] Owner: make a board by head pointer only, and say where it felt slow
+  - [ ] A speech therapist opens a board made here in another AAC app, and sends one back
+  - [ ] Change the grid size (fewer, larger buttons); starting ideas for new boards
 - [ ] Audit: every drawer/modal fully navigable by switch and webcam gaze, no traps (R-12); automated test that walks scan groups through every settings section
 - [ ] Screen-size calibration (credit-card width) for accurate px/cm
 - [ ] Screen reader pass (labels, live regions); prefers-reduced-motion respected
@@ -112,7 +109,7 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [x] A damaged built-in board is repaired at start-up and re-linked to the recordings
 - [ ] Split `MessageBankScreen`, `SettingsDrawer` and `VoiceStudio` as they are next worked on; share their recording and playback code (one hook)
 - [ ] Pass settings and callbacks into `InputManager`, `VoiceManager` and `MediaPipeTracker` instead of importing the store
-- [ ] Tests for `InputManager`; board and gaze keyboards added to the "no touch traps" test
+- [ ] Tests for `InputManager` (the board, keyboards and every editor step are now in the "no touch traps" tests)
 
 ## Found while building Stage 2
 

@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { getApp, useApp } from '../state/store';
+import { isTyping, pickCell, type EditorState } from '../state/boardEditor';
+import { allowed, buttonAt, canChange } from '../obf/edit';
 import { hasAuthenticClip, pressBoardButton } from '../state/actions';
+import { comfortColour } from '../obf/colour';
 import { resolveGrid } from '../obf/validate';
 import { needsQuadrantZoom, quadrantRanges, quadrantSize, sliceQuadrant } from '../obf/quadrants';
 import type { ObfBoard, ObfButton } from '../types/obf';
@@ -21,6 +24,8 @@ export function PhraseGrid() {
   });
   const mode = useApp((s) => s.settings.inputMode);
   const quadrant = useApp((s) => s.boardQuadrant);
+  const editing = useApp((s) => s.editor !== null);
+  const typing = useApp((s) => isTyping(s.editor));
   if (!board) return <div className="rounded-2xl bg-panel" />;
   const cells = resolveGrid(board);
   const { rows, columns } = board.grid;
@@ -43,12 +48,13 @@ export function PhraseGrid() {
           const part = sliceQuadrant(cells, q);
           const size = quadrantSize(q);
           const labels = part.flat().map((b) => (b ? (b.label ?? b.vocalization ?? '') : ''));
-          if (!labels.some(Boolean)) return <div key={i} className="rounded-2xl bg-panel/50" aria-hidden />;
+          if (!labels.some(Boolean) && !editing) return <div key={i} className="rounded-2xl bg-panel/50" aria-hidden />;
           return (
             <Tile
               key={`${board.id}:q${i}`}
               id={`board-quad-${i}`}
-              label={`Phrases: ${labels.filter(Boolean).join(', ')}`}
+              label={`Phrases: ${labels.filter(Boolean).join(', ') || 'empty places'}`}
+              disabled={typing}
               group={`board-quad-r${Math.floor(i / 2)}`}
               groupOrder={300 + Math.floor(i / 2)}
               order={i % 2}
@@ -68,9 +74,9 @@ export function PhraseGrid() {
                   <span
                     key={j}
                     className="flex items-center justify-center overflow-hidden rounded-xl bg-ink/30 px-1 text-center text-[clamp(0.9rem,1.6vw,1.5rem)] leading-tight"
-                    style={b?.background_color ? { backgroundColor: b.background_color } : undefined}
+                    style={b?.background_color ? { backgroundColor: comfortColour(b.background_color) } : undefined}
                   >
-                    {b ? (b.label ?? b.vocalization ?? '') : ''}
+                    {b ? (b.label ?? b.vocalization ?? '') : editing ? '＋' : ''}
                   </span>
                 ))}
               </span>
@@ -135,8 +141,39 @@ function GridSection(p: { board: ObfBoard; rows: number; cols: number; children:
   );
 }
 
+/** While editing a board: choosing a cell changes it instead of speaking. Empty places can be chosen too. */
+function EditCell(p: { e: EditorState; board: ObfBoard; b: ObfButton | null | undefined; r: number; c: number; big?: boolean; onDone?: () => void }) {
+  const { e, board, r, c } = p;
+  const b = p.b ?? buttonAt(board, [r, c]); // hidden buttons show here, so they can be edited
+  const chosen = e.cell?.[0] === r && e.cell[1] === c;
+  const open = !isTyping(e) && (e.step === 'move' ? allowed(board, b).place && !chosen : canChange(board, b));
+  const label = b ? (b.label ?? b.vocalization ?? '') : '';
+  return (
+    <Tile
+      id={`cell-${r}-${c}`}
+      label={b ? `Edit ${label}` : `Empty place, row ${r + 1}, column ${c + 1}`}
+      group={`grid-r${r}`}
+      groupOrder={300 + r}
+      order={c}
+      disabled={!open}
+      selected={chosen}
+      bg={b ? comfortColour(b.background_color) : undefined}
+      onActivate={() => {
+        p.onDone?.();
+        void pickCell(r, c);
+      }}
+      className={b ? labelSize(label, !!p.big) : 'border-2 border-dashed border-tile-hi text-3xl text-muted'}
+      badge={b && hasAuthenticClip(board, b) ? <span className="text-sm text-accent">●</span> : b?.load_board ? <span className="text-lg text-muted">▸</span> : undefined}
+    >
+      <span className="pointer-events-none">{b ? label : '＋'}</span>
+    </Tile>
+  );
+}
+
 function Cell(p: { board: ObfBoard; b: ObfButton | null | undefined; r: number; c: number; big?: boolean; onDone?: () => void }) {
   const { board, b, r, c } = p;
+  const editor = useApp((s) => s.editor);
+  if (editor) return <EditCell {...p} e={editor} />;
   if (!b) return <div className="rounded-2xl bg-panel/50" aria-hidden />;
   return (
     <Tile
@@ -145,7 +182,7 @@ function Cell(p: { board: ObfBoard; b: ObfButton | null | undefined; r: number; 
       group={`grid-r${r}`}
       groupOrder={300 + r}
       order={c}
-      bg={b.background_color}
+      bg={comfortColour(b.background_color)}
       onActivate={() => {
         // Return to the overview first; opening a sub-board resets it anyway.
         p.onDone?.();

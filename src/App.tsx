@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useApp } from './state/store';
 import { closeBrokenScreen } from './state/recovery';
 import { Workspace } from './components/Workspace';
@@ -22,9 +23,24 @@ export default function App() {
   );
 }
 
+/** Storage can be held by an older copy of the app in another tab; say so instead of waiting silently. */
+function Loading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="flex h-dvh flex-col items-center justify-center gap-4 px-8 text-center text-2xl text-muted" role="status">
+      <p>Loading…</p>
+      {slow && <p>If the app is open in another tab or window, please close that one.</p>}
+    </div>
+  );
+}
+
 function Screens() {
   const ready = useApp((s) => s.settingsLoaded);
-  if (!ready) return <div className="flex h-dvh items-center justify-center text-2xl text-muted">Loading…</div>;
+  if (!ready) return <Loading />;
   return (
     <>
       <ErrorBoundary fallback={(retry) => <SafeBoard onRetry={retry} />}>

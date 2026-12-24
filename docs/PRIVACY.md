@@ -15,6 +15,7 @@ Voice and face data are biometric data under Illinois BIPA and GDPR Article 9; s
 9. **Errors** are logged to this device's console only.
 10. **Wipe:** *Settings → Privacy → Delete all personal data* clears `clips`, `voices`, `prepared`, `usage`, `myWords`, `secrets`, `calibration` and `bank` after a confirm, and removes recordings from board buttons. Keep it working and keep it one confirm away.
 11. **Backups (D-026)** are made and read on the device and saved as a download; nothing is uploaded. They hold recordings, the voice sample with its consent record, boards, settings and the wishes note. They never hold API keys, gaze calibration or camera consent (asked again on every device). The file is **not encrypted**, and the app and the file both say so. The wipe cannot reach backup files saved elsewhere; the Privacy screen says that too.
+12. **Shared boards (D-027):** an `.obz` holds words and layout; recordings only if the person chooses *With my recordings*. Sounds received with a board are marked `shared` and never treated as the person's voice.
 
 ## Legacy / post-mortem preference (D-023)
 

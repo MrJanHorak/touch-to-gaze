@@ -131,7 +131,7 @@ export async function readBackup(file: Blob): Promise<BackupData> {
         category: str(c.category),
         match: Array.isArray(c.match) ? strings(c.match) : undefined,
         kind: c.kind === 'yours' ? 'yours' : 'say',
-        source: c.source === 'imported' ? 'imported' : 'recorded',
+        source: c.source === 'imported' || c.source === 'shared' ? c.source : 'recorded',
       });
     }
     let voice: VoiceFile | null = null;

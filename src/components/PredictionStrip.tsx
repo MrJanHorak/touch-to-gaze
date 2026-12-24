@@ -4,6 +4,7 @@ import { normalizePhrase, predict } from '../prediction/abbreviation';
 import { STARTER_PHRASES, STARTER_WORDS } from '../prediction/phrases';
 import { getVocabulary, learnedPhrases, phraseUsage } from '../prediction/usage';
 import { boardWords, setUtterance, undoAutoFix } from '../state/actions';
+import { isTyping } from '../state/boardEditor';
 import { buttonText } from '../obf/validate';
 import { requiresCoarseKeyboard } from '../input/geometry';
 import { Tile } from './Tile';
@@ -18,7 +19,11 @@ export function PredictionStrip() {
   const autoFix = useApp((s) => s.autoFix);
   const undoable = autoFix && autoFix.after === utterance ? autoFix : null;
 
+  const editor = useApp((s) => s.editor);
+  const quiet = editor !== null && !isTyping(editor); // nothing is being typed
+
   const preds = useMemo(() => {
+    if (quiet) return [];
     // Phrases already on the board in front of the person are one look away: don't repeat them here.
     const exclude = new Set((board?.buttons ?? []).flatMap((b) => [normalizePhrase(buttonText(b)), normalizePhrase(b.label ?? '')]).filter(Boolean));
     return predict(utterance, {
@@ -31,7 +36,7 @@ export function PredictionStrip() {
     });
     // `boards` changes when boards or recordings change; `board` when the person moves between boards.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [utterance, slots, board, boards, undoable]);
+  }, [utterance, slots, board, boards, undoable, quiet]);
 
   return (
     <div className="grid min-h-0 gap-2" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>

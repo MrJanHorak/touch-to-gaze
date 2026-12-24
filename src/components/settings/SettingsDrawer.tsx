@@ -7,6 +7,7 @@ import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
 import { voice } from '../../voice/VoiceManager';
 import { SPEED_MESSAGES, bankSpeechMs, chooseVoiceEngine, openVoiceStudio, pickOfflineVoice, prepareOfflineVoice, removePersonalVoice, testVoiceSpeed } from '../../state/voiceActions';
 import { forgetSpokenMessages, wipePersonalData } from '../../state/privacyActions';
+import { startEditing } from '../../state/boardEditor';
 import { PERSONAL_VOICE_ID } from '../../voice/engines/PocketEngine';
 import { REFERENCE_MIN_MS } from '../../voice/offlineVoiceModel';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
@@ -411,10 +412,21 @@ function OfflineVoiceRows() {
 function BoardsSection() {
   const boards = useApp((s) => s.boards);
   const root = useApp((s) => s.settings.rootBoardId);
+  const choices = Object.values(boards).filter((b) => !isMyVoiceBoard(b.id));
   return (
     <>
       <Row title="Home board" hint="“My voice” is always on the side">
-        <Choice id="board" groupOrder={20} value={root} onChange={(id) => { switchRootBoard(id); closeSettings(); }} options={Object.values(boards).filter((b) => !isMyVoiceBoard(b.id)).map((b) => ({ value: b.id, label: b.name ?? b.id }))} />
+        {choices.length <= 4 ? (
+          <Choice id="board" groupOrder={20} value={root} onChange={(id) => { switchRootBoard(id); closeSettings(); }} options={choices.map((b) => ({ value: b.id, label: b.name ?? b.id }))} />
+        ) : (
+          // Too many to fit as large tiles: chosen in the editor's paged list instead.
+          <div className="flex min-w-0 flex-1 items-center rounded-2xl bg-panel px-4 text-xl">{boards[root]?.name ?? root}</div>
+        )}
+      </Row>
+      <Row title="Edit boards" hint="Change words, add phrases and recordings, make new boards, share them. Every change can be undone.">
+        <Tile id="edit-boards" label="Edit boards" scope="settings" group="edit-boards" groupOrder={20.5} onActivate={startEditing} className="flex-1 text-xl">
+          ✎ Edit boards ▸
+        </Tile>
       </Row>
       <BackupRows />
     </>

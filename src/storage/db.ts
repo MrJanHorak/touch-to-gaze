@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore, type StoreNames } from 'idb';
 import type { ObfBoard } from '../types/obf';
 import type { MessageClip } from '../types/voice';
 import type { Settings } from '../types/settings';
@@ -25,6 +25,16 @@ interface TtgDB extends DBSchema {
   voices: { key: string; value: VoiceFile };
   /** Phrases generated ahead of time in the person's offline voice (D-022). Synthetic; wiped with clips. */
   prepared: { key: string; value: PreparedPhrase; indexes: { byVoice: string } };
+  /** Earlier versions of boards, so no edit or deletion is ever final (D-027). */
+  boardVersions: { key: string; value: BoardVersion; indexes: { byBoard: string } };
+}
+
+export interface BoardVersion {
+  /** `${boardId}@${savedAt}` */
+  key: string;
+  boardId: string;
+  savedAt: number;
+  board: ObfBoard;
 }
 
 /** A message the person has spoken, for suggestions. */
@@ -64,7 +74,7 @@ export interface VoiceFile {
 export type VoiceConsentBy = 'self' | 'helper-with-permission' | 'earlier-wishes';
 
 const DB_NAME = 'touch-to-gaze';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 let dbPromise: Promise<IDBPDatabase<TtgDB>> | null = null;
 
@@ -83,6 +93,12 @@ export function db(): Promise<IDBPDatabase<TtgDB>> {
       if (oldVersion < 3) d.createObjectStore('bank');
       if (oldVersion < 4) d.createObjectStore('voices', { keyPath: 'id' });
       if (oldVersion < 5) d.createObjectStore('prepared', { keyPath: 'key' }).createIndex('byVoice', 'voiceKey');
+      if (oldVersion < 6) d.createObjectStore('boardVersions', { keyPath: 'key' }).createIndex('byBoard', 'boardId');
+    },
+    blocking(_current, _blocked, event) {
+      // A newer version of the app was opened in another tab: let go, so that one can start.
+      (event.target as IDBDatabase).close();
+      dbPromise = null;
     },
   });
   return dbPromise;
@@ -105,6 +121,45 @@ export async function putBoard(b: ObfBoard): Promise<void> {
 }
 export async function listBoards(): Promise<ObfBoard[]> {
   return (await db()).getAll('boards');
+}
+
+/** Earlier versions kept per board. */
+export const MAX_BOARD_VERSIONS = 10;
+
+async function keepVersions(versions: IDBPObjectStore<TtgDB, StoreNames<TtgDB>[], 'boardVersions', 'readwrite'>, boards: ObfBoard[]): Promise<void> {
+  for (const b of boards) {
+    const savedAt = Date.now();
+    await versions.put({ key: `${b.id}@${savedAt}`, boardId: b.id, savedAt, board: b });
+    const all = await versions.index('byBoard').getAll(b.id);
+    for (const v of all.sort((x, y) => y.savedAt - x.savedAt).slice(MAX_BOARD_VERSIONS)) await versions.delete(v.key);
+  }
+}
+
+/**
+ * Save edited boards, all or nothing. `earlier` are boards as they were, kept as versions
+ * in the same transaction, so a change is never saved without its way back.
+ */
+export async function saveBoards(c: { put: ObfBoard[]; remove?: string[]; earlier?: ObfBoard[] }): Promise<void> {
+  const tx = (await db()).transaction(['boards', 'boardVersions'], 'readwrite');
+  const done = tx.done.catch(() => {}); // an abort is reported by the error below
+  try {
+    await keepVersions(tx.objectStore('boardVersions'), c.earlier ?? []);
+    for (const b of c.put) await tx.objectStore('boards').put(b);
+    for (const id of c.remove ?? []) await tx.objectStore('boards').delete(id);
+  } catch (err) {
+    try {
+      tx.abort();
+    } catch {
+      /* the browser already aborted it */
+    }
+    await done;
+    throw err;
+  }
+  await tx.done;
+}
+/** Newest first. */
+export async function listBoardVersions(): Promise<BoardVersion[]> {
+  return (await (await db()).getAll('boardVersions')).sort((a, b) => b.savedAt - a.savedAt);
 }
 
 /* Message bank clips */
@@ -223,10 +278,11 @@ export async function deleteGazeCalibration(id?: string): Promise<void> {
  * Add a backup to this device in one all-or-nothing transaction (D-026): if anything
  * fails, nothing has changed. Only adds and updates; never deletes.
  */
-export async function restoreAll(r: { boards: ObfBoard[]; clips: MessageClip[]; voice: VoiceFile | null; bank: BankProgress; settings: Settings; said: UsageRecord[] }): Promise<void> {
-  const tx = (await db()).transaction(['boards', 'clips', 'voices', 'bank', 'settings', 'usage'], 'readwrite');
+export async function restoreAll(r: { boards: ObfBoard[]; earlier: ObfBoard[]; clips: MessageClip[]; voice: VoiceFile | null; bank: BankProgress; settings: Settings; said: UsageRecord[] }): Promise<void> {
+  const tx = (await db()).transaction(['boards', 'boardVersions', 'clips', 'voices', 'bank', 'settings', 'usage'], 'readwrite');
   const done = tx.done.catch(() => {}); // an abort is reported by the error below
   try {
+    await keepVersions(tx.objectStore('boardVersions'), r.earlier);
     for (const b of r.boards) await tx.objectStore('boards').put(b);
     for (const c of r.clips) await tx.objectStore('clips').put(c);
     if (r.voice) await tx.objectStore('voices').put(r.voice);

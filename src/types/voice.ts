@@ -41,6 +41,10 @@ export interface MessageClip {
   category?: string;
   /** 'yours' = the person's own words for a prompt: kept and playable, but not matched to typed text. */
   kind?: 'say' | 'yours';
-  /** Recorded in the app, or imported from a handheld recorder or phone. */
-  source?: 'recorded' | 'imported';
+  /**
+   * Recorded in the app, or imported from a handheld recorder or phone. 'shared' came with
+   * someone's board, so it may be another person's voice: never shown as "my voice" and
+   * never used to make the person's voice.
+   */
+  source?: 'recorded' | 'imported' | 'shared';
 }

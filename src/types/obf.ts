@@ -38,6 +38,8 @@ export interface ObfButton {
   action?: ObfAction;
   actions?: ObfAction[];
   hidden?: boolean;
+  /** The person chose this button's recording (or none): automatic linking leaves it alone (D-027). */
+  ext_ttg_clip_chosen?: boolean;
   [ext: `ext_${string}`]: unknown;
 }
 

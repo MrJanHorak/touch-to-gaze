@@ -5,7 +5,7 @@ import { HeadPoseDriver } from '../input/drivers/HeadPoseDriver';
 import { clearGazeCalibration, GazeDriver } from '../input/drivers/GazeDriver';
 import { activatePosition, activePosition, deletePosition, renamePosition } from './gazePositions';
 import { cancelGazeCalibration, runGazeCalibration } from './gazeCalibrationFlow';
-import { clipForMessage } from './messageBank';
+import { clipForMessage, isOwnVoice } from './messageBank';
 import { isMyVoiceBoard, MY_VOICE_ID } from '../messageBank/myVoiceBoard';
 import { bumpUsage } from '../storage/db';
 import { getVocabulary, keepWord, learnPhrase, learnedPhrases } from '../prediction/usage';
@@ -128,7 +128,9 @@ function clipIdFor(board: ObfBoard, b: ObfButton): string | undefined {
 }
 
 export function hasAuthenticClip(board: ObfBoard, b: ObfButton): boolean {
-  return !!clipIdFor(board, b);
+  const id = clipIdFor(board, b);
+  const clip = id && getApp().bankClips.find((c) => c.id === id);
+  return !!id && (!clip || isOwnVoice(clip));
 }
 
 /** A board tile was selected (by any input method). */

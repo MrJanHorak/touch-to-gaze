@@ -44,13 +44,16 @@ function toMeta(c: MessageClip): ClipMeta {
   return { id: c.id, text: c.text ?? c.label, promptId: c.promptId, category: c.category, match: c.match, kind: c.kind, createdAt: c.createdAt, durationMs: c.durationMs, source: c.source };
 }
 
+/** The person's own recordings, not ones that came with a shared board. */
+export const isOwnVoice = (c: { source?: MessageClip['source'] }): boolean => c.source !== 'shared';
+
 function publish(clips: ClipMeta[], progress: BankProgress): void {
   // Own-words recordings answer a prompt, not fixed text, so they are not matched to typing.
   index = phraseIndex(clips.filter((c) => c.kind !== 'yours'));
   // The "My voice" board is generated from the recordings (D-016): rebuild it, never save it.
   const { boards, boardStack } = getApp();
   const kept = Object.fromEntries(Object.entries(boards).filter(([id]) => !isMyVoiceBoard(id)));
-  for (const b of buildMyVoiceBoards(clips)) kept[b.id] = b;
+  for (const b of buildMyVoiceBoards(clips.filter(isOwnVoice))) kept[b.id] = b;
   // If a page the user is on disappeared (recordings deleted), step back to the last one that exists.
   const cut = boardStack.findIndex((id) => !kept[id]);
   getApp().set({

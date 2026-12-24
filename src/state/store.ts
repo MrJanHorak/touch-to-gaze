@@ -53,6 +53,8 @@ export interface AppState {
   bankOpen: boolean;
   /** The step-by-step "Make my voice" screen; `start` = which step it opened on. */
   voiceStudio: { start: 'consent' | 'wishes' } | null;
+  /** Editing a board on the main screen (D-027); null = normal use. */
+  editor: import('./boardEditor').EditorState | null;
   /** The last automatic spelling fix, while it can still be undone (shown as "keep …" in the strip). */
   autoFix: { after: string; restore: string; original: string; fixed: string } | null;
 
@@ -107,6 +109,7 @@ export const useApp = create<AppState>()((set) => ({
   bankOpen: false,
   voiceStudio: null,
   autoFix: null,
+  editor: null,
   storageProtection: null,
   gazeProfiles: [],
   gazeProfileId: null,

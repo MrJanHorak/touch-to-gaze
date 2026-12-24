@@ -1,6 +1,7 @@
 import { input } from '../input/InputManager';
 import type { TargetScope } from '../input/targets';
 import { cancelGazeCalibration } from './gazeCalibrationFlow';
+import { stopEditing } from './boardEditor';
 import { getApp } from './store';
 
 /*
@@ -28,6 +29,7 @@ export function closeBrokenScreen(screen: ScreenId): void {
 
 /** "Try again" from the safe board: back to the home board with nothing half-open. The message is kept. */
 export function resetWorkspaceView(): void {
+  stopEditing(); // changes are already saved; this brings the person's message back
   const { settings, boards, set } = getApp();
   const root = boards[settings.rootBoardId] ? settings.rootBoardId : Object.keys(boards)[0];
   set({ boardStack: root ? [root] : [], keyboardGroup: null, boardQuadrant: null, autoFix: null });

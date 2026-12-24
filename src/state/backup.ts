@@ -84,7 +84,11 @@ export async function restoreBackup(d: BackupData): Promise<boolean> {
     const voice = localVoice ? null : d.voice;
     const bank = mergeProgress(app.bankProgress, d.bank);
 
-    await restoreAll({ boards, clips, voice, bank, settings, said: d.said ?? [] });
+    // Boards about to be replaced by a different one stay available under Earlier versions (D-027).
+    const now = JSON.stringify;
+    const earlier = ownBoards().filter((b) => now(boards.find((x) => x.id === b.id)) !== now(b));
+
+    await restoreAll({ boards, earlier, clips, voice, bank, settings, said: d.said ?? [] });
 
     // Saved. Now show it, without a reload that would interrupt a conversation.
     getApp().set({

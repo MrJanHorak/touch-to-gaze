@@ -1,4 +1,4 @@
-import type { ClipMeta } from './messageBank';
+import { isOwnVoice, type ClipMeta } from './messageBank';
 import { protectRecordings } from './storageProtection';
 import { getApp } from './store';
 import { voice } from '../voice/VoiceManager';
@@ -48,7 +48,7 @@ export function bankSpeechMs(clips: ClipMeta[] = getApp().bankClips): number {
 
 function bankClipInfo(clips: ClipMeta[] = getApp().bankClips): ClipInfo[] {
   return clips
-    .filter((c) => typeof c.durationMs === 'number')
+    .filter((c) => isOwnVoice(c) && typeof c.durationMs === 'number')
     .map((c) => ({ id: c.id, durationMs: c.durationMs!, createdAt: c.createdAt, kind: c.kind }));
 }
 

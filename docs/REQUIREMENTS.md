@@ -56,7 +56,8 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | ID | Requirement | Why | Status |
 | --- | --- | --- | --- |
 | R-31 | Everything personal can be saved to one file and restored on another device without technical help beyond choosing a file. | A lost device must not mean a lost voice. | ✅ D-026 |
-| R-24 | Boards are Open Board Format `open-board-0.1`; `.obf` and `.obz` import/export round-trip including audio. | No vendor lock-in; boards travel between apps. | 🟡 parser/validator + starter boards; import/export Stage 3 |
+| R-24 | Boards are Open Board Format `open-board-0.1`; `.obf` and `.obz` import/export round-trip including audio. | No vendor lock-in; boards travel between apps. | ✅ D-027 (pictures are kept in the file but not shown yet) |
+| R-32 | The person can change their own boards, in every input mode, without a helper; nothing they change is ever lost for good. | Their words, their choice. | ✅ D-027 |
 
 ## Autonomy (D-019)
 
