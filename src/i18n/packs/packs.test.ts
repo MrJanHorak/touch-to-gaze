@@ -29,7 +29,7 @@ const marks = (s: string) => (s.match(/\{\d\}/g) ?? []).sort().join();
 
 describe.each([de, fr])('language pack $code', (pack) => {
   const locales = Object.keys(pack.regions);
-  const all = locales.flatMap((locale) => (['informal', 'formal'] as const).flatMap((address) => (['m', 'f'] as const).map((gender) => ({ locale, address, gender, ...buildContent(pack, { locale, address, gender }) }))));
+  const all = locales.flatMap((locale) => (['m', 'f'] as const).map((gender) => ({ locale, gender, ...buildContent(pack, { locale, gender }) })));
 
   it('translates every text of the app, and nothing that is no longer used', () => {
     expect(texts.size).toBeGreaterThan(700);
@@ -41,7 +41,7 @@ describe.each([de, fr])('language pack $code', (pack) => {
     expect(Object.entries(pack.messages).filter(([en, x]) => marks(en) !== marks(x))).toEqual([]);
   });
 
-  it('has the same boards, cell by cell, in every region, address and gender', () => {
+  it('has the same boards, cell by cell, in every region and gender', () => {
     for (const { content } of all)
       content.boards.forEach((b, i) => {
         const en = STARTER_BOARDS[i]!;
@@ -90,7 +90,7 @@ describe.each([de, fr])('language pack $code', (pack) => {
 });
 
 describe('regions', () => {
-  const of = (pack: typeof de, locale: string, more = {}) => buildContent(pack, { locale, address: 'informal', gender: 'm', ...more });
+  const of = (pack: typeof de, locale: string, more = {}) => buildContent(pack, { locale, gender: 'm', ...more });
   const button = (c: ReturnType<typeof of>, id: string) => c.content.boards.flatMap((b) => b.buttons).find((b) => b.id === id)!;
 
   it('Switzerland writes no ß, anywhere', () => {
@@ -115,11 +115,19 @@ describe('regions', () => {
     expect(button(of(fr, 'fr-FR'), 'f-day').label).toBe('Ta journée était bien\u00a0?');
   });
 
-  it('address changes the care board, never the family board; gender changes how one speaks of oneself', () => {
-    const sie = of(de, 'de-DE', { address: 'formal' });
-    expect(button(sie, 'water').vocalization).toBe('Können Sie mir bitte etwas Wasser geben?');
-    expect(button(sie, 'f-day').label).toBe('Wie war dein Tag?');
+  it('says du first and knows the way to Sie and back; gender changes how one speaks of oneself', () => {
+    const { phrases, otherAddress } = of(de, 'de-DE').content;
+    expect(phrases).toContain('Kannst du mir helfen');
+    expect(otherAddress.get('kannst du mir helfen')).toEqual({ text: 'Können Sie mir helfen', name: 'Sie', polite: true });
+    expect(otherAddress.get('können sie mir helfen')).toEqual({ text: 'Kannst du mir helfen', name: 'du', polite: false });
+    expect(otherAddress.has('ich habe durst')).toBe(false);
     expect(button(of(fr, 'fr-FR', { gender: 'f' }), 'f-tired').label).toBe('Je suis fatiguée');
+  });
+
+  it('boards need neither du nor Sie for care, so they are right for whoever comes', () => {
+    for (const p of [de, fr]) expect(JSON.stringify([p.care, p.family])).not.toMatch(/\{[^{}"]*\|/);
+    for (const c of [of(de, 'de-DE'), of(fr, 'fr-FR')])
+      for (const b of c.content.boards[0]!.buttons.filter((x) => x.id !== 'love')) expect(`${b.label} ${b.vocalization ?? ''}`).not.toMatch(/(?<!\p{L})(du|dich|dir|Sie|Ihnen|tu|te|toi|vous)(?!\p{L}| mal)/u);
   });
 
   it('a first start follows the browser’s language and region', () => {

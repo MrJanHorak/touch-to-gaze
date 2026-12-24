@@ -76,8 +76,6 @@ export interface Settings {
 
   /** Language and region of the app, e.g. "de-AT"; null = not chosen yet (D-030). */
   locale: string | null;
-  /** How the person's phrases address others: du / tu, or Sie / vous. */
-  address: 'informal' | 'formal';
   /** How the person speaks of themselves, where it changes the words (fatigué / fatiguée). */
   gender: 'm' | 'f';
   /** Volume of music and radio, separate from the voice. */
@@ -140,7 +138,6 @@ export const DEFAULT_SETTINGS: Settings = {
   lastBackupAt: null,
   mediaVolume: 0.5,
   locale: null,
-  address: 'informal',
   gender: 'm',
   radioConsent: false,
   radioConsentAt: null,

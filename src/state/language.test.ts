@@ -6,16 +6,16 @@ await vi.hoisted(async () => {
 });
 
 import { t } from '../i18n';
-import { getContent } from '../i18n/content';
+import { getContent, otherAddress } from '../i18n/content';
 import { STARTER_BOARDS } from '../obf/starterBoards';
 import { autoCorrectWord } from '../prediction/autocorrect';
 import { loadDictionary } from '../prediction/dictionary';
-import { getVocabulary } from '../prediction/usage';
+import { getVocabulary, learnedPhrases } from '../prediction/usage';
 import { predict } from '../prediction/abbreviation';
 import { DEFAULT_SETTINGS } from '../types/settings';
 import { voice } from '../voice/VoiceManager';
 import { WebSpeechEngine } from '../voice/engines/WebSpeechEngine';
-import { spokenLocale } from './actions';
+import { setUtterance, speakUtterance, spokenLocale } from './actions';
 import { chooseLanguage, homeBoardFor } from './language';
 import { getApp } from './store';
 
@@ -44,15 +44,15 @@ describe('changing language', () => {
     expect(getApp().settings.rootBoardId).toBe('ttg-daily-care');
   });
 
-  it('a change of address or region rewords untouched boards, but never one the person has changed', async () => {
+  it('a change of region or gender rewords untouched boards, but never one the person has changed', async () => {
     await chooseLanguage({ locale: 'fr-FR' });
-    await chooseLanguage({ address: 'formal' });
-    expect(button('ttg-daily-care-fr', 'water').vocalization).toContain("s'il vous plaît");
-    const board = getApp().boards['ttg-daily-care-fr']!;
-    getApp().set({ boards: { ...getApp().boards, [board.id]: { ...board, buttons: board.buttons.map((b) => (b.id === 'thanks' ? { ...b, label: 'Merci bien' } : b)) } } });
-    await chooseLanguage({ address: 'informal' });
-    expect(button('ttg-daily-care-fr', 'thanks').label).toBe('Merci bien');
-    expect(button('ttg-daily-care-fr', 'water').vocalization).toContain("s'il vous plaît");
+    await chooseLanguage({ gender: 'f' });
+    expect(button('ttg-family-fr', 'f-tired').label).toBe('Je suis fatiguée');
+    const board = getApp().boards['ttg-family-fr']!;
+    getApp().set({ boards: { ...getApp().boards, [board.id]: { ...board, buttons: board.buttons.map((b) => (b.id === 'f-funny' ? { ...b, label: 'Trop drôle' } : b)) } } });
+    await chooseLanguage({ gender: 'm' });
+    expect(button('ttg-family-fr', 'f-funny').label).toBe('Trop drôle');
+    expect(button('ttg-family-fr', 'f-tired').label).toBe('Je suis fatiguée');
     expect(getApp().notice).toBe(t('Your boards have your own changes, so their words were left as they are.'));
   });
 
@@ -97,6 +97,20 @@ describe('typing in German and French', () => {
     expect(fixed('jai')).toBe("j'ai");
     expect(fixed("l'eau")).toBe("l'eau");
     expect(fixed('ou')).toBe('ou');
+  });
+});
+
+describe('du and Sie', () => {
+  it('Sie is one step away, and saying it once does not change what is suggested', async () => {
+    await chooseLanguage({ locale: 'de-DE' });
+    const say = vi.spyOn(voice, 'say').mockResolvedValue();
+    learnedPhrases.length = 0;
+    setUtterance(otherAddress('kannst du mir helfen ')!.text);
+    speakUtterance();
+    expect(say.mock.lastCall![0]).toBe('Können Sie mir helfen');
+    expect(learnedPhrases).toContain('Kannst du mir helfen');
+    expect(learnedPhrases).not.toContain('Können Sie mir helfen');
+    say.mockRestore();
   });
 });
 

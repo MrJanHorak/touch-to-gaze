@@ -55,10 +55,10 @@ A language changes everything together: app text, starter boards, phrases, recor
 
 **Phrases are written for each language, not translated word for word.** Some differences that matter:
 
-- **Who you are talking to.** German and French have two words for "you". You choose *du* or *Sie*, *tu* or *vous* for care phrases and suggestions; the family board always uses the close form. In care, *vous* with the person's surname is [generally expected](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf), but customs differ: in Quebec, *tu* at a first meeting is [much more common](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement). The app itself always speaks to you politely (*Sie*, *vous*).
+- **Who you are talking to.** German and French have two words for "you". The app always starts with the close form, *du* and *tu*, because most talk is with family and friends. When a sentence also has a polite form, one tile above the board offers it: *Sie: Können Sie mir helfen*. Care buttons need neither, so they are right for whoever comes to help. Customs differ: in French-speaking care *vous* is [generally expected](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf) between staff and patients, while in Quebec *tu* at a first meeting is [much more common](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement). The app itself speaks to you politely (*Sie*, *vous*).
 - **Who is speaking.** In French, *fatigué* or *fatiguée* depends on the speaker, so you choose once.
 - **Love has more than one phrase.** In German, *Ich liebe dich* is mostly for a partner. The family board says *Ich hab dich lieb*, for children, parents and friends.
-- **Asking for care.** German requests such as *Bitte absaugen* (suction, please) are short, polite and right for both *du* and *Sie*.
+- **Asking for care.** German requests such as *Bitte absaugen* (suction, please) are short, polite and right for everyone.
 - **The same word can mean something else next door.** *Dîner* is the evening meal in France but [the midday meal in Belgium, Switzerland and Quebec](https://vitrinelinguistique.oqlf.gouv.qc.ca/redirection/ficheuid/26511882), where the evening meal is *souper*. A *Sessel* is an armchair in Germany and [an ordinary chair in Austria](https://de.wiktionary.org/wiki/Sessel).
 - **Everyday words.** Pillow: *Kissen*, in Austria *Polster*. Mobile phone: *portable*, *GSM* (Belgium), *natel* (Switzerland), *cellulaire* (Canada). Hospital: *Krankenhaus*, in Switzerland *Spital*.
 - **Spelling.** Switzerland writes [ss, never ß](https://ata-divisions.org/GLD/wp-content/uploads/Deutsch-ist-nicht-gleich-Deutsch-Rainer-Dykowski.pdf); its keyboard and spelling help do the same. Accents, umlauts and the capitals of German nouns are filled in as you type: `muede` → *müde*, `jai` → *j'ai*.
@@ -68,7 +68,7 @@ A language changes everything together: app text, starter boards, phrases, recor
 
 | | |
 | --- | --- |
-| ![German: phrase board and QWERTZ keyboard with umlauts; "muede" has become "müde"](docs/screenshots/language-german.png) | ![Language settings in French: language, region, tu or vous, masculine or feminine](docs/screenshots/language-settings-french.png) |
+| ![German: phrase board and QWERTZ keyboard with umlauts; "muede" has become "müde"](docs/screenshots/language-german.png) | ![Language settings in French: language, region, masculine or feminine](docs/screenshots/language-settings-french.png) |
 
 ## Try it
 

@@ -12,7 +12,7 @@ import { preparer } from './preparation';
 import { getApp } from './store';
 import { bootOfflineVoice } from './voiceActions';
 
-/* Changing the app's language, region, form of address or gender (D-030). */
+/* Changing the app's language, region or gender (D-030). */
 
 const STARTER = /^(ttg-(?:daily-care|family))(?:-[a-z]{2})?$/;
 
@@ -36,7 +36,7 @@ function sameWords(a: ObfBoard, b: ObfBoard): boolean {
 
 /**
  * The starter boards of the language in use that are missing, or that still have the app's
- * own wording for another region or form of address. Boards the person has changed are
+ * own wording for another region or gender. Boards the person has changed are
  * never touched; `kept` says there are some.
  */
 export function startersToInstall(saved: Record<string, ObfBoard>): { boards: ObfBoard[]; kept: boolean } {
@@ -61,7 +61,7 @@ export function homeBoardFor(rootBoardId: string, boards: Record<string, ObfBoar
 
 export async function chooseLanguage(change: Partial<Choice>): Promise<boolean> {
   const { settings, set, updateSettings } = getApp();
-  const next: Choice = { locale: settings.locale ?? 'en-US', address: settings.address, gender: settings.gender, ...change };
+  const next: Choice = { locale: settings.locale ?? 'en-US', gender: settings.gender, ...change };
   try {
     await activateLanguage(next);
   } catch (err) {

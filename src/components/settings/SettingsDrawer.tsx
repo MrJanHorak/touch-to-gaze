@@ -450,7 +450,7 @@ function LanguageSection() {
   const [busy, setBusy] = useState(false);
   const locale = s.locale ?? 'en-US';
   const language = languageOf(locale);
-  const { addressNames, gendered } = getContent();
+  const { gendered } = getContent();
   const change = async (c: Parameters<typeof chooseLanguage>[0]) => {
     setBusy(true);
     await chooseLanguage(c);
@@ -466,14 +466,9 @@ function LanguageSection() {
           <Choice id="region" groupOrder={21} value={locale} onChange={(l) => void change({ locale: l })} options={language.locales.map((l) => ({ value: l.locale, label: l.region, disabled: busy }))} />
         </Row>
       )}
-      {addressNames && (
-        <Row title={t('How your phrases address others')} hint={t('On the daily-care board and in suggestions. The family board always uses the familiar form.')}>
-          <Choice id="address" groupOrder={22} value={s.address} onChange={(address) => void change({ address })} options={[{ value: 'informal' as const, label: addressNames.informal, disabled: busy }, { value: 'formal' as const, label: addressNames.formal, disabled: busy }]} />
-        </Row>
-      )}
       {gendered && (
         <Row title={t('How you speak of yourself')} hint={t('Some words change with it')}>
-          <Choice id="gender" groupOrder={23} value={s.gender} onChange={(gender) => void change({ gender })} options={[{ value: 'm' as const, label: t('Masculine'), disabled: busy }, { value: 'f' as const, label: t('Feminine'), disabled: busy }]} />
+          <Choice id="gender" groupOrder={22} value={s.gender} onChange={(gender) => void change({ gender })} options={[{ value: 'm' as const, label: t('Masculine'), disabled: busy }, { value: 'f' as const, label: t('Feminine'), disabled: busy }]} />
         </Row>
       )}
     </>

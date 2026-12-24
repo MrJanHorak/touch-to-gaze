@@ -1,3 +1,4 @@
+import { otherAddress } from '../i18n/content';
 import { currentLanguage, currentLocale, t } from '../i18n';
 import { getApp, type SettingsSection } from './store';
 import { voice } from '../voice/VoiceManager';
@@ -109,8 +110,11 @@ export function speakUtterance(): void {
   utteranceSpoken = true;
   // If these exact words are banked, say them in the person's own recorded voice.
   void voice.say(text, clipForMessage(text));
-  learnPhrase(text);
-  void bumpUsage(text).catch(() => {});
+  // Said politely this once: suggestions still start from du / tu (D-031).
+  const other = otherAddress(text);
+  const usual = other && !other.polite ? other.text : text;
+  learnPhrase(usual);
+  void bumpUsage(usual).catch(() => {});
 }
 
 export function stopSpeaking(): void {

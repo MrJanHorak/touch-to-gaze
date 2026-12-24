@@ -5,15 +5,16 @@ import type { Messages } from '..';
  * docs/LANGUAGES.md explains how to write and review one.
  *
  * In phrases, two choices can be marked:
- *   {Kannst du|Können Sie}  how the person addresses others: familiar | polite
+ *   {Kannst du|Können Sie}  how the person addresses others: familiar | polite. Familiar is always
+ *                           used; the polite one is offered beside it (D-031). Never on boards.
  *   [fatigué|fatiguée]      how the person speaks of themselves: masculine | feminine
  */
 export interface LanguagePack {
   code: Language;
   /** App text: English → this language. The app speaks to the person politely. */
   messages: Messages;
-  /** The words for familiar and polite address, for the settings tile; absent = no difference. */
-  address?: { informal: string; formal: string };
+  /** The words for familiar and polite address, shown on the tile that swaps them; absent = no difference. */
+  address?: { familiar: string; polite: string };
   /** Whether the speaker's gender changes the words. */
   gendered: boolean;
   regions: Record<string, Region>;

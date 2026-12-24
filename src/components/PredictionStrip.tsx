@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { useMemo } from 'react';
 import { useApp } from '../state/store';
 import { normalizePhrase, predict } from '../prediction/abbreviation';
-import { getContent } from '../i18n/content';
+import { getContent, otherAddress } from '../i18n/content';
 import { getVocabulary, learnedPhrases, phraseUsage } from '../prediction/usage';
 import { boardWords, setUtterance, undoAutoFix } from '../state/actions';
 import { isTyping } from '../state/boardEditor';
@@ -39,6 +39,9 @@ export function PredictionStrip() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [utterance, slots, board, boards, undoable, quiet]);
 
+  // du ↔ Sie: always the last slot, and only when this sentence exists both ways (D-031).
+  const other = quiet ? null : otherAddress(utterance);
+
   return (
     <div className="grid min-h-0 gap-2" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>
       {Array.from({ length: slots }, (_, i) => {
@@ -49,6 +52,16 @@ export function PredictionStrip() {
               <span className="pointer-events-none line-clamp-2">
                 <span className="mr-1 text-sm font-normal text-muted">{t('keep:')}</span>
                 {undoable.original}
+              </span>
+            </Tile>
+          );
+        }
+        if (other && i === slots - 1) {
+          return (
+            <Tile key="address" id={`pred-${i}`} label={`${other.name}: ${other.text}`} group="predictions" groupOrder={200} order={i} preview={other.text} onActivate={() => setUtterance(other.text)} className="text-[clamp(1rem,1.8vw,1.6rem)]">
+              <span className="pointer-events-none line-clamp-2">
+                <span className="mr-1 text-sm font-normal text-muted">{other.name}:</span>
+                {other.text}
               </span>
             </Tile>
           );

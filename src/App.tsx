@@ -41,7 +41,7 @@ function Loading() {
 
 function Screens() {
   const ready = useApp((s) => s.settingsLoaded);
-  const language = useApp((s) => `${s.settings.locale}|${s.settings.address}|${s.settings.gender}`);
+  const language = useApp((s) => `${s.settings.locale}|${s.settings.gender}`);
   if (!ready) return <Loading />;
   return (
     // A new language draws every screen again.

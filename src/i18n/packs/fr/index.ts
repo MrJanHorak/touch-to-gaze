@@ -5,13 +5,13 @@ import messages from './messages.json';
  * French: France, Belgium, Switzerland, Canada. FIRST DRAFT, to be checked by native
  * speakers and speech therapists (docs/LANGUAGES.md has the checklist).
  *
- * "s'il {te|vous} plaît" follows the person's choice of tu or vous. [fatigué|fatiguée]
+ * Boards never need tu or vous. Elsewhere tu comes first and vous is one tile away (D-031). [fatigué|fatiguée]
  * follows the person's own gender. Straight apostrophes here, so typed words match.
  */
 export const fr: LanguagePack = {
   code: 'fr',
   messages,
-  address: { informal: 'tu', formal: 'vous' },
+  address: { familiar: 'tu', polite: 'vous' },
   gendered: true,
   regions: {
     'fr-FR': { name: 'France', keys: ['azertyuiop', 'qsdfghjklm', 'wxcvbnéèàç'], extra: "'-.?" },
@@ -69,15 +69,15 @@ export const fr: LanguagePack = {
   care: {
     yes: 'Oui',
     no: 'Non',
-    help: ['À l\'aide', "J'ai besoin d'aide tout de suite, s'il {te|vous} plaît."],
-    suction: ['Aspiration', "J'ai besoin d'une aspiration, s'il {te|vous} plaît."],
+    help: ['À l\'aide', "J'ai besoin d'aide tout de suite."],
+    suction: ['Aspiration', "J'ai besoin d'une aspiration."],
     pain: ['Mal', "J'ai mal."],
     reposition: ['Position', "J'ai besoin de changer de position."],
-    water: ['Eau', "Je voudrais de l'eau, s'il {te|vous} plaît."],
+    water: ['Eau', "Je voudrais de l'eau, merci."],
     breathe: ['Mal à respirer', "J'ai du mal à respirer."],
     'hot-cold': ['Trop chaud / froid', "J'ai trop chaud ou trop froid."],
     toilet: ['Toilettes', "J'ai besoin d'aller aux toilettes."],
-    wait: ['Un instant', "Un instant, s'il {te|vous} plaît, je suis en train d'écrire."],
+    wait: ['Un instant', "Un instant, je suis en train d'écrire."],
     family: 'Famille…',
     thanks: 'Merci',
     love: "Je t'aime",
@@ -98,7 +98,7 @@ export const fr: LanguagePack = {
     'f-tv': ['Télé / musique', 'Tu peux mettre la télé ou de la musique\u00a0?'],
     'f-back': 'Retour',
     'f-goodnight': 'Bonne nuit',
-    'f-wait': ['Un instant', "Un instant, s'il te plaît, je suis en train d'écrire."],
+    'f-wait': ['Un instant', "Un instant, je suis en train d'écrire."],
     'f-snooze': 'Pause regard',
     'f-speak': 'Parler',
   },
@@ -133,8 +133,8 @@ export const fr: LanguagePack = {
       ['Peut-être'], ['Je ne sais pas'], ["S'il te plaît"], ["S'il vous plaît"], ['Merci'], ['Merci beaucoup'], ['De rien'], ['Pardon'], ["D'accord"], ['Bien sûr'], ['Pas maintenant'], ['Plus tard'], ['Attends'], ['Stop'], ["C'est ça"], ["Ce n'est pas ça"], ["Ce n'est pas grave"], ['Ça va'], ['Je ne suis pas [sûr|sûre]'], ['Encore une fois'], ["C'est fini"],
     ],
     needs: [
-      ["J'ai besoin d'aide", undefined, ["J'ai besoin d'aide tout de suite, s'il {te|vous} plaît", "À l'aide"]], ["Viens, s'il te plaît"], ["J'ai besoin de toi maintenant", "Dites-le avec urgence."], ["J'ai mal", undefined, ['Mal']],
-      ["J'ai du mal à respirer", 'Comme vous le diriez si cela arrivait vraiment.', ['Mal à respirer']], ["J'ai besoin d'une aspiration", undefined, ["J'ai besoin d'une aspiration, s'il {te|vous} plaît", 'Aspiration']], ["Je voudrais de l'eau", undefined, ["Je voudrais de l'eau, s'il {te|vous} plaît", 'Eau']],
+      ["J'ai besoin d'aide", undefined, ["J'ai besoin d'aide tout de suite", "À l'aide"]], ["Viens, s'il te plaît"], ["J'ai besoin de toi maintenant", "Dites-le avec urgence."], ["J'ai mal", undefined, ['Mal']],
+      ["J'ai du mal à respirer", 'Comme vous le diriez si cela arrivait vraiment.', ['Mal à respirer']], ["J'ai besoin d'une aspiration", undefined, ['Aspiration']], ["Je voudrais de l'eau", undefined, ["Je voudrais de l'eau, merci", 'Eau']],
       ["J'ai soif"], ["J'ai faim"], ["J'ai besoin d'aller aux toilettes", undefined, ['Toilettes']], ["J'ai besoin de changer de position", undefined, ['Position']], ['{Soulève|Soulevez}-moi la tête'], ['{Bouge|Bougez} mon bras'], ['{Bouge|Bougez} mes jambes'], ['Je suis mal [installé|installée]'],
       ["J'ai trop chaud"], ["J'ai trop froid"], ["J'ai trop chaud ou trop froid", 'Pour la touche « Trop chaud / froid ».', ['Trop chaud / froid']], ['{Couvre|Couvrez}-moi'], ['{Enlève|Enlevez} la couverture'], ['Mon nez me gratte'], ['{Gratte|Grattez}-moi le dos'], ['{Essuie|Essuyez}-moi les yeux'], ["J'ai les yeux secs"], ['{Essuie|Essuyez}-moi la bouche'],
       ["J'ai besoin de mes médicaments"], ['{Éteins|Éteignez} la lumière'], ['{Allume|Allumez} la lumière'], ['{Ouvre|Ouvrez} la fenêtre'], ['{Ferme|Fermez} la porte'], ["Je veux m'asseoir"], ["Je veux m'allonger"], ['Je suis [fatigué|fatiguée]', undefined, ['Je suis [fatigué|fatiguée]. On peut parler plus tard']], ['Je veux me reposer'], ['Je veux dormir'],
@@ -160,7 +160,7 @@ export const fr: LanguagePack = {
       ["J'ai mal ici"], ["J'ai très mal"], ["J'ai un peu mal"], ["J'ai mal à la tête"], ["J'ai mal au dos"], ["J'ai mal au cou"], ["J'ai une crampe"], ["J'ai mal aux jambes"], ["J'ai la nausée"], ["J'ai la tête qui tourne"], ['Je me sens faible'], ['Je suis à bout de souffle'], ["J'ai besoin de tousser"], ["Je m'étouffe", 'Dites-le avec urgence.'], ["Je n'arrive pas à avaler"], ["J'ai la bouche sèche"], ['Ça me gratte'], ["C'est mieux comme ça"], ['Un peu plus haut'], ['Un peu plus bas'], ['Un peu plus à gauche'], ['Un peu plus à droite'], ['Juste là'], ['Je suis bien'],
     ],
     conversation: [
-      ["Un instant, j'écris", undefined, ["Un instant, s'il {te|vous} plaît, je suis en train d'écrire", "Un instant, s'il te plaît, je suis en train d'écrire", 'Un instant']], ['Laisse-moi finir'], ["Je n'ai pas fini"], ["J'ai quelque chose à dire"], ["Ce n'est pas ce que je voulais dire"], ["Tu m'as mal compris"], ["Oui, c'est ce que je voulais dire"], ['Pose-moi une question par oui ou non'], ['Tu peux répéter\u00a0?'], ['Parle plus lentement'], ['Ne réponds pas à ma place'], ['Regarde-moi quand tu me parles'], ["Je t'entends bien"], ['Je comprends tout'], ['On peut changer de sujet\u00a0?'], ['On en reparle plus tard'], ["Qu'est-ce que tu en penses\u00a0?"], ["Raconte-moi"], ['Tu te souviens\u00a0?'], ['Au fait'],
+      ["Un instant, j'écris", undefined, ["Un instant, je suis en train d'écrire", 'Un instant']], ['Laisse-moi finir'], ["Je n'ai pas fini"], ["J'ai quelque chose à dire"], ["Ce n'est pas ce que je voulais dire"], ["Tu m'as mal compris"], ["Oui, c'est ce que je voulais dire"], ['Pose-moi une question par oui ou non'], ['Tu peux répéter\u00a0?'], ['Parle plus lentement'], ['Ne réponds pas à ma place'], ['Regarde-moi quand tu me parles'], ["Je t'entends bien"], ['Je comprends tout'], ['On peut changer de sujet\u00a0?'], ['On en reparle plus tard'], ["Qu'est-ce que tu en penses\u00a0?"], ["Raconte-moi"], ['Tu te souviens\u00a0?'], ['Au fait'],
     ],
     humour: [
       ['Je plaisante'], ['Très drôle'], ["J'ai entendu"], ["Je te l'avais bien dit"], ['Mon œil'], ['Pas mal, non\u00a0?'], ["Ce n'est pas moi qui l'ai dit"], ['Je suis [lent, pas sourd|lente, pas sourde]'], ['Je ne vais pas me sauver'], ['Ça se fête'], ["C'est encore moi qui commande ici"], ["C'est bien toi, ça"],

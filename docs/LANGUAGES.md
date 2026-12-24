@@ -12,10 +12,10 @@ Status (2026-12-24, D-030): app text in every language, and **first drafts of Ge
 
 Ask at least one speech therapist and one person living with ALS/MND or a family member, both native speakers from the region. About an hour.
 
-1. Open *Settings → 🌐*, choose the language, region and form of address.
+1. Open *Settings → 🌐*, choose the language and region.
 2. **Urgent phrases first**, two people, separately: Help, Suction, Pain, Position, Can't breathe, Toilet. Press each. Would a carer in your country understand it at once and do the right thing? Is it what one really says?
 3. The rest of the care board, then the family board. Would *you* say it like that? Too stiff, too childish, too blunt?
-4. *du* and *Sie* / *tu* and *vous*: is the right one used in each place? Which should be the starting choice? (Now: du / tu.)
+4. The app always starts with *du* / *tu*. Type "kannst du mir helfen" or "tu peux m'aider": the last tile above the board offers the polite form. Is it right? Do any care buttons sound too familiar for a stranger?
 5. French: switch to *Féminin*. Is anything still masculine?
 6. Regional words: see the table below. What is wrong or missing?
 7. Type a few sentences without accents or capitals. Is anything "corrected" that was right?
@@ -30,7 +30,8 @@ Write down: where, what it says, what it should say. The text is in `src/i18n/pa
 ### Address: du / Sie, tu / vous
 
 - The app always addresses the person as *Sie* / *vous*. The person needs help with many things; the app should not also talk down to them. Swiss care-home guidance shows "Soo, Grosi…" ("There we go, Granny…") as an [example of disrespectful address](https://www.age.curaviva.ch/files/7Q5Z4ZJ/hinhoeren___mitdenken___unterstuetzen__broschuere__curaviva_schweiz_ig_altern__2011.pdf).
-- What the **person says** to others is their choice, one setting for care phrases and suggestions. The family board is always *du* / *tu*.
+- What the **person says** starts with *du* / *tu*, always (owner, D-031): most talk is with family and friends. If the sentence has a polite form, the last suggestion tile offers it (*Sie: …*), and then the way back (*du: …*). Works the same by touch, switch and gaze. Only for sentences the app knows both ways, not for free text.
+- Care buttons use neither form, so nobody has to think about it when it is urgent.
 - Among professionals in French-speaking care, *vous* and Madame / Monsieur with the surname is the [accepted norm, though traditions differ](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf). In Quebec *tu* at first meeting is [far more frequent](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement).
 - German urgent requests use the infinitive (*Bitte absaugen*, *Bitte umlagern*): right for everyone, whoever comes to help.
 
@@ -77,7 +78,7 @@ One folder, `src/i18n/packs/<language>/`, data only:
 | File | Holds |
 | --- | --- |
 | `messages.json` | App text. The key is the English text itself, so the code stays readable and a missing text falls back to English. |
-| `index.ts` | Boards (cell by cell, same places as English), phrases, words, message-bank rows, keyboards, regions. `{Kannst du|Können Sie}` marks address, `[fier|fière]` the speaker's gender; a region lists only the words that differ. |
+| `index.ts` | Boards (cell by cell, same places as English), phrases, words, message-bank rows, keyboards, regions. `{Kannst du|Können Sie}` marks address (not on boards), `[fier|fière]` the speaker's gender; a region lists only the words that differ. |
 | `words.json` | 60,000 words in four levels of frequency, for spelling and completion. Made by `scripts/build-word-lists.py`. |
 
 `src/i18n/packs/packs.test.ts` fails if a text is missing, unused or has lost a number or name; if a board's cells differ from English; if a label is too long; if a keyboard can't type a letter; or if Switzerland gets an ß.

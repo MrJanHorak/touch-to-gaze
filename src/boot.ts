@@ -29,13 +29,13 @@ async function repairAfterDamage(damaged: string[]): Promise<void> {
 
 /** The saved language, or English if its files can't be loaded (then the person can still speak). */
 async function startLanguage(): Promise<void> {
-  const { locale, address, gender } = getApp().settings;
+  const { locale, gender } = getApp().settings;
   try {
-    await activateLanguage({ locale: locale ?? 'en-US', address, gender });
+    await activateLanguage({ locale: locale ?? 'en-US', gender });
   } catch (err) {
     console.warn('[boot] language not available', err);
     // For now only: the choice stays saved, so the next start tries again.
-    await activateLanguage({ locale: 'en-US', address, gender });
+    await activateLanguage({ locale: 'en-US', gender });
   }
 }
 

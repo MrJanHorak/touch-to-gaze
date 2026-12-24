@@ -5,12 +5,13 @@ import messages from './messages.json';
  * German: Germany, Austria, Switzerland. FIRST DRAFT, to be checked by native speakers
  * and speech therapists (docs/LANGUAGES.md has the checklist).
  *
- * Care requests use the infinitive ("Bitte absaugen"): short, polite, and the same for du and Sie.
+ * Boards never need du or Sie: care requests use the infinitive ("Bitte absaugen"), short, polite
+ * and right for everyone. Elsewhere du comes first and Sie is one tile away (D-031).
  */
 export const de: LanguagePack = {
   code: 'de',
   messages,
-  address: { informal: 'du', formal: 'Sie' },
+  address: { familiar: 'du', polite: 'Sie' },
   gendered: false,
   regions: {
     'de-DE': { name: 'Deutschland', keys: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm,.?ß'], extra: '-' },
@@ -56,7 +57,7 @@ export const de: LanguagePack = {
     suction: ['Absaugen', 'Bitte absaugen.'],
     pain: ['Schmerzen', 'Ich habe Schmerzen.'],
     reposition: ['Umlagern', 'Bitte umlagern.'],
-    water: ['Wasser', '{Kannst du|Können Sie} mir bitte etwas Wasser geben?'],
+    water: ['Wasser', 'Ich möchte bitte etwas Wasser.'],
     breathe: ['Atemnot', 'Ich bekomme schlecht Luft.'],
     'hot-cold': ['Zu warm / kalt', 'Mir ist zu warm oder zu kalt.'],
     toilet: ['Toilette', 'Ich muss auf die Toilette.'],
@@ -130,7 +131,7 @@ export const de: LanguagePack = {
     needs: [
       ['Ich brauche Hilfe', undefined, ['Ich brauche bitte sofort Hilfe', 'Hilfe']], ['Komm bitte her'], ['Ich brauche dich jetzt', 'Sagen Sie es dringend.'], ['Ich habe Schmerzen', undefined, ['Schmerzen']],
       ['Ich bekomme schlecht Luft', 'So, wie Sie es sagen würden, wenn es wirklich so wäre.', ['Atemnot']], ['Bitte absaugen', undefined, ['Absaugen']],
-      ['Ich möchte etwas Wasser', undefined, ['Kannst du mir bitte etwas Wasser geben', 'Können Sie mir bitte etwas Wasser geben', 'Wasser']], ['Ich habe Durst'], ['Ich habe Hunger'], ['Ich muss auf die Toilette', undefined, ['Toilette']],
+      ['Ich möchte etwas Wasser', undefined, ['Ich möchte bitte etwas Wasser', 'Wasser']], ['Ich habe Durst'], ['Ich habe Hunger'], ['Ich muss auf die Toilette', undefined, ['Toilette']],
       ['Bitte umlagern', undefined, ['Umlagern']], ['Bitte den Kopf anheben'], ['Bitte den Arm bewegen'], ['Bitte die Beine bewegen'], ['Ich liege unbequem'], ['Mir ist zu warm'], ['Mir ist zu kalt'],
       ['Mir ist zu warm oder zu kalt', 'Für die Taste „Zu warm / kalt“.', ['Zu warm / kalt']], ['Bitte zudecken'], ['Bitte die Decke wegnehmen'], ['Meine Nase juckt'], ['Bitte am Rücken kratzen'], ['Bitte die Augen abwischen'],
       ['Meine Augen sind trocken'], ['Bitte den Mund abwischen'], ['Ich brauche meine Medikamente'], ['Bitte das Licht ausmachen'], ['Bitte das Licht anmachen'], ['Bitte das Fenster aufmachen'], ['Bitte die Tür zumachen'],
