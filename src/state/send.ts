@@ -1,5 +1,6 @@
-import { t } from '../i18n';
+import { currentLanguage, t } from '../i18n';
 import { checkedLink, gmail, keyInLink, linkForOtherDevice, scriptFor } from '../send/gmail';
+import { guideUrl } from '../send/guides';
 import { SendError, type Connection, type Mail, type OutgoingMessage, type Person, type SendProblem } from '../send/types';
 import { getConnection, keyForScript, saveConnection, withKey } from './connection';
 import { closeListen } from './listen';
@@ -24,7 +25,6 @@ export interface SendState {
 }
 export const SEND_START: SendState = { open: false, view: 'off', to: null, place: 0, message: null, problem: null, answering: null };
 
-export const GUIDE_URL = 'https://github.com/MrJanHorak/touch-to-gaze/blob/main/docs/EMAIL-SETUP.md';
 
 const state = () => getApp().send;
 const patch = (p: Partial<SendState>): void => getApp().set({ send: { ...state(), ...p } });
@@ -134,7 +134,7 @@ export function turnSendingOff(): void {
 
 /** Browsers open a page and use the clipboard only after a real tap or click, so these are for a helper. */
 export function openGuide(reading = false): void {
-  window.open(reading ? `${GUIDE_URL}#read-emails-in-the-app-too` : GUIDE_URL, '_blank', 'noopener');
+  window.open(guideUrl(currentLanguage(), reading), '_blank', 'noopener');
 }
 export async function copyScript(): Promise<void> {
   try {

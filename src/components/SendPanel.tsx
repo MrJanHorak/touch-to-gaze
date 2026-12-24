@@ -9,6 +9,9 @@ import { farPlace, menuSize, TileMenu, type MenuItem } from './TileMenu';
 /** New emails, here and on the side tile. */
 export const NEW_MAIL = '#28455f';
 
+/** Said before it happens, so the warning doesn't frighten anyone; and when it should. */
+const SETUP_NOTE = () => t('For a helper: the guide shows each step. On the way, Google warns that it hasn’t checked this app. That is expected with a script you add to your own account, and you can go on: you copied it here yourself.');
+
 const PROBLEMS: Record<SendProblem, string> = {
   offline: msg('There is no internet right now, so it was not sent. The message is still here.'),
   'no-answer': msg('No answer, so it is not certain that it was sent. Trying again will not send it twice.'),
@@ -130,7 +133,7 @@ export function SendPanel() {
   const line = {
     off: t('Send what you write as an email, by yourself, to the people you choose. A helper sets it up once with a Gmail account.'),
     consent: t('Messages go out as email from your own Gmail account, only when you choose a person and confirm. Google sees them, like every email. For anything urgent, use Help or call: an email may be read late.'),
-    setup: t('For a helper: the guide shows each step.'),
+    setup: SETUP_NOTE(),
     checking: ' ',
     people: draft || t('Write a message first, then choose Send.'),
     manage: people.map((p) => p.name).join(', '),
@@ -141,7 +144,7 @@ export function SendPanel() {
     inbox: mail.problem === 'offline' ? t('No internet right now. New emails come by themselves when it is back.') : mail.problem ? t('Gmail is not answering right now. The app keeps trying.') : !mail.shown.length ? t('No emails from the last two weeks.') : mail.checkedAt ? t('Last looked at {0}', time(mail.checkedAt)) : '',
     mail: ' ',
     readConsent: t('Emails from the people on the list appear here in large text and can be read aloud. For this, the script at Google may open the whole mailbox, but it passes on only recent emails from these people. They are not saved on this device.'),
-    readSetup: t('For a helper: the guide shows each step.'),
+    readSetup: SETUP_NOTE(),
     readTry: ' ',
   }[view];
 
@@ -149,7 +152,7 @@ export function SendPanel() {
     <section aria-label={t('Send')} className="flex min-h-0 flex-col gap-2">
       <div className="flex shrink-0 flex-col rounded-2xl bg-panel px-4 py-1.5" role="status" data-rest>
         <span className="text-lg text-accent">{heading}</span>
-        <span className={view === 'consent' || view === 'readConsent' || view === 'off' || view === 'failed' ? 'text-base leading-snug' : view === 'confirm' ? 'line-clamp-4 text-xl leading-snug' : 'line-clamp-2 text-lg leading-snug'}>{line || ' '}</span>
+        <span className={['consent', 'readConsent', 'off', 'setup', 'readSetup'].includes(view) || view === 'failed' ? 'text-base leading-snug' : view === 'confirm' ? 'line-clamp-4 text-xl leading-snug' : 'line-clamp-2 text-lg leading-snug'}>{line || ' '}</span>
       </div>
       <div className="min-h-0 flex-1">
         <TileMenu name={heading} prefix="se" place={view} items={items} />

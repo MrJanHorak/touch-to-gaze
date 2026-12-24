@@ -5,6 +5,7 @@ import { buildContent, ENGLISH } from '../content';
 import de from './de';
 import es from './es';
 import fr from './fr';
+import { GUIDES } from '../../send/guides';
 import { LANGUAGES, loadPack, localeFor } from './index';
 
 // @ts-expect-error plain JavaScript, shared with `npm run language`
@@ -160,4 +161,19 @@ describe('regions', () => {
     expect(localeFor(['es-US'])).toBe('es-US');
     expect(localeFor(['es-CO'])).toBe('es-MX');
   });
+});
+
+it('the screens say du / tu / tú to the person, never Sie / vous / usted (D-038)', () => {
+  const polite: Record<string, RegExp> = { de: /\b(Ihr(e[nmrs]?)?|Ihnen)\b|[a-zäöüß]en Sie\b/, fr: /\b(vous|votre|vos)\b/i, es: /\bustede?s?\b/i };
+  for (const [name, pack] of Object.entries({ de, es, fr })) {
+    // "rendez-vous" is a word of its own.
+    expect(Object.values(pack.messages).filter((m) => polite[name]!.test(m.replace(/rendez-vous/g, '')))).toEqual([]);
+  }
+});
+
+it('every language named as having a guide for Send has one, with a place for reading', () => {
+  const guides = import.meta.glob<string>('../../../docs/EMAIL-SETUP*.md', { eager: true, query: '?raw', import: 'default' });
+  expect(Object.keys(guides)).toHaveLength(GUIDES.length + 1);
+  for (const g of GUIDES) expect(guides[`../../../docs/EMAIL-SETUP.${g}.md`]).toBeTruthy();
+  for (const text of Object.values(guides)) expect(text).toContain('<a name="read"></a>');
 });

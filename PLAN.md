@@ -72,7 +72,8 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
   - [ ] Owner: try it with the internet switched off and on; say where the guide was unclear
   - [ ] Photos in emails
   - [ ] Ask people who use it: should a new email also make a sound?
-  - [ ] Translate the guide into German, French and Spanish once the steps are confirmed
+  - [x] Google's warning explained, click by click and with when to stop; guide in German, French and Spanish (D-038)
+  - [ ] Native speakers: check the guides, and the names of Google's buttons in your language
   - [ ] Telegram beside email, with answers shown and read aloud in the app: needs someone with Telegram to test
 
 ### B. Browser extension companion (Chrome / Edge)
@@ -176,5 +177,5 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 5. ✅ **DECIDED 2026-12-15: keep gaze calibration between sessions** (owner: "the easiest option for the ALS user"). See D-013.
 6. ✅ **DECIDED 2026-12-23 (D-020): family-first voice, made on the device with Pocket TTS.** VoxCPM (owner's `voiceover-automation` + `voxcpm-realtime`) and ElevenLabs stay as optional upgrades.
 7. **Where to host the voice model for families** (new, D-020). The model file is ~177 MB, larger than many free static hosts accept for a single file. Options: (a) download it from Hugging Face on first use (a public file download; no personal data is sent, but it is a third-party request and needs its host in the CSP and a line in the privacy notes); (b) an object store on the app's own domain (e.g. Cloudflare R2 behind the same domain); (c) a desktop build that ships the files. Decide before the first public release.
-8. ✅ **DECIDED 2026-12-24: German and French first** (D-030), with regions; the owner arranges testing. Always *du / tu*, with the polite form one tile away (D-031). Still open for the reviewers: ask about gender at the first start? See the checklist in `docs/LANGUAGES.md`.
+8. ✅ **DECIDED 2026-12-24: German and French first** (D-030), with regions; the owner arranges testing. Always *du / tu*, with the polite form one tile away (D-031); the screens too (D-038). Still open for the reviewers: ask about gender at the first start? See the checklist in `docs/LANGUAGES.md`.
 9. ✅ **DECIDED 2026-12-24: sending messages by email from the person's own Gmail first** (D-036); Telegram later, when someone can test it.

@@ -1,10 +1,14 @@
 # Setting up Send (for a helper)
 
+[Deutsch](EMAIL-SETUP.de.md) · [Español](EMAIL-SETUP.es.md) · [Français](EMAIL-SETUP.fr.md)
+
 After this, the person can send what they write as an email, by themselves, to the people they choose. You set it up once. It takes about 10 minutes and costs nothing.
 
 **You need:** a Gmail account (the person's own is best, so the emails come from them and the answers go to them), and the computer or tablet that runs Touch to Gaze. A computer is easier for this part.
 
 **How it works:** you put a small script into the person's own Google account. When they choose *Send*, the app hands the message to that script, and the script sends it from their Gmail. No other company is involved.
+
+**Good to know before you start:** on the way, Google shows a warning that it hasn't checked this app. That is expected, and [explained below](#googles-warning-what-it-means), with each click.
 
 > **Not for emergencies.** An email may be read late. For anything urgent, keep using *Help*, a call button or the phone.
 
@@ -27,7 +31,8 @@ The names are what the person will see on the buttons. **Put your own address in
 2. Choose **2. Copy the script**. The app puts a secret key into it, so please copy it from the app and not from anywhere else.
 3. Back in the Google Sheet, open the menu **Extensions → Apps Script**. A new tab opens.
 4. Delete everything in the large box, and paste.
-5. Click the **Save** icon (a small disk).
+5. At the top left it says *Untitled project*. Click it and call it **Touch to Gaze**, so you recognize it in Google's questions.
+6. Click the **Save** icon (a small disk).
 
 ## 3. Switch it on
 
@@ -35,8 +40,27 @@ The names are what the person will see on the buttons. **Put your own address in
 2. Next to *Select type*, click the gear and choose **Web app**.
 3. Set **Execute as** to **Me**, and **Who has access** to **Anyone**.
 4. Click **Deploy**, then **Authorize access**, and choose the same Gmail account.
-5. Google may warn that it **hasn't verified this app**. It says this about every script people add for themselves. Go on only if this is the script you have just pasted: click **Advanced**, then **Go to … (unsafe)**, then **Allow**. You are allowing the script to send email and to read this one Sheet. It cannot read the person's email (that is a separate choice, below).
+5. Now comes **Google's warning. Don't worry, it is expected**: the next part goes through it click by click. You are allowing the script to send email and to read this one Sheet. It cannot read the person's email (that is a separate choice, further down).
 6. Copy the **Web app** link. It ends in `/exec`.
+
+## Google's warning: what it means
+
+In step 3, Google shows a page with a warning sign: **"Google hasn't verified this app"**. It looks alarming. **You can expect it, and it doesn't mean that something is wrong.**
+
+**Why it appears:** companies that offer an app to many people can have it checked by Google first. You are not installing a company's app. You are adding a small script to your own account, for your own family, so nobody at Google has checked it, and Google says so. It is a good warning: it protects people who are tricked into this by a stranger.
+
+**Why you can go on here:** you copied the script yourself from Touch to Gaze, and it runs only in your own Google account. Anyone can [read what it does](../src/send/gmailScript.gs). It has no way to send anything to us or to another company.
+
+**When to stop:** if you did *not* start this yourself, if the script came by email, message or phone instead of from the app, or if somebody is pushing you to hurry. That is what the warning is for.
+
+| What Google shows | What to do |
+| --- | --- |
+| *Choose an account* | Choose the Gmail account the emails should come from. |
+| **"Google hasn't verified this app"** | Click the small word **Advanced** at the bottom left. (The large button *Back to safety* ends the set-up. Nothing breaks: you can start step 3 again.) |
+| *Go to Touch to Gaze (unsafe)* | Click it. "Unsafe" here means "not checked by Google". The name is the one you gave the script. |
+| *Touch to Gaze wants access to your Google Account* | If there are boxes, tick them all. Then **Allow** or **Continue**. |
+
+**Changed your mind?** You can take the permission back at any time: [your Google Account → Third-party apps and services](https://myaccount.google.com/connections) → *Touch to Gaze* → delete. Sending from the app then stops.
 
 ## 4. Connect the app
 
@@ -46,6 +70,8 @@ The names are what the person will see on the buttons. **Put your own address in
 
 **Another device too?** For example, you set it up on a computer and the person uses a tablet. In the app, choose **Send → People and settings… → Use on another device too**. It copies the link together with the key. Email it to yourself, open that email on the other device, copy the link, and there choose **Send → Set up sending → Turn on sending → 3. Paste the link**. Then delete that email.
 
+<a name="read"></a>
+
 ## Read emails in the app too
 
 Optional. Emails from the people on the list then appear in Touch to Gaze, in large text. The person can have them read aloud and answer them. Do steps 1 to 4 first and check that sending works.
@@ -54,7 +80,7 @@ Optional. Emails from the people on the list then appear in Touch to Gaze, in la
 
 1. In the app, choose **Messages** (or **Send**) **→ People and settings… → Read emails here too**, read the page, and choose **Show emails here**. Then choose **2. Copy the script**.
 2. Open the Google Sheet, then **Extensions → Apps Script**. Delete everything in the large box, paste, and click **Save**.
-3. At the top, choose **allowReading** in the list of functions and click **Run**. Google asks for permission again: go through it as in part 3.
+3. At the top, choose **allowReading** in the list of functions and click **Run**. Google asks for permission again, with [the same warning](#googles-warning-what-it-means): it is expected here too.
 4. Click **Deploy → Manage deployments**, then the **pencil**. Under **Version**, choose **New version**, then **Deploy**. The link stays the same. (Please don't use *New deployment* here: it would make a different link.)
 5. Back in the app, choose **3. Try it**. The emails appear.
 

@@ -81,7 +81,7 @@ More regions? Add them to `about.json` and `index.ts`, with only the words that 
 
 English on the left, yours on the right. The app shows English for anything still empty, so you can do it in parts.
 
-- Speak **to the person politely** (*Lei*, *Sie*, *vous*, *usted*). They need help with many things; the app must not talk down to them.
+- Speak **to the person in the familiar form** (*tu*, *du*, *tú*), as in the phrases (D-038). They need help with many things, so keep it warm and equal: the app must not talk down to them.
 - Plain words, short sentences. Tired eyes read this.
 - Keep `{0}` and `{1}`: numbers and names go there. You may move them.
 - Keep signs such as ▶ and ✓.
