@@ -116,7 +116,7 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [x] A damaged built-in board is repaired at start-up and re-linked to the recordings
 - [ ] Split `MessageBankScreen`, `SettingsDrawer` and `VoiceStudio` as they are next worked on; share their recording and playback code (one hook)
 - [ ] Pass settings and callbacks into `InputManager`, `VoiceManager` and `MediaPipeTracker` instead of importing the store
-- [ ] Tests for `InputManager` (the board, keyboards and every editor step are now in the "no touch traps" tests)
+- [x] Tests for `InputManager`: dwell, rest areas, pause layer, snap, one-switch scan
 
 ## Found while building Stage 2
 
