@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatDate, t, tn } from '../i18n';
 import type { Mail } from '../send/types';
-import { hearMail, photoKey } from '../state/mail';
-import { answerMail, goSend, openPhoto } from '../state/send';
+import { hasSharedLink } from '../send/media';
+import { hearMail, mediaKey, scriptIsOld } from '../state/mail';
+import { answerMail, goSend, openMedia } from '../state/send';
 import { useApp } from '../state/store';
 import { TileMenu } from './TileMenu';
 
 /** One email in large text: the same four tiles in the same places in every input mode. */
 export function MailView({ mail }: { mail: Mail }) {
   const speaking = useApp((s) => s.speaking);
-  const photos = useApp((s) => s.mail.photos);
-  const canPhotos = useApp((s) => s.mail.canPhotos);
+  const media = useApp((s) => s.mail.media);
+  const old = useApp((s) => scriptIsOld(s.mail));
   const box = useRef<HTMLDivElement>(null);
   const [rest, setRest] = useState<'none' | 'more' | 'end'>('none');
   const look = () => {
@@ -23,10 +24,13 @@ export function MailView({ mail }: { mail: Mail }) {
     window.addEventListener('resize', look);
     return () => window.removeEventListener('resize', look);
   }, [mail.id]);
-  const small = mail.photos.flatMap((p) => {
-    const photo = photos[photoKey(mail.id, p.i)];
-    return photo?.state === 'ready' ? [{ i: p.i, url: photo.url }] : [];
+  const small = mail.media.flatMap((m): { i: number; url: string | null }[] => {
+    if (m.kind === 'video') return [{ i: m.i, url: null }];
+    const photo = media[mediaKey(mail.id, m.i)];
+    return photo?.state === 'ready' ? [{ i: m.i, url: photo.url }] : [];
   });
+  const videos = mail.media.filter((m) => m.kind === 'video').length;
+  const see = !videos ? tn('🖼 See {0} photo', '🖼 See {0} photos', mail.media.length) : videos === mail.media.length ? tn('🎬 See {0} video', '🎬 See {0} videos', videos) : t('🖼 See photos and videos');
   useEffect(look, [small.length]);
   /** A little of the last lines stays, so the place is easy to find again. */
   const turn = () => {
@@ -44,15 +48,22 @@ export function MailView({ mail }: { mail: Mail }) {
         </span>
         {mail.subject && <span className="truncate text-lg font-semibold">{mail.subject}</span>}
         <div ref={box} onScroll={look} className="min-h-0 flex-1 overflow-hidden whitespace-pre-wrap text-[clamp(1.25rem,1.9vw,2rem)] leading-snug [overflow-wrap:anywhere]">
-          {mail.text || (mail.files || mail.photos.length ? '' : t('This email has no text.'))}
+          {mail.text || (mail.files || mail.media.length ? '' : t('This email has no text.'))}
           {small.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2" aria-hidden>
-              {small.map((p) => (
-                <img key={p.i} src={p.url} alt="" className="h-28 max-w-full rounded-lg object-cover" />
-              ))}
+              {small.map((m) =>
+                m.url ? (
+                  <img key={m.i} src={m.url} alt="" className="h-28 max-w-full rounded-lg object-cover" />
+                ) : (
+                  <span key={m.i} className="flex h-28 w-36 items-center justify-center rounded-lg bg-tile text-4xl">
+                    🎬
+                  </span>
+                ),
+              )}
             </div>
           )}
-          {mail.files > 0 && <p className="mt-3 text-lg text-muted">{tn('📎 {0} attachment: to open it, use Gmail.', '📎 {0} attachments: to open them, use Gmail.', mail.files)}{!canPhotos && ` ${t('To see photos here, a helper chooses “Show photos too” under “People and settings”.')}`}</p>}
+          {mail.files > 0 && <p className="mt-3 text-lg text-muted">{tn('📎 {0} attachment: to open it, use Gmail.', '📎 {0} attachments: to open them, use Gmail.', mail.files)}{old && ` ${t('To see photos and videos here, a helper chooses “A newer script” under “People and settings”.')}`}</p>}
+          {hasSharedLink(mail.text) && <p className="mt-3 text-lg text-muted">{t('The link in this email can’t be opened here. A helper can open it in Gmail.')}</p>}
         </div>
       </div>
       <div className="min-h-0 flex-[2]">
@@ -63,9 +74,9 @@ export function MailView({ mail }: { mail: Mail }) {
           rows={2}
           items={[
             { id: 'back', label: t('◀ Back'), act: () => goSend('inbox') },
-            // First the whole text, then the photos: always the same tile.
-            mail.photos.length && rest !== 'more'
-              ? { id: 'photos', label: tn('🖼 See {0} photo', '🖼 See {0} photos', mail.photos.length), act: () => openPhoto(0) }
+            // First the whole text, then the photos and videos: always the same tile.
+            mail.media.length && rest !== 'more'
+              ? { id: 'media', label: see, act: () => openMedia(0) }
               : { id: 'page', label: rest === 'end' ? t('▴ To the beginning') : t('Read on ▾'), disabled: rest === 'none', act: turn },
             { id: 'hear', label: speaking ? t('■ Stop') : t('🔊 Read aloud'), disabled: !mail.text && !mail.subject, act: () => hearMail(mail) },
             { id: 'answer', label: t('↩ Answer'), bg: '#2b4a3c', act: () => answerMail(mail) },

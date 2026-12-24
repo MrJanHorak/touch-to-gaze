@@ -164,16 +164,18 @@ describe('regions', () => {
 });
 
 it('the screens say du / tu / tú to the person, never Sie / vous / usted (D-038)', () => {
-  const polite: Record<string, RegExp> = { de: /\b(Ihr(e[nmrs]?)?|Ihnen)\b|[a-zäöüß]en Sie\b/, fr: /\b(vous|votre|vos)\b/i, es: /\bustede?s?\b/i };
+  const polite: Record<string, RegExp> = { de: /\b(Ihr(e[nmrs]?)?|Ihnen)\b|[a-zäöüß]en Sie\b/, fr: /\b(vous|votre|vos)\b/i, es: /\bustede?s?\b|(?<!\p{L})(d[ií]galo|use|piense|pida)(?!\p{L})/iu };
   for (const [name, pack] of Object.entries({ de, es, fr })) {
     // "rendez-vous" is a word of its own.
-    expect(Object.values(pack.messages).filter((m) => polite[name]!.test(m.replace(/rendez-vous/g, '')))).toEqual([]);
+    // Also the ideas and hints for recording; the phrases themselves may be for strangers.
+    const ideas = Object.values(pack.yours).flat(2);
+    const hints = Object.values(pack.say).flat().map((row) => row[1] ?? '');
+    expect([...Object.values(pack.messages), ...ideas, ...hints].filter((m): m is string => typeof m === 'string').filter((m) => polite[name]!.test(m.replace(/rendez-vous/g, '')))).toEqual([]);
   }
 });
 
-it('every language named as having a guide for Send has one, with a place for reading', () => {
+it('every language named as having a guide for Send has one', () => {
   const guides = import.meta.glob<string>('../../../docs/EMAIL-SETUP*.md', { eager: true, query: '?raw', import: 'default' });
   expect(Object.keys(guides)).toHaveLength(GUIDES.length + 1);
   for (const g of GUIDES) expect(guides[`../../../docs/EMAIL-SETUP.${g}.md`]).toBeTruthy();
-  for (const text of Object.values(guides)) expect(text).toContain('<a name="read"></a>');
 });

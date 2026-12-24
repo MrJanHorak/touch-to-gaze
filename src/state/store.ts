@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../types/settings';
 import type { ObfBoard } from '../types/obf';
 import type { MailState } from './mail';
 import type { SendState } from './send';
+import { SCRIPT_VERSION } from '../send/gmail';
 import { INITIAL_OFFLINE_VOICE } from '../voice/engines/PocketEngine';
 
 /** off → starting → on ⇄ no-face; denied / unavailable / error are terminal until retried. */
@@ -125,7 +126,7 @@ export const useApp = create<AppState>()((set) => ({
   storageProtection: null,
   listen: { open: false, view: 'home', now: null, state: 'stopped', tracks: [], found: { title: '', status: 'done', stations: [] }, shows: { title: '', status: 'done', list: [] }, episodes: { show: null, status: 'done', list: [], from: 'podcasts' } },
   send: { open: false, view: 'off', to: null, place: 0, message: null, problem: null, answering: null },
-  mail: { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null, canPhotos: true, photos: {}, photoAt: 0 },
+  mail: { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null, version: SCRIPT_VERSION, media: {}, mediaAt: 0 },
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

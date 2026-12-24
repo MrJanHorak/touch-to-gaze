@@ -4,12 +4,12 @@ import { guideUrl } from '../send/guides';
 import { SendError, type Connection, type Mail, type OutgoingMessage, type Person, type SendProblem } from '../send/types';
 import { getConnection, keyForScript, saveConnection, withKey } from './connection';
 import { closeListen } from './listen';
-import { checkMail, checkWhenOpened, forgetMail, isNew, loadPhotos, openMail, showNewest, showPhoto } from './mail';
+import { checkMail, checkWhenOpened, forgetMail, isNew, loadMedia, openMail, scriptIsOld, showMedia, showNewest } from './mail';
 import { getApp } from './store';
 
 /* Send (R-28, D-036): the person sends what they wrote, by themselves, to someone they chose. */
 
-export type SendView = 'off' | 'consent' | 'setup' | 'checking' | 'people' | 'manage' | 'confirm' | 'sending' | 'sent' | 'failed' | 'inbox' | 'mail' | 'readConsent' | 'readSetup' | 'readTry' | 'photo' | 'choose';
+export type SendView = 'off' | 'consent' | 'setup' | 'checking' | 'people' | 'manage' | 'confirm' | 'sending' | 'sent' | 'failed' | 'inbox' | 'mail' | 'media';
 
 export interface SendState {
   open: boolean;
@@ -47,7 +47,7 @@ export function toggleSend(): void {
   closeListen();
   // A message on its way, or one that did not get through, is shown again.
   const { view, answering } = state();
-  if (view === 'sending' || view === 'failed' || view === 'checking' || view === 'readTry') return patch({ open: true });
+  if (view === 'sending' || view === 'failed' || view === 'checking') return patch({ open: true });
   checkWhenOpened();
   getApp().set({ notice: null }); // it could cover a tile of the menu
   // An answer has its person already: straight to the confirm.
@@ -65,10 +65,10 @@ export function readMail(id: string): void {
   goSend('mail');
 }
 /** Large, with Help and Pause still there. */
-export function openPhoto(at: number): void {
-  showPhoto(at);
-  goSend('photo');
-  void loadPhotos();
+export function openMedia(at: number): void {
+  showMedia(at);
+  goSend('media');
+  void loadMedia();
 }
 /** Back to the keyboard to write; choosing the tile again leads to "Send this to …?". */
 export function answerMail(m: Mail): void {
@@ -123,33 +123,28 @@ async function deliver(message: OutgoingMessage): Promise<void> {
 /* ───────── Setting up, once, by a helper ───────── */
 
 /** Nothing goes to the internet before this has been answered with yes. */
-export async function allowSending(): Promise<void> {
-  getApp().updateSettings({ sendConsent: true, sendConsentAt: Date.now() });
-  // Turned off earlier and back on: nothing to set up again.
+export async function allowMessages(): Promise<void> {
+  getApp().updateSettings({ sendConsent: true, sendConsentAt: Date.now(), reading: 'on', readingAt: Date.now() });
+  // Turned off earlier and back on: usually nothing to set up again.
   const c = await getConnection();
   if (c) await connect(c);
-  else goSend('choose');
-}
-/** Asked before the script is copied, so one script and one visit to Google are enough. */
-export function chooseReading(also: boolean): void {
-  getApp().updateSettings(also ? { reading: 'agreed', readingAt: Date.now() } : { reading: 'off', readingAt: null });
-  goSend('setup');
+  else goSend('setup');
 }
 
-export function turnSendingOff(): void {
+export function turnMessagesOff(): void {
   forgetMail();
   getApp().updateSettings({ sendConsent: false, sendConsentAt: null });
   patch({ ...SEND_START, open: state().open });
-  notice(t('Sending is off. It can be turned on again without setting it up.'));
+  notice(t('Messages are off. They can be turned on again without setting them up.'));
 }
 
 /** Browsers open a page and use the clipboard only after a real tap or click, so these are for a helper. */
-export function openGuide(reading = false): void {
-  window.open(guideUrl(currentLanguage(), reading), '_blank', 'noopener');
+export function openGuide(): void {
+  window.open(guideUrl(currentLanguage()), '_blank', 'noopener');
 }
 export async function copyScript(): Promise<void> {
   try {
-    const script = keyForScript().then((key) => scriptFor(key, getApp().settings.reading !== 'off'));
+    const script = keyForScript().then((key) => scriptFor(key));
     // Some browsers allow the clipboard only straight after the click, so the text may come a moment later.
     if (typeof ClipboardItem === 'function' && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': script.then((s) => new Blob([s], { type: 'text/plain' })) })]);
     else await navigator.clipboard.writeText(await script);
@@ -158,17 +153,25 @@ export async function copyScript(): Promise<void> {
     notice(t('The browser did not allow that. A helper can tap or click this button.'));
   }
 }
-export async function pasteLink(): Promise<void> {
-  let pasted: string;
+/**
+ * The last step, the same for a new set-up and for a newer script: use the link that was just
+ * copied at Google. With a newer script the link stays the same, so the one already here will do.
+ */
+export async function connectNow(): Promise<void> {
+  let pasted: string | null = null;
   try {
     pasted = await navigator.clipboard.readText();
   } catch {
-    return notice(t('The browser did not allow that. A helper can tap or click this button.'));
+    // Not allowed, or not a real tap: the link that is already here may do.
   }
-  const link = checkedLink(pasted);
-  if (!link) return notice(t('That is not the link from Google. It begins with https://script.google.com and ends with /exec.'));
-  const key = keyInLink(pasted);
-  await connect(key ? { link, key } : await withKey(link));
+  const link = checkedLink(pasted ?? '');
+  const had = await getConnection();
+  if (link) {
+    const key = keyInLink(pasted!);
+    return connect(key ? { link, key } : await withKey(link));
+  }
+  if (had) return connect(had);
+  notice(pasted === null ? t('The browser did not allow that. A helper can tap or click this button.') : t('That is not the link from Google. It begins with https://script.google.com and ends with /exec.'));
 }
 export async function refreshPeople(): Promise<void> {
   const c = await getConnection();
@@ -180,60 +183,46 @@ export async function copyLinkForOtherDevice(): Promise<void> {
   try {
     if (!c) throw new Error('not set up');
     await navigator.clipboard.writeText(linkForOtherDevice(c));
-    notice(t('Copied. On the other device, choose “Set up sending” and “Paste the link”. Share it with nobody else.'));
+    notice(t('Copied. On the other device, choose “Set up messages” and “Connect”. Share it with nobody else.'));
   } catch {
     notice(t('The browser did not allow that. A helper can tap or click this button.'));
   }
 }
 
-/** Ask the script who is on the list; keep the link only if it answers. */
+/** Ask the script for the list and the emails; keep the link only if it answers. */
 async function connect(connection: Connection): Promise<void> {
   if (!getApp().settings.sendConsent) return goSend('consent');
   patch({ view: 'checking' });
-  const back = (view: SendView): void => {
-    if (state().view === 'checking') patch({ view });
+  const show = (view: SendView): void => {
+    if (state().view === 'checking') goSend(view);
   };
   try {
     const people = await gmail.people(connection);
     if (!getApp().settings.sendConsent) return;
     await saveConnection(connection);
     getApp().updateSettings({ sendPeople: people });
-    if (getApp().settings.reading === 'agreed') await checkMail();
-    back(people.length ? 'people' : 'setup');
-    if (!people.length) notice(t('Connected, but the list is empty. Write names and email addresses in the Google Sheet, then try again.'));
+    if (!people.length) {
+      show('setup');
+      return notice(t('Connected, but the list is empty. Write names and email addresses in the Google Sheet, then try again.'));
+    }
+    if (getApp().settings.reading === 'on') {
+      const works = await checkMail();
+      const { problem } = getApp().mail;
+      // Sending works with an earlier script, reading may not.
+      if (scriptIsOld(getApp().mail) || (!works && problem !== 'offline')) {
+        show('setup');
+        return notice(problem === 'no-answer' ? t('Google did not answer. Check that you ran “allowReading” and gave permission, as the guide shows, then try again.') : OLD_SCRIPT());
+      }
+    }
+    show(start());
   } catch (err) {
-    back(getApp().settings.sendPeople.length ? 'manage' : 'setup');
-    notice(whyNot(err instanceof SendError ? err.problem : 'failed'));
+    const problem = err instanceof SendError ? err.problem : 'failed';
+    show(getApp().settings.sendPeople.length ? 'manage' : 'setup');
+    notice(problem === 'offline' ? t('There is no internet right now.') : problem === 'old' ? OLD_SCRIPT() : t('Google did not answer. Check that “Who has access” is set to “Anyone”, then try again.'));
   }
 }
+const OLD_SCRIPT = () => t('Google still has an earlier script. Copy it again, then deploy it as a new version, as the guide shows.');
 
-const whyNot = (p: SendProblem | null): string =>
-  p === 'offline'
-    ? t('There is no internet right now.')
-    : p === 'old'
-      ? t('Google still has an earlier script. Copy it again, then deploy it as a new version, as the guide shows.')
-      : t('Google did not answer. Check that “Who has access” is set to “Anyone”, then try again.');
-
-/* ───────── Reading, once, by a helper (D-037) ───────── */
-
-export async function allowReading(): Promise<void> {
-  getApp().updateSettings({ reading: 'agreed', readingAt: Date.now() });
-  // Turned off earlier and back on: it may simply work again.
-  await tryReading(true);
-}
-export async function tryReading(firstTry = false): Promise<void> {
-  patch({ view: 'readTry' });
-  const works = await checkMail();
-  if (state().view !== 'readTry') return;
-  // Working, but without photos: the helper came here to change that.
-  const done = works && (firstTry || getApp().mail.canPhotos);
-  goSend(done ? 'inbox' : 'readSetup');
-  if (!done && !firstTry) {
-    const problem = works ? 'old' : getApp().mail.problem;
-    // An earlier script doesn't know the question and answers "failed".
-    notice(problem === 'no-answer' ? t('Google did not answer. Check that you ran “allowReading” and gave permission, as the guide shows, then try again.') : whyNot(problem === 'failed' ? 'old' : problem));
-  }
-}
 export function turnReadingOff(): void {
   forgetMail();
   patch({ view: 'people', answering: null });

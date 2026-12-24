@@ -47,6 +47,7 @@ const AMERICAS: NonNullable<Region['swaps']> = [
   ['zumo', 'jugo'],
   ['Que aproveche', 'Buen provecho'],
   ['Vale', 'Está bien'],
+  ['vídeos', 'videos'],
   ['vídeo', 'video'],
   ['Vídeo', 'Video'],
 ];
@@ -124,26 +125,26 @@ const pack: LanguagePack = {
   ).split(' '),
   say: {
     essentials: [
-      ['Sí', 'Como lo dice más a menudo. Para un «¡Sí!» más firme, use «Sus propias palabras».'], ['No', 'Como lo dice más a menudo. Un «¡No!» más firme puede venir después.'],
+      ['Sí', 'Como lo dices más a menudo. Para un «¡Sí!» más firme, usa «Tus propias palabras».'], ['No', 'Como lo dices más a menudo. Un «¡No!» más firme puede venir después.'],
       ['Quizás'], ['No sé'], ['Por favor'], ['Gracias'], ['Muchas gracias'], ['De nada'], ['Perdón'], ['Vale'], ['Claro que sí'], ['Ahora no'], ['Más tarde'], ['Espera'], ['Para'], ['Eso es'], ['No es eso'], ['No importa'], ['Estoy bien'], ['No estoy [seguro|segura]'], ['Otra vez, por favor'], ['Ya está'],
     ],
     needs: [
-      ['Necesito ayuda', undefined, ['Necesito ayuda ahora mismo, por favor', 'Ayuda']], ['Ven, por favor'], ['Te necesito ahora', 'Dígalo con urgencia.'], ['Tengo dolor', undefined, ['Dolor']],
-      ['Me cuesta respirar', 'Como lo diría si pasara de verdad.', ['Me falta aire']], ['Necesito una aspiración', undefined, ['Necesito una aspiración, por favor', 'Aspiración']], ['Quiero un poco de agua', undefined, ['Quiero un poco de agua, por favor', 'Agua']],
+      ['Necesito ayuda', undefined, ['Necesito ayuda ahora mismo, por favor', 'Ayuda']], ['Ven, por favor'], ['Te necesito ahora', 'Dilo con urgencia.'], ['Tengo dolor', undefined, ['Dolor']],
+      ['Me cuesta respirar', 'Como lo dirías si pasara de verdad.', ['Me falta aire']], ['Necesito una aspiración', undefined, ['Necesito una aspiración, por favor', 'Aspiración']], ['Quiero un poco de agua', undefined, ['Quiero un poco de agua, por favor', 'Agua']],
       ['Tengo sed'], ['Tengo hambre'], ['Necesito ir al baño', undefined, ['Baño']], ['Necesito cambiar de postura', undefined, ['Necesito cambiar de postura, por favor', 'Postura']], ['{Levántame|Levánteme} la cabeza'], ['{Muéveme|Muévame} el brazo'], ['{Muéveme|Muévame} las piernas'], ['Estoy [incómodo|incómoda]'],
       ['Tengo mucho calor'], ['Tengo mucho frío'], ['Tengo demasiado calor o demasiado frío', 'Para el botón «Calor / frío».', ['Calor / frío']], ['{Tápame|Tápeme}'], ['{Quítame|Quíteme} la manta'], ['Me pica la nariz'], ['{Ráscame|Rásqueme} la espalda'], ['{Límpiame|Límpieme} los ojos'], ['Tengo los ojos secos'], ['{Límpiame|Límpieme} la boca'],
       ['Necesito mis medicinas'], ['{Apaga|Apague} la luz'], ['{Enciende|Encienda} la luz'], ['{Abre|Abra} la ventana'], ['{Cierra|Cierre} la puerta'], ['Quiero sentarme'], ['Quiero acostarme'], ['Estoy [cansado|cansada]', undefined, ['Estoy [cansado|cansada]. ¿Hablamos más tarde?']], ['Quiero descansar'], ['Quiero dormir'],
       ['{Llama|Llame} a la enfermera'], ['{Llama|Llame} al médico'], ['{Revisa|Revise} la mascarilla'], ['La mascarilla pierde aire'], ['{Colócame|Colóqueme} la almohada'], ['{Carga|Cargue} el aparato'],
     ],
     love: [
-      ['Te quiero', 'A la persona a la que más se lo dice. Con un nombre, use «Sus propias palabras».'], ['Te amo'], ['Yo también te quiero'], ['Te quiero muchísimo'], ['Estoy [orgulloso|orgullosa] de ti'], ['Estoy muy [orgulloso|orgullosa] de ti'], ['Te echo de menos'], ['Te he echado de menos'], ['Ven, siéntate a mi lado', undefined, ['Ven a mi lado']], ['Me alegro de que estés aquí'],
+      ['Te quiero', 'A la persona a la que más se lo dices. Con un nombre, usa «Tus propias palabras».'], ['Te amo'], ['Yo también te quiero'], ['Te quiero muchísimo'], ['Estoy [orgulloso|orgullosa] de ti'], ['Estoy muy [orgulloso|orgullosa] de ti'], ['Te echo de menos'], ['Te he echado de menos'], ['Ven, siéntate a mi lado', undefined, ['Ven a mi lado']], ['Me alegro de que estés aquí'],
       ['Gracias por cuidarme'], ['Me haces feliz'], ['Eres un cielo'], ['Ven, dame un abrazo'], ['Dame un beso'], ['Que sueñes con los angelitos'], ['Buenas noches, que descanses'], ['Pienso en ti'], ['Cuidaos mucho'], ['No te preocupes por mí'], ['Vamos a estar bien'], ['Lo has hecho muy bien'], ['Creo en ti'],
     ],
     reactions: [
       ['¿De verdad?'], ['Vaya'], ['Ay, no'], ['Madre mía'], ['Qué bien'], ['Qué gracioso'], ['Qué interesante'], ['Me alegro por ti'], ['Felicidades'], ['No me digas'], ['Estás de broma'], ['Estoy de acuerdo'], ['No estoy de acuerdo'], ['Exacto'], ['Por supuesto'], ['Yo también'], ['Yo tampoco'], ['Bueno, está bien'], ['Buena idea'], ['Genial'], ['Ay'], ['Uf'], ['Muy bien'], ['Buena suerte'], ['Ojalá'],
     ],
     sounds: [
-      ['(una risa)', 'Su risa de verdad. Piense en algo gracioso, o pida a alguien que le haga reír.', ['¡Ja, ja!', 'Risa']], ['(una carcajada)'], ['(una risita)'], ['(un suspiro)'], ['(ajá, de acuerdo)'], ['(m-m, no)'], ['(mmm, pensando)'], ['(¡oh!, de asombro)'], ['(ay, qué bonito)'], ['(uf)'], ['(chis)'], ['(un bostezo)'], ['(tararear una canción que le gusta)'], ['(carraspear para llamar la atención)'], ['(un beso al aire)'],
+      ['(una risa)', 'Tu risa de verdad. Piensa en algo gracioso, o pide a alguien que te haga reír.', ['¡Ja, ja!', 'Risa']], ['(una carcajada)'], ['(una risita)'], ['(un suspiro)'], ['(ajá, de acuerdo)'], ['(m-m, no)'], ['(mmm, pensando)'], ['(¡oh!, de asombro)'], ['(ay, qué bonito)'], ['(uf)'], ['(chis)'], ['(un bostezo)'], ['(tararear una canción que le gusta)'], ['(carraspear para llamar la atención)'], ['(un beso al aire)'],
     ],
     greetings: [
       ['Hola'], ['Buenos días'], ['Buenas tardes'], ['Buenas noches'], ['Qué bien que ya estás en casa'], ['Pasa'], ['Pase, por favor'], ['Me alegro de que {hayas|haya} venido'], ['¿Qué tal?'], ['¿Cómo {estás|está}?'], ['¿Cómo te ha ido hoy?'], ['Adiós'], ['Hasta pronto'], ['Hasta mañana'], ['Cuídate'], ['Buen viaje'], ['Gracias por {venir|venir a verme}'], ['Que {tengas|tenga} un buen día'],
@@ -152,7 +153,7 @@ const pack: LanguagePack = {
       ['Estoy feliz'], ['Estoy triste'], ['Estoy [enfadado|enfadada]'], ['Estoy [frustrado|frustrada]'], ['Estoy [preocupado|preocupada]'], ['Tengo miedo'], ['Me aburro'], ['Me siento [solo|sola]'], ['Qué ilusión'], ['Me siento mejor'], ['Hoy me siento peor'], ['Hoy tengo un mal día'], ['Hoy tengo un buen día'], ['Necesito un momento'], ['Me gustaría estar un rato [solo|sola]'], ['Quédate conmigo'], ['Estoy [agradecido|agradecida]'], ['Estoy bien, de verdad'], ['Eso me ha dolido'], ['Me has alegrado el día'],
     ],
     body: [
-      ['Me duele aquí'], ['Me duele mucho'], ['Me duele un poco'], ['Me duele la cabeza'], ['Me duele la espalda'], ['Me duele el cuello'], ['Tengo un calambre'], ['Me duelen las piernas'], ['Tengo náuseas'], ['Me siento [mareado|mareada]'], ['Me siento débil'], ['Me falta el aire'], ['Necesito toser'], ['Me estoy ahogando', 'Dígalo con urgencia.'], ['No puedo tragar'], ['Tengo la boca seca'], ['Me pica'], ['Así está mejor'], ['Un poco más arriba'], ['Un poco más abajo'], ['Un poco más a la izquierda'], ['Un poco más a la derecha'], ['Justo ahí'], ['Estoy [cómodo|cómoda]'],
+      ['Me duele aquí'], ['Me duele mucho'], ['Me duele un poco'], ['Me duele la cabeza'], ['Me duele la espalda'], ['Me duele el cuello'], ['Tengo un calambre'], ['Me duelen las piernas'], ['Tengo náuseas'], ['Me siento [mareado|mareada]'], ['Me siento débil'], ['Me falta el aire'], ['Necesito toser'], ['Me estoy ahogando', 'Dilo con urgencia.'], ['No puedo tragar'], ['Tengo la boca seca'], ['Me pica'], ['Así está mejor'], ['Un poco más arriba'], ['Un poco más abajo'], ['Un poco más a la izquierda'], ['Un poco más a la derecha'], ['Justo ahí'], ['Estoy [cómodo|cómoda]'],
     ],
     conversation: [
       ['Un momento, estoy escribiendo', undefined, ['Un momento, por favor, estoy escribiendo', 'Un momento']], ['Déjame terminar'], ['No he terminado'], ['Quiero decir algo'], ['No es lo que quería decir'], ['Me has entendido mal'], ['Sí, eso quería decir'], ['Pregúntame algo de sí o no'], ['¿Puedes repetirlo?'], ['Habla más despacio'], ['No contestes por mí'], ['Mírame cuando me hablas'], ['Te oigo bien'], ['Lo entiendo todo'], ['¿Cambiamos de tema?'], ['Luego seguimos hablando'], ['¿Tú qué piensas?'], ['Cuéntame más'], ['¿Te acuerdas?'], ['Por cierto'],
@@ -167,7 +168,7 @@ const pack: LanguagePack = {
       ['Primero {dime|dígame} qué {vas|va} a hacer'], ['Despacio, por favor'], ['Con cuidado, por favor'], ['Para, me duele'], ['{Sujétame|Sujéteme} la cabeza'], ['Primero las piernas y luego el cuerpo'], ['{Ponme|Póngame} la mano plana'], ['{Mira|Mire} que el timbre esté a mi alcance'], ['{Pon|Ponga} la pantalla donde yo la vea'], ['{Ponme|Póngame} las gafas'], ['{Deja|Deje} la puerta abierta'], ['Así está bien, gracias'], ['Gracias, lo {haces|hace} muy bien'],
     ],
     phone: [
-      ['Hola, hablo con ayuda de un aparato. Le pido un poco de paciencia.', 'Para llamadas a personas que no conoce.'], ['No cuelgue, por favor'], ['Necesito un poco más de tiempo para contestar'], ['Un momento, llamo a alguien'], ['¿Puede llamar más tarde?'], ['Mándeme un correo, por favor'], ['¿Quién es?'], ['Pase, por favor'], ['Deje el paquete en la puerta'], ['No, gracias, no me interesa'],
+      ['Hola, hablo con ayuda de un aparato. Le pido un poco de paciencia.', 'Para llamadas a personas que no conoces.'], ['No cuelgue, por favor'], ['Necesito un poco más de tiempo para contestar'], ['Un momento, llamo a alguien'], ['¿Puede llamar más tarde?'], ['Mándeme un correo, por favor'], ['¿Quién es?'], ['Pase, por favor'], ['Deje el paquete en la puerta'], ['No, gracias, no me interesa'],
     ],
     outings: [
       ['Una mesa para dos, por favor'], ['Me gustaría tomar un café'], ['La cuenta, por favor'], ['¿Dónde está el baño?'], ['¿Hay una entrada sin escalones?'], ['¿Dónde está el ascensor?'], ['¿Me puede ayudar?'], ['¿Cuánto cuesta?'], ['Solo estoy mirando'], ['Tengo una cita'], ['Hábleme directamente a mí, por favor'], ['¿Nos vamos a casa?'], ['Qué bonito es esto'],
@@ -177,13 +178,13 @@ const pack: LanguagePack = {
     ],
   },
   yours: {
-    names: [['El nombre de su pareja'], ['Los nombres de sus hijos, uno por uno'], ['Los nombres de sus nietos, uno por uno'], ['Los apodos que solo usted usa'], ['Su propio nombre', 'Por ejemplo: «Me llamo…»'], ['Los nombres de sus amigos'], ['El nombre de su mascota', 'Como usted la llama.'], ['Los nombres de quienes le cuidan'], ['Su ciudad y su dirección']],
-    humour: [['Su dicho favorito'], ['Lo que dice su familia cuando le imita'], ['Un chiste que siempre cuenta'], ['Cómo le toma el pelo a alguien'], ['Cómo se queja con cariño'], ['Una frase con su acento y las palabras de su tierra', 'Ninguna voz artificial lo hace tan bien como usted.']],
-    love: [['«Te quiero» con cada nombre, uno por uno'], ['Lo que dice a sus hijos antes de dormir'], ['Algo que le encanta de su pareja']],
-    feelings: [['Lo que dice cuando está muy [contento|contenta]'], ['Lo que dice cuando ya no puede más']],
-    greetings: [['Cómo contesta al teléfono'], ['Cómo saluda a su mejor amigo o amiga'], ['El saludo de su tierra']],
-    occasions: [['Una felicitación de cumpleaños para cada persona, con su nombre'], ['Unas palabras para una boda'], ['Su brindis'], ['Lo que dice en Nochebuena'], ['Una bendición antes de comer']],
-    legacy: [['Cómo conoció al amor de su vida'], ['Un recuerdo de su infancia'], ['El mejor consejo que le han dado'], ['Lo que desea a sus hijos o nietos'], ['De qué se siente [orgulloso|orgullosa]'], ['Una receta de la familia, como usted la explica'], ['Un cuento para dormir'], ['Unas palabras para un día difícil'], ['Gracias a las personas que le importan'], ['Una oración, un poema o una bendición importante para usted']],
+    names: [['El nombre de tu pareja'], ['Los nombres de tus hijos, uno por uno'], ['Los nombres de tus nietos, uno por uno'], ['Los apodos que solo tú usas'], ['Tu propio nombre', 'Por ejemplo: «Me llamo…»'], ['Los nombres de tus amigos'], ['El nombre de tu mascota', 'Como tú la llamas.'], ['Los nombres de quienes te cuidan'], ['Tu ciudad y tu dirección']],
+    humour: [['Tu dicho favorito'], ['Lo que dice tu familia cuando te imita'], ['Un chiste que siempre cuentas'], ['Cómo le tomas el pelo a alguien'], ['Cómo te quejas con cariño'], ['Una frase con tu acento y las palabras de tu tierra', 'Ninguna voz artificial lo hace tan bien como tú.']],
+    love: [['«Te quiero» con cada nombre, uno por uno'], ['Lo que dices a tus hijos antes de dormir'], ['Algo que te encanta de tu pareja']],
+    feelings: [['Lo que dices cuando estás muy [contento|contenta]'], ['Lo que dices cuando ya no puedes más']],
+    greetings: [['Cómo contestas al teléfono'], ['Cómo saludas a tu mejor amigo o amiga'], ['El saludo de tu tierra']],
+    occasions: [['Una felicitación de cumpleaños para cada persona, con su nombre'], ['Unas palabras para una boda'], ['Tu brindis'], ['Lo que dices en Nochebuena'], ['Una bendición antes de comer']],
+    legacy: [['Cómo conociste al amor de tu vida'], ['Un recuerdo de tu infancia'], ['El mejor consejo que te han dado'], ['Lo que deseas a tus hijos o nietos'], ['De qué te sientes [orgulloso|orgullosa]'], ['Una receta de la familia, como tú la explicas'], ['Un cuento para dormir'], ['Unas palabras para un día difícil'], ['Gracias a las personas que te importan'], ['Una oración, un poema o una bendición importante para ti']],
   },
   quadrants: ['abcdefg', 'hijklmn', 'opqrstu', 'vwxyz.?'],
   zones: 'eaosnridltcumpbgvyqhófízjáéñxúkw.?,',

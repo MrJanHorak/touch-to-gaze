@@ -5,7 +5,7 @@ import { SideControls } from './SideControls';
 import { goSend } from '../state/send';
 import { useApp } from '../state/store';
 import { ErrorBoundary } from './ErrorBoundary';
-import { PhotoView } from './PhotoView';
+import { MediaView } from './MediaView';
 import { KeyboardArea } from './keyboards/KeyboardArea';
 
 /**
@@ -19,14 +19,14 @@ import { KeyboardArea } from './keyboards/KeyboardArea';
  *  └───────────────────────────┴─────────────┘└───────┘
  */
 export function Workspace() {
-  const photo = useApp((s) => s.send.open && s.send.view === 'photo' && !s.editor);
+  const media = useApp((s) => s.send.open && s.send.view === 'media' && !s.editor);
   return (
     <div className="flex h-dvh w-screen gap-2 p-2">
       <main className="grid min-h-0 min-w-0 flex-1 grid-rows-[13vh_11vh_minmax(0,1fr)] gap-2">
         <UtteranceBar />
-        {photo ? (
+        {media ? (
           <ErrorBoundary onError={() => goSend('inbox')}>
-            <PhotoView />
+            <MediaView />
           </ErrorBoundary>
         ) : (
           <>

@@ -1,7 +1,7 @@
 import { t, tn } from '../i18n';
-import { gmail } from '../send/gmail';
+import { gmail, SCRIPT_VERSION } from '../send/gmail';
 import { speakableText } from '../send/mailText';
-import { SendError, type Mail, type SendProblem } from '../send/types';
+import { SendError, type Mail, type MediaRef, type SendProblem } from '../send/types';
 import { shrinkPhoto } from '../util/photo';
 import { voice } from '../voice/VoiceManager';
 import { getConnection } from './connection';
@@ -23,17 +23,18 @@ export interface MailState {
   checking: boolean;
   /** Why the last check did not work; shown only inside the list. */
   problem: SendProblem | null;
-  /** False: the script at Google is from before photos. */
-  canPhotos: boolean;
-  /** Photos of opened emails, by photoKey. */
-  photos: Record<string, Photo>;
-  /** Which photo of the opened email is shown large. */
-  photoAt: number;
+  /** Of the script at Google; an earlier one can do less. */
+  version: number;
+  /** Photos and videos of opened emails, by mediaKey. */
+  media: Record<string, Media>;
+  /** Which one of the opened email is shown large. */
+  mediaAt: number;
 }
 /** `offline`: comes when the internet is back; `format`: a kind this browser can't show. */
-export type Photo = { state: 'loading' | 'offline' | 'failed' | 'format' } | { state: 'ready'; url: string };
-export const photoKey = (mailId: string, i: number): string => `${mailId}/${i}`;
-export const MAIL_START: MailState = { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null, canPhotos: true, photos: {}, photoAt: 0 };
+export type Media = { state: 'loading'; done?: number } | { state: 'offline' | 'failed' | 'format' } | { state: 'ready'; url: string; kind: MediaRef['kind'] };
+export const mediaKey = (mailId: string, i: number): string => `${mailId}/${i}`;
+export const MAIL_START: MailState = { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null, version: SCRIPT_VERSION, media: {}, mediaAt: 0 };
+export const scriptIsOld = (m: MailState): boolean => m.version < SCRIPT_VERSION;
 
 export const CHECK_EVERY_MS = 5 * 60_000;
 
@@ -51,7 +52,7 @@ export function checkMail(): Promise<boolean> {
 }
 
 async function check(): Promise<boolean> {
-  if (getApp().settings.reading === 'off') return false;
+  if (getApp().settings.reading !== 'on') return false;
   if (navigator.onLine === false) {
     patch({ problem: 'offline' });
     return false;
@@ -60,12 +61,11 @@ async function check(): Promise<boolean> {
   try {
     const connection = await getConnection();
     if (!connection) throw new SendError('old');
-    // After a new script was set up, emails with files are fetched afresh: they may have photos.
-    const { list: had, canPhotos: could } = mail();
-    const { mails: list, photos: canPhotos } = await gmail.mail(connection, could ? had : had.filter((m) => !m.files));
-    if (getApp().settings.reading === 'off') return false; // turned off, or everything deleted, meanwhile
-    patch({ list, canPhotos, checkedAt: Date.now(), problem: null });
-    if (getApp().settings.reading === 'agreed') getApp().updateSettings({ reading: 'on' });
+    // After a new script was set up, emails with files are fetched afresh: more of them can be shown now.
+    const had = scriptIsOld(mail()) ? mail().list.filter((m) => !m.files) : mail().list;
+    const { mails: list, version } = await gmail.mail(connection, had);
+    if (getApp().settings.reading !== 'on') return false; // turned off, or everything deleted, meanwhile
+    patch({ list, version, checkedAt: Date.now(), problem: null });
     return true;
   } catch (err) {
     patch({ problem: err instanceof SendError ? err.problem : 'failed' });
@@ -87,7 +87,7 @@ export async function checkNow(): Promise<void> {
 
 export function openMail(id: string): void {
   patch({ openId: id });
-  void loadPhotos();
+  void loadMedia();
   const { settings, updateSettings } = getApp();
   if (!settings.mailSeen.includes(id)) updateSettings({ mailSeen: [...settings.mailSeen, id].slice(-300) });
 }
@@ -95,34 +95,50 @@ export const openedMail = (s: MailState): Mail | undefined => s.shown.find((m) =
 
 export function hearMail(m: Mail): void {
   if (getApp().speaking) return voice.stop();
-  const photos = m.photos.length ? tn('There is {0} photo.', 'There are {0} photos.', m.photos.length) : '';
-  void voice.readAloud([speakableText(m.text || m.subject, t('(a link)')), photos].filter(Boolean).join('\n'));
+  const n = (kind: MediaRef['kind']) => m.media.filter((x) => x.kind === kind).length;
+  const photos = n('photo') ? tn('There is {0} photo.', 'There are {0} photos.', n('photo')) : '';
+  const videos = n('video') ? tn('There is {0} video.', 'There are {0} videos.', n('video')) : '';
+  void voice.readAloud([speakableText(m.text || m.subject, t('(a link)')), photos, videos].filter(Boolean).join('\n'));
 }
 
-/* ───────── Photos ───────── */
+/* ───────── Photos and videos ───────── */
 
-/** The app stays on for days: only the latest photos are kept. */
-const KEEP_PHOTOS = 40;
+/** The app stays on for days: only the latest are kept. */
+const KEEP = { photo: 40, video: 3 } as const;
+const DONE = ['ready', 'failed', 'format'];
 let loading = false;
 
-/** Load what is missing of the opened email, one after the other. Quiet when offline. */
-export async function loadPhotos(): Promise<void> {
+/** What to load next of the opened email: what is on the screen, then its photos. A video, being large, only when it is opened. */
+function nextMedia(): { mailId: string; ref: MediaRef } | null {
+  const m = openedMail(mail());
+  if (!m) return null;
+  const { open, view } = getApp().send;
+  const onScreen = open && view === 'media' ? m.media[mail().mediaAt] : undefined;
+  const ref = [...(onScreen ? [onScreen] : []), ...m.media.filter((x) => x.kind === 'photo')].find((x) => !DONE.includes(mail().media[mediaKey(m.id, x.i)]?.state ?? ''));
+  return ref ? { mailId: m.id, ref } : null;
+}
+
+/** One after the other. Quiet when offline. */
+export async function loadMedia(): Promise<void> {
   if (loading) return;
   loading = true;
   try {
-    for (;;) {
-      const m = openedMail(mail());
-      const next = m?.photos.find((p) => !['ready', 'failed', 'format'].includes(mail().photos[photoKey(m.id, p.i)]?.state ?? ''));
-      if (!m || !next) return;
-      const key = photoKey(m.id, next.i);
-      if (navigator.onLine === false) return setPhotos(Object.fromEntries(m.photos.map((p) => [photoKey(m.id, p.i), mail().photos[photoKey(m.id, p.i)]?.state === 'ready' ? mail().photos[photoKey(m.id, p.i)]! : { state: 'offline' as const }])));
-      setPhotos({ [key]: { state: 'loading' } });
-      const result = await loadPhoto(m.id, next.i);
-      if (getApp().settings.reading === 'off') {
+    for (let next = nextMedia(); next; next = nextMedia()) {
+      const { mailId, ref } = next;
+      const key = mediaKey(mailId, ref.i);
+      if (navigator.onLine === false) {
+        const m = openedMail(mail())!;
+        return setMedia(Object.fromEntries(m.media.map((x) => mediaKey(m.id, x.i)).filter((k) => !DONE.includes(mail().media[k]?.state ?? '')).map((k) => [k, { state: 'offline' as const }])));
+      }
+      setMedia({ [key]: { state: 'loading' } });
+      const result = await loadOne(mailId, ref, (done) => {
+        if (mail().media[key]?.state === 'loading') setMedia({ [key]: { state: 'loading', done } });
+      });
+      if (getApp().settings.reading !== 'on') {
         if (result.state === 'ready') URL.revokeObjectURL(result.url);
         return;
       }
-      setPhotos({ [key]: result });
+      setMedia({ [key]: result });
       if (result.state === 'offline') return;
     }
   } finally {
@@ -130,32 +146,45 @@ export async function loadPhotos(): Promise<void> {
   }
 }
 
-async function loadPhoto(mailId: string, i: number): Promise<Photo> {
+async function loadOne(mailId: string, ref: MediaRef, progress: (done: number) => void): Promise<Media> {
   let blob: Blob;
   try {
     const connection = await getConnection();
     if (!connection) return { state: 'failed' };
-    blob = await gmail.photo(connection, mailId, i);
+    blob = await gmail.media(connection, mailId, ref, progress);
   } catch (err) {
     return { state: err instanceof SendError && (err.problem === 'offline' || err.problem === 'no-answer') ? 'offline' : 'failed' };
   }
   try {
-    return { state: 'ready', url: URL.createObjectURL(await shrinkPhoto(blob)) };
+    return { state: 'ready', kind: ref.kind, url: URL.createObjectURL(ref.kind === 'photo' ? await shrinkPhoto(blob) : blob) };
   } catch {
     return { state: 'format' };
   }
 }
 
-function setPhotos(more: Record<string, Photo>): void {
-  const all = Object.entries({ ...Object.fromEntries(Object.entries(mail().photos).filter(([k]) => !(k in more))), ...more });
-  for (const [, p] of all.slice(0, -KEEP_PHOTOS)) if (p.state === 'ready') URL.revokeObjectURL(p.url);
-  patch({ photos: Object.fromEntries(all.slice(-KEEP_PHOTOS)) });
+function setMedia(more: Record<string, Media>): void {
+  const all = Object.entries({ ...Object.fromEntries(Object.entries(mail().media).filter(([k]) => !(k in more))), ...more });
+  for (const kind of ['photo', 'video'] as const) {
+    const ready = all.filter(([, m]) => m.state === 'ready' && m.kind === kind);
+    for (const old of ready.slice(0, -KEEP[kind])) {
+      if (old[1].state === 'ready') URL.revokeObjectURL(old[1].url);
+      all.splice(all.indexOf(old), 1);
+    }
+  }
+  patch({ media: Object.fromEntries(all) });
 }
 
-export const showPhoto = (at: number): void => patch({ photoAt: at });
+/** The browser could not play it after all. */
+export function cannotPlay(mailId: string, i: number): void {
+  const had = mail().media[mediaKey(mailId, i)];
+  if (had?.state === 'ready') URL.revokeObjectURL(had.url);
+  setMedia({ [mediaKey(mailId, i)]: { state: 'format' } });
+}
+
+export const showMedia = (at: number): void => patch({ mediaAt: at });
 
 export function forgetMail(): void {
-  for (const p of Object.values(mail().photos)) if (p.state === 'ready') URL.revokeObjectURL(p.url);
+  for (const p of Object.values(mail().media)) if (p.state === 'ready') URL.revokeObjectURL(p.url);
   getApp().updateSettings({ reading: 'off', readingAt: null, mailSeen: [] });
   patch(MAIL_START);
 }
@@ -168,7 +197,7 @@ export function bootMail(): void {
   setInterval(due, CHECK_EVERY_MS);
   window.addEventListener('online', () => {
     due();
-    void loadPhotos();
+    void loadMedia();
   });
   window.addEventListener('offline', () => patch({ problem: getApp().settings.reading === 'on' ? 'offline' : null }));
   document.addEventListener('visibilitychange', () => {

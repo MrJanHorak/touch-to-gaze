@@ -19,10 +19,12 @@ export interface OutgoingMessage {
   re?: string;
 }
 
-/** A photo in an email, not loaded yet: its place among the attachments. */
-export interface PhotoRef {
+/** A photo or video in an email, not loaded yet. `i`: its place among the attachments. */
+export interface MediaRef {
   i: number;
+  kind: 'photo' | 'video';
   type: string;
+  size: number;
 }
 
 /** An email from someone on the list. */
@@ -32,7 +34,7 @@ export interface Mail {
   at: number;
   subject: string;
   text: string;
-  photos: PhotoRef[];
+  media: MediaRef[];
   /** Attachments that can't be shown here. */
   files: number;
   /** Not read yet in the mailbox (the person or a helper may have read it on a phone). */
@@ -71,6 +73,7 @@ export interface Sender {
 }
 export interface Reader {
   /** The newest emails from people on the list. `have`: those already here are not fetched again. */
-  mail(c: Connection, have: readonly Mail[]): Promise<{ mails: Mail[]; /** False: what is set up can't send photos yet. */ photos: boolean }>;
-  photo(c: Connection, mailId: string, i: number): Promise<Blob>;
+  mail(c: Connection, have: readonly Mail[]): Promise<{ mails: Mail[]; version: number }>;
+  /** `progress`: from 0 to 1. */
+  media(c: Connection, mailId: string, m: MediaRef, progress: (done: number) => void): Promise<Blob>;
 }

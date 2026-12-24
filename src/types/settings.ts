@@ -102,8 +102,8 @@ export interface Settings {
   sendConsent: boolean;
   sendConsentAt: number | null;
   sendPeople: Person[];
-  /** Showing emails from those people here (D-037): agreed to, and working. */
-  reading: 'off' | 'agreed' | 'on';
+  /** Showing emails from those people here (D-037). Part of the standard set-up, and can be turned off. */
+  reading: 'off' | 'on';
   readingAt: number | null;
   /** Emails opened here, newest last. */
   mailSeen: string[];

@@ -71,7 +71,9 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
   - [x] Read and answer emails from the same people in the app; quiet when offline (D-037)
   - [ ] Owner: try it with the internet switched off and on; say where the guide was unclear
   - [x] Photos in emails, large, with Help and Pause; one script for sending, reading and photos (D-039)
-  - [ ] Owner: replace the script once (*People and settings → Show photos too*) and try a real photo, also one from an iPhone
+  - [x] One standard set-up for sending, reading, photos and videos (D-040)
+  - [ ] Owner: replace the script once (*Messages → People and settings → A newer script*) and try a short video, also a photo and a video from an iPhone
+  - [ ] If iPhone photos (HEIC) or videos (HEVC) don't show on usual devices: convert them on the device
   - [ ] Ideas: send a photo back; save a photo to look at again
   - [ ] Ask people who use it: should a new email also make a sound?
   - [x] Google's warning explained, click by click and with when to stop; guide in German, French and Spanish (D-038)

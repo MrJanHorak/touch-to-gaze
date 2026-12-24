@@ -80,6 +80,10 @@ export function togglePlay(): void {
   else if (toContinue()) playEpisode(toContinue()!);
 }
 export const stopListening = (): void => player.stop();
+/** Before a video plays. */
+export function pauseListening(): void {
+  if (listen().now) player.pause();
+}
 
 /** The next track, or the next favourite when listening to the radio. After the last, the first. */
 export async function playNext(step = 1): Promise<void> {

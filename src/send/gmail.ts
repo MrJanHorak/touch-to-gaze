@@ -1,5 +1,5 @@
-import reading from './gmailReading.gs?raw';
-import sending from './gmailScript.gs?raw';
+import script from './gmailScript.gs?raw';
+import { checkedMedia } from './media';
 import { readableText } from './mailText';
 import { SendError, type Connection, type Mail, type Person, type Reader, type Sender, type SendProblem } from './types';
 
@@ -13,12 +13,13 @@ export const GMAIL_HOSTS = ['https://script.google.com', 'https://script.googleu
 
 /** Google can take several seconds to wake a script up. */
 export const TIMEOUT_MS = 40_000;
-const PHOTO_TIMEOUT_MS = 90_000;
-export const MAX_PHOTOS = 20;
+const PIECE_TIMEOUT_MS = 90_000;
 export const MAX_PEOPLE = 60;
 
-/** The script to paste at Google. The part that reads is left out unless wanted, so Google doesn't ask for more than is needed. */
-export const scriptFor = (key: string, withReading: boolean): string => sending.replace("var KEY = '';", `var KEY = '${key}';`) + (withReading ? reading : '');
+/** The one script to paste at Google, with the key filled in. */
+export const scriptFor = (key: string): string => script.replace("var KEY = '';", `var KEY = '${key}';`);
+/** An earlier one still works, but can do less: 1 sends and reads, 2 also has photos. */
+export const SCRIPT_VERSION = Number(/^var VERSION = (\d+);/m.exec(script)?.[1]);
 
 export const newKey = (): string => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -74,13 +75,25 @@ export const gmail: Sender & Reader = {
   async mail(c, have) {
     const { mails, version } = await ask(c, { do: 'mail', have: have.map((m) => m.id) });
     if (!Array.isArray(mails)) throw new SendError('no-answer');
-    const photos = typeof version === 'number' && version >= 2;
-    return { mails: mails.map((m) => checkedMail(m, have)).filter((m) => m !== null), photos };
+    return { mails: mails.map((m) => checkedMail(m, have)).filter((m) => m !== null), version: typeof version === 'number' ? version : 1 };
   },
-  async photo(c, mailId, i) {
-    const { data, type } = await ask(c, { do: 'photo', id: mailId, i }, PHOTO_TIMEOUT_MS);
-    if (typeof data !== 'string' || typeof type !== 'string' || !/^image\//.test(type)) throw new SendError('failed');
-    return new Blob([Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))], { type });
+  async media(c, mailId, { i, type }, progress) {
+    const pieces: Uint8Array<ArrayBuffer>[] = [];
+    for (let at = 0, size = 1; at < size; ) {
+      const a = await ask(c, { do: 'piece', id: mailId, i, at }, PIECE_TIMEOUT_MS).catch((err: unknown) => {
+        // The script from before videos hands over photos in one go.
+        if (at === 0 && err instanceof SendError && err.problem === 'old') return ask(c, { do: 'photo', id: mailId, i }, PIECE_TIMEOUT_MS);
+        throw err;
+      });
+      if (typeof a.data !== 'string') throw new SendError('failed');
+      const piece = Uint8Array.from(atob(a.data), (ch) => ch.charCodeAt(0));
+      if (!piece.length) throw new SendError('failed');
+      pieces.push(piece);
+      at += piece.length;
+      size = typeof a.size === 'number' ? a.size : at;
+      progress(Math.min(1, at / size));
+    }
+    return new Blob(pieces, { type });
   },
 };
 
@@ -97,8 +110,7 @@ function checkedMail(raw: unknown, have: readonly Mail[]): Mail | null {
     at: m.at,
     subject: typeof m.subject === 'string' ? m.subject.trim() : '',
     text: readableText(typeof m.text === 'string' ? m.text : ''),
-    photos: Array.isArray(m.photos) ? m.photos.filter((p) => Number.isInteger(p?.i) && typeof p?.type === 'string').slice(0, MAX_PHOTOS).map(({ i, type }) => ({ i, type })) : [],
-    files: typeof m.files === 'number' ? m.files : 0,
+    ...checkedMedia(m),
     unread,
   };
 }

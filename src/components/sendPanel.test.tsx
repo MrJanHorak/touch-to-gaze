@@ -3,14 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { input } from '../input/InputManager';
 import { STARTER_BOARDS } from '../obf/starterBoards';
 import { wipePersonalData } from '../state/privacyActions';
-import { checkMail, loadPhotos, MAIL_START } from '../state/mail';
-import { goSend, openPhoto, SEND_START, type SendView } from '../state/send';
+import { checkMail, loadMedia, MAIL_START } from '../state/mail';
+import { goSend, openMedia, SEND_START, type SendView } from '../state/send';
 import { getApp } from '../state/store';
 import * as store from '../storage/db';
 import { expectNoTraps, reachableBySwitch } from '../test/noTraps';
 import { render } from '../test/render';
 import { DEFAULT_SETTINGS } from '../types/settings';
 import { INPUT_MODES } from '../types/input';
+import { SCRIPT_VERSION } from '../send/gmail';
 import { farPlace } from './TileMenu';
 import { Workspace } from './Workspace';
 
@@ -30,9 +31,10 @@ const pick = async (...ids: string[]) => {
     });
   }
 };
+const eventually = (check: () => void) => act(async () => void (await vi.waitFor(check, { timeout: 3000 })));
 const until = (view: SendView) => act(async () => void (await vi.waitFor(() => expect(getApp().send.view).toBe(view), { timeout: 3000 })));
-const mails = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, unread: i < 2, from: `p${i % 2}`, name: `Person ${i % 2}`, at: Date.now() - i * 1000, subject: `Subject ${i}`, text: `Text ${i}. More.`, photos: i === 2 ? [{ i: 0, type: 'image/jpeg', size: 1 }, { i: 3, type: 'image/jpeg', size: 1 }] : [], files: 0 }));
-const answerWith = (list: object[]) => web.mockImplementation(async (_url, init) => ok(String(init.body).includes('"photo"') ? { type: 'image/jpeg', data: 'AQID' } : String(init.body).includes('"mail"') ? { mails: list, version: 2 } : String(init.body).includes('"people"') ? { people } : {}));
+const mails = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, unread: i < 2, from: `p${i % 2}`, name: `Person ${i % 2}`, at: Date.now() - i * 1000, subject: `Subject ${i}`, text: `Text ${i}. More.`, attachments: i === 2 ? [{ i: 0, type: 'image/jpeg', size: 9000 }, { i: 1, type: 'application/pdf', size: 9000 }, { i: 3, type: 'video/quicktime', size: 3 }] : [] }));
+const answerWith = (list: object[]) => web.mockImplementation(async (_url, init) => ok(String(init.body).includes('"piece"') ? { size: 3, data: 'AQID' } : String(init.body).includes('"mail"') ? { mails: list, version: SCRIPT_VERSION } : String(init.body).includes('"people"') ? { people } : {}));
 const readingOn = async () => {
   await ready();
   answerWith(mails);
@@ -63,24 +65,34 @@ afterEach(() => {
 });
 
 describe('Send', () => {
-  it('a helper sets it up once; nothing goes out before a yes', async () => {
-    const readText = vi.fn(async () => 'something else');
-    vi.stubGlobal('navigator', { clipboard: { readText }, onLine: true, language: 'en-US', languages: ['en-US'] });
+  it('one set-up for everything; nothing goes out before a yes', async () => {
+    let clipboard = 'something else';
+    vi.stubGlobal('ClipboardItem', undefined);
+    vi.stubGlobal('navigator', { clipboard: { readText: async () => clipboard, writeText: async (x: string) => void (clipboard = x) }, onLine: true, language: 'en-US', languages: ['en-US'] });
+    answerWith(mails);
     await pick('side-send', 'se-start');
-    expect(r.el.textContent).toMatch(/Google sees them/);
+    expect(r.el.textContent).toMatch(/whole mailbox/);
     await pick('se-allow');
-    await until('choose');
-    await pick('se-only');
     await until('setup');
-    await pick('se-paste');
+    await pick('se-connect');
     expect(getApp().notice).toMatch(/not the link/);
     expect(web).not.toHaveBeenCalled();
-    readText.mockResolvedValue(LINK);
-    await pick('se-paste');
+    await pick('se-copy');
+    await act(async () => void (await vi.waitFor(() => expect(clipboard).toMatch(/GmailApp/))));
+    const key = await store.getSecret('gmail-key');
+    expect(clipboard).toContain(`var KEY = '${key}'`);
+    clipboard = LINK;
+    await pick('se-connect');
     await until('people');
-    expect(asked()).toEqual([{ do: 'people', key: '' }]);
+    expect(asked()).toEqual([{ do: 'people', key }, { do: 'mail', have: [], key }]);
     expect(await store.getSecret('gmail-script')).toBe(LINK);
-    expect(JSON.stringify(getApp().settings)).not.toContain(LINK); // settings go into backups
+    for (const secret of [LINK, key!]) expect(JSON.stringify(getApp().settings)).not.toContain(secret); // settings go into backups
+    expect(getApp().mail.list).toHaveLength(5);
+    // A newer script later: the same steps, and the link that is already here will do.
+    clipboard = 'whatever was copied last';
+    act(() => goSend('setup'));
+    await pick('se-connect');
+    await until('people');
   });
 
   it('sends only after choosing a person and confirming, elsewhere on the screen', async () => {
@@ -89,7 +101,7 @@ describe('Send', () => {
     const tiles = () => [...r.el.querySelectorAll<HTMLElement>('[aria-label="Send this to Person 1?"] > *')];
     await pick('se-to-p1');
     expect(tiles().map((x) => x.dataset.targetId)).toEqual([undefined, 'se-not-yet', undefined, undefined, undefined, undefined, 'se-yes', undefined]);
-    expect(r.el.querySelector('section[aria-label="Send"]')!.textContent).toContain('see you soon');
+    expect(r.el.querySelector('section[aria-label="Messages"]')!.textContent).toContain('see you soon');
     expect(web).not.toHaveBeenCalled();
     await pick('se-not-yet', 'se-to-p1', 'se-yes');
     await until('sent');
@@ -132,6 +144,7 @@ describe('Send', () => {
 
   it('turning it off stops sending; turning it on again needs no new set-up', async () => {
     await ready();
+    answerWith(mails);
     await pick('side-send', 'se-more', 'se-manage', 'se-off');
     expect(getApp().settings.sendConsent).toBe(false);
     await pick('se-start', 'se-allow');
@@ -178,59 +191,55 @@ describe('Send', () => {
     expect(getApp().send.answering).toBeNull();
   });
 
-  it('choosing “send and read” at the start needs only one script', async () => {
-    const written: string[] = [];
-    vi.stubGlobal('ClipboardItem', undefined);
-    vi.stubGlobal('navigator', { clipboard: { readText: async () => LINK, writeText: async (s: string) => void written.push(s) }, onLine: true, language: 'en-US', languages: ['en-US'] });
-    answerWith(mails);
-    act(() => getApp().set({ utterance: '' }));
-    await pick('side-send', 'se-start', 'se-allow', 'se-both', 'se-copy');
-    await act(async () => void (await vi.waitFor(() => expect(written).toHaveLength(1))));
-    expect(written[0]).toMatch(/GmailApp/);
-    await pick('se-paste');
-    await until('people');
-    expect(getApp().settings.reading).toBe('on');
-    expect(getApp().mail.list).toHaveLength(5);
-  });
-
-  it('photos: large, one at a time, with Help, Pause and Speak still there; quiet when offline', async () => {
+  it('photos and videos: large, with Help, Pause and Speak still there; quiet when offline', async () => {
     vi.stubGlobal('createImageBitmap', async () => ({ width: 100, height: 100, close: () => {} }));
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
     let n = 0;
     URL.createObjectURL = () => `blob:${n++}`;
     URL.revokeObjectURL = vi.fn();
     await readingOn();
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    await pick('side-send', 'se-m-m2', 'se-photos');
+    await pick('side-send', 'se-m-m2', 'se-media');
     expect(r.el.textContent).toMatch(/comes by itself/);
     expect(web).not.toHaveBeenCalled();
     online.mockRestore();
-    await act(async () => void (await loadPhotos()));
-    expect(asked().map((a) => [a.do, a.id, a.i])).toEqual([['photo', 'm2', 0], ['photo', 'm2', 3]]);
-    const shown = () => r.el.querySelector<HTMLImageElement>('section img')!;
-    expect([shown().getAttribute('src'), shown().alt]).toEqual(['blob:0', 'Photo 1 of 2 from Person 0']);
-    for (const id of ['ph-back', 'ph-help', 'ph-next', 'side-snooze', 'u-speak']) expect(input.registry.isLive(id)).toBe(true);
-    expect(input.registry.isLive('ph-prev')).toBe(false);
-    await pick('ph-next');
-    expect(shown().getAttribute('src')).toBe('blob:1');
-    await pick('ph-back');
+    await act(async () => void (await loadMedia()));
+    expect(asked().map((a) => [a.do, a.id, a.i])).toEqual([['piece', 'm2', 0]]); // the large video only when it is opened
+    const img = r.el.querySelector<HTMLImageElement>('section img')!;
+    expect([img.getAttribute('src'), img.alt]).toEqual(['blob:0', 'Photo 1 of 2 from Person 0']);
+    for (const id of ['md-back', 'md-help', 'md-next', 'side-snooze', 'u-speak']) expect(input.registry.isLive(id)).toBe(true);
+    for (const id of ['md-prev', 'md-play']) expect(input.registry.isLive(id)).toBe(false);
+    await pick('md-next');
+    await eventually(() => expect(r.el.querySelector('section video')?.getAttribute('src')).toBe('blob:1'));
+    await pick('md-play');
+    expect(play).toHaveBeenCalledOnce();
+    const video = r.el.querySelector<HTMLVideoElement>('section video')!;
+    act(() => getApp().set({ speaking: true }));
+    expect(video.volume).toBeLessThan(0.2); // the person's voice comes first
+    act(() => getApp().set({ speaking: false }));
+    expect(video.volume).toBe(1);
+    act(() => void video.dispatchEvent(new Event('error')));
+    expect(r.el.textContent).toMatch(/can’t show this kind/);
+    await pick('md-back');
     expect(input.registry.isLive('cell-0-2')).toBe(true); // the board is back
     await act(async () => void (await wipePersonalData()));
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
   });
 
-  it('an earlier script still works, and tells a helper how to get photos', async () => {
+  it('an earlier script still works, and the app offers the newer one', async () => {
     await readingOn();
-    web.mockImplementation(async () => ok({ mails: [{ ...mails[0], photos: undefined, files: 1 }] }));
+    const earlier = { ...mails[0], attachments: undefined, files: 1 };
+    web.mockImplementation(async (_u, init) => ok(String(init.body).includes('"people"') ? { people } : { mails: [earlier] }));
     await act(async () => void (await checkMail()));
     await pick('side-send', 'se-m-m0');
-    expect(r.el.textContent).toMatch(/Show photos too/);
-    await pick('se-back', 'se-manage', 'se-photos-on', 'se-try');
-    await until('readSetup');
+    expect(r.el.textContent).toMatch(/A newer script/);
+    await pick('se-back', 'se-manage', 'se-newer', 'se-connect');
+    await until('setup');
     expect(getApp().notice).toMatch(/earlier script/);
-    answerWith([{ ...mails[0], photos: [{ i: 0, type: 'image/jpeg', size: 1 }] }]);
-    await pick('se-try');
+    answerWith([{ ...mails[0], attachments: [{ i: 0, type: 'image/jpeg', size: 9000 }] }]);
+    await pick('se-connect');
     await until('inbox');
-    expect(getApp().mail.list[0]!.photos).toHaveLength(1); // fetched afresh
+    expect(getApp().mail.list[0]!.media).toHaveLength(1); // fetched afresh
   });
 
   it('a new email never moves the list under the person’s eyes', async () => {
@@ -267,28 +276,21 @@ describe('Send', () => {
     expect(getApp().mail.problem).toBeNull();
   });
 
-  it('reading is asked for separately, and tells the helper when Google has the earlier script', async () => {
-    await ready();
-    act(() => getApp().set({ utterance: '' }));
-    web.mockImplementation(async () => new Response(JSON.stringify({ app: 'touch-to-gaze', ok: false, error: 'failed' })));
-    await pick('side-send', 'se-more', 'se-manage', 'se-read-on');
-    expect(r.el.textContent).toMatch(/whole mailbox/);
+  it('showing emails can be stopped and started again; deleting everything forgets them', async () => {
+    await readingOn();
+    await pick('side-send', 'se-manage', 'se-read-off');
+    expect(getApp().settings.reading).toBe('off');
+    expect(getApp().mail).toEqual(MAIL_START);
+    await act(async () => expect(await checkMail()).toBe(false));
     expect(web).not.toHaveBeenCalled();
-    await pick('se-read-allow');
-    await until('readSetup');
-    await pick('se-try');
-    await until('readSetup');
-    expect(getApp().notice).toMatch(/earlier script/);
-    answerWith(mails);
-    await pick('se-try');
+    await pick('se-more', 'se-manage', 'se-read-on', 'se-allow');
     await until('inbox');
-    expect(getApp().settings.reading).toBe('on');
     await act(async () => void (await wipePersonalData()));
     expect(getApp().mail).toEqual(MAIL_START);
     expect(getApp().settings).toMatchObject({ reading: 'off', mailSeen: [] });
   });
 
-  const views: SendView[] = ['off', 'consent', 'setup', 'checking', 'people', 'manage', 'confirm', 'sending', 'sent', 'failed', 'inbox', 'mail', 'readConsent', 'readSetup', 'readTry', 'choose'];
+  const views: SendView[] = ['off', 'consent', 'setup', 'checking', 'people', 'manage', 'confirm', 'sending', 'sent', 'failed', 'inbox', 'mail'];
   for (const inputMode of INPUT_MODES) {
     it(`no touch-only traps in ${inputMode} mode`, async () => {
       await readingOn();
@@ -304,10 +306,10 @@ describe('Send', () => {
       }
       act(() => {
         getApp().set({ mail: { ...getApp().mail, openId: 'm2' } });
-        openPhoto(1);
+        openMedia(1);
       });
       expectNoTraps(r.el);
-      expect(reachableBySwitch().has('ph-help')).toBe(true);
+      expect(reachableBySwitch().has('md-help')).toBe(true);
     });
   }
 });

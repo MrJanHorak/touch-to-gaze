@@ -19,7 +19,6 @@ export function SideControls() {
   const editing = useApp((s) => s.editor !== null);
   const listen = useApp((s) => s.listen);
   const send = useApp((s) => s.send);
-  const reading = useApp((s) => s.settings.reading === 'on');
   const fresh = useApp((s) => s.mail.list.filter((m) => isNew(m, s.settings.mailSeen)).length);
   const from = useApp((s) => s.mail.list.find((m) => isNew(m, s.settings.mailSeen))?.from.name);
   const news = !fresh ? '' : fresh === 1 ? t('New from {0}', from ?? '') : t('{0} new', fresh);
@@ -72,11 +71,11 @@ export function SideControls() {
       {/* Taken from the tall Settings tile, so nothing else has moved. Far from Speak: saying and sending must not be mixed up (D-036). */}
       <Tile
         id="side-send"
-        label={send.open ? t('Back to the keyboard') : `${reading ? t('Messages') : t('Send this message to someone')}${sendSub ? `, ${sendSub}` : ''}`}
+        label={send.open ? t('Back to the keyboard') : `${t('Messages')}${sendSub ? `, ${sendSub}` : ''}`}
         group="side"
         groupOrder={900}
         order={3}
-        preview={t('send')}
+        preview={t('messages')}
         selected={send.open}
         disabled={editing}
         onActivate={toggleSend}
@@ -84,7 +83,7 @@ export function SideControls() {
         className="h-[15vh] min-h-20 text-xl"
       >
         <span className="pointer-events-none flex min-w-0 flex-col items-center gap-1 px-1">
-          <span>{send.open ? t('⌨ Keyboard') : reading ? t('✉ Messages') : t('✉ Send')}</span>
+          <span>{send.open ? t('⌨ Keyboard') : t('✉ Messages')}</span>
           {!send.open && sendSub && <span className={`line-clamp-1 text-sm font-normal ${news ? 'text-text' : 'text-muted'}`}>{sendSub}</span>}
         </span>
       </Tile>

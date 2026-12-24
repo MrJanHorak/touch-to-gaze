@@ -1,14 +1,15 @@
 import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkedLink, gmail, keyInLink, linkForOtherDevice, scriptFor } from './gmail';
+import { checkedLink, gmail, keyInLink, linkForOtherDevice, SCRIPT_VERSION, scriptFor } from './gmail';
+import { hasSharedLink } from './media';
 import { readableText, speakableText } from './mailText';
 
 /** Just enough of Google's Apps Script to run the real script here. */
-interface Fake { id: string; from: string; at?: number; text?: string; subject?: string; unread?: boolean; replyTo?: string; files?: { type: string; size: number }[] }
-function google(rows: string[][], quota = 100, inbox: Fake[] = [], script = scriptFor(KEY, true)) {
+interface Fake { id: string; from: string; at?: number; text?: string; subject?: string; unread?: boolean; replyTo?: string; files?: { type: string; size: number; name?: string; bytes?: number[] }[] }
+function google(rows: string[][], quota = 100, inbox: Fake[] = [], script = scriptFor(KEY)) {
   const replies: string[] = [];
-  const message = (m: Fake) => ({ getId: () => m.id, getFrom: () => m.from, getReplyTo: () => m.replyTo ?? '', isDraft: () => false, isInTrash: () => false, isUnread: () => m.unread ?? true, getDate: () => new Date(m.at ?? Date.now()), getSubject: () => m.subject ?? 'Hi', getPlainBody: () => m.text ?? 'Hello', getAttachments: () => (m.files ?? []).map((f) => ({ getContentType: () => f.type, getSize: () => f.size, getBytes: () => [1, 2, 250] })), reply: (words: string) => replies.push(`${m.from}: ${words}`) });
+  const message = (m: Fake) => ({ getId: () => m.id, getFrom: () => m.from, getReplyTo: () => m.replyTo ?? '', isDraft: () => false, isInTrash: () => false, isUnread: () => m.unread ?? true, getDate: () => new Date(m.at ?? Date.now()), getSubject: () => m.subject ?? 'Hi', getPlainBody: () => m.text ?? 'Hello', getAttachments: () => (m.files ?? []).map((f) => ({ getContentType: () => f.type, getName: () => f.name ?? '', getSize: () => f.bytes?.length ?? f.size, getBytes: () => f.bytes ?? [1, 2, 250] })), reply: (words: string) => replies.push(`${m.from}: ${words}`) });
 
   const mails: { to: string; subject: string; body: string }[] = [];
   const cache = new Map<string, string>();
@@ -112,8 +113,8 @@ describe('reading, asked by the app', () => {
   beforeEach(() => (g = google(SHEET, 100, inbox)));
 
   it('shows recent emails from people on the list and nobody else, newest first', async () => {
-    const { mails, photos } = await gmail.mail(AT, []);
-    expect(photos).toBe(true);
+    const { mails, version } = await gmail.mail(AT, []);
+    expect(version).toBe(SCRIPT_VERSION);
     expect(mails.map((m) => [m.id, m.from.name, m.unread])).toEqual([['b', 'ben', false], ['a', 'Anna', true]]);
     expect(mails[1]).toMatchObject({ subject: 'Sunday', text: 'See you at three?' });
     // The next time only what is new is fetched, and what was read elsewhere is noticed.
@@ -123,35 +124,41 @@ describe('reading, asked by the app', () => {
     expect(again[1]).toEqual({ ...mails[1], unread: false });
   });
 
-  it('finds the photos in an email, without logos, and hands them over one by one', async () => {
-    g = google(SHEET, 100, [{ id: 'p', from: 'Anna <anna@example.com>', files: [{ type: 'image/png', size: 900 }, { type: 'image/jpeg', size: 3e6 }, { type: 'application/pdf', size: 9000 }, { type: 'image/heic', size: 2e6 }, { type: 'image/jpeg', size: 9e7 }] }, inbox[2]!]);
+  it('finds photos and videos, without logos, and hands them over in pieces', async () => {
+    const bytes = Array.from({ length: 25 }, (_, i) => i);
+    g = google(SHEET, 100, [{ id: 'p', from: 'Anna <anna@example.com>', files: [{ type: 'image/png', size: 900 }, { type: 'image/jpeg', size: 3e6 }, { type: 'application/pdf', size: 9000 }, { type: 'video/quicktime', size: 25, bytes }, { type: 'application/octet-stream', name: 'IMG_2.MOV', size: 9e6 }, { type: 'video/mp4', size: 9e7 }] }, inbox[2]!], scriptFor(KEY).replace(/var PIECE = \d+/, 'var PIECE = 10'));
     const { mails } = await gmail.mail(AT, []);
-    expect(mails[0]).toMatchObject({ files: 1, photos: [{ i: 1, type: 'image/jpeg' }, { i: 3, type: 'image/heic' }, { i: 4, type: 'image/jpeg' }] });
-    const photo = await gmail.photo(AT, 'p', 1);
-    expect([photo.type, ...new Uint8Array(await photo.arrayBuffer())]).toEqual(['image/jpeg', 1, 2, 250]);
-    await expect(gmail.photo(AT, 'p', 2)).rejects.toMatchObject({ problem: 'failed' }); // not a picture
-    await expect(gmail.photo(AT, 'p', 4)).rejects.toMatchObject({ problem: 'failed' }); // far too large
-    await expect(gmail.photo(AT, 'x', 0)).rejects.toMatchObject({ problem: 'person' }); // not from the list
+    const video = { i: 3, kind: 'video', type: 'video/mp4', size: 25 } as const;
+    expect(mails[0]).toMatchObject({ files: 2, media: [{ i: 1, kind: 'photo', type: 'image/jpeg', size: 3e6 }, video, { i: 4, kind: 'video', type: 'video/mp4', size: 9e6 }] });
+    const progress = vi.fn();
+    const blob = await gmail.media(AT, 'p', video, progress);
+    expect(blob.type).toBe('video/mp4');
+    expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual(bytes);
+    expect(progress.mock.calls.flat()).toEqual([0.4, 0.8, 1]);
+    await expect(gmail.media(AT, 'x', { ...video, i: 0 }, () => {})).rejects.toMatchObject({ problem: 'person' }); // not from the list
+    await expect(gmail.media(AT, 'p', { ...video, i: 99 }, () => {})).rejects.toMatchObject({ problem: 'failed' });
   });
 
-  it('still understands the script from before photos', async () => {
-    web.mockResolvedValueOnce(new Response(JSON.stringify({ app: 'touch-to-gaze', ok: true, mails: [{ id: 'a', from: '1', name: 'Anna', at: 1, text: 'x', files: 2, unread: true }] })));
-    expect(await gmail.mail(AT, [])).toMatchObject({ photos: false, mails: [{ files: 2, photos: [] }] });
+  it('still understands the earlier scripts: photos in one go, or no photos at all', async () => {
+    const answer = (x: object) => web.mockResolvedValueOnce(new Response(JSON.stringify({ app: 'touch-to-gaze', ...x })));
+    const mail = { id: 'a', from: '1', name: 'Anna', at: 1, text: 'x', unread: true };
+    answer({ ok: true, version: 2, mails: [{ ...mail, files: 1, photos: [{ i: 0, type: 'image/jpeg', size: 9000 }] }] });
+    const second = await gmail.mail(AT, []);
+    expect(second).toMatchObject({ version: 2, mails: [{ files: 1, media: [{ i: 0, kind: 'photo' }] }] });
+    answer({ ok: false, error: 'old' });
+    answer({ ok: true, type: 'image/jpeg', data: 'AQID' });
+    expect((await gmail.media(AT, 'a', second.mails[0]!.media[0]!, () => {})).size).toBe(3);
+    answer({ ok: true, mails: [{ ...mail, files: 2 }] });
+    expect(await gmail.mail(AT, [])).toMatchObject({ version: 1, mails: [{ files: 2, media: [] }] });
   });
 
-  it('needs the key; a script without reading says so', async () => {
+  it('needs the key', async () => {
     await expect(gmail.mail({ link: LINK, key: 'wrong' }, [])).rejects.toMatchObject({ problem: 'old' });
     await expect(gmail.people({ link: LINK, key: '' })).rejects.toMatchObject({ problem: 'old' });
-    g = google(SHEET, 100, inbox, scriptFor(KEY, false));
-    await expect(gmail.mail(AT, [])).rejects.toMatchObject({ problem: 'old' });
     // Without the key filled in (copied by hand), sending works but nothing can be read.
-    g = google(SHEET, 100, inbox, scriptFor('', true));
+    g = google(SHEET, 100, inbox, scriptFor(''));
     await expect(gmail.mail(AT, [])).rejects.toMatchObject({ problem: 'old' });
     expect(await gmail.people(AT)).toHaveLength(2);
-  });
-
-  it('the script for sending only never mentions the mailbox, so Google does not ask for it', () => {
-    expect(scriptFor(KEY, false)).not.toContain('GmailApp');
   });
 
   it('answers in the same conversation, but never to another address', async () => {
@@ -178,6 +185,7 @@ describe('making an email pleasant to read', () => {
     ['> all quoted', '> all quoted'],
     ['Look!\n[image: IMG_1.jpg]\nSoon', 'Look!\n\nSoon'],
   ])('%j', (raw, own) => expect(readableText(raw)).toBe(own));
+  it('notices a photo or video sent as a link', () => expect(['See https://drive.google.com/file/d/1', 'https://example.com'].map(hasSharedLink)).toEqual([true, false]));
   it('does not spell out web addresses', () => expect(speakableText('Look: https://example.com/a?b=c nice', '(a link)')).toBe('Look: (a link) nice'));
 });
 
