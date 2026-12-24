@@ -88,8 +88,8 @@ export interface Settings {
   /** Radio uses the internet, so only after an informed yes (R-30); asked again on every device. */
   radioConsent: boolean;
   radioConsentAt: number | null;
-  /** Two-letter country for station lists; null = from the browser's language. */
-  radioCountry: string | null;
+  /** The country chosen for radio and podcasts, by app language ({ de: 'AT' }); otherwise the app's region (D-041). */
+  mediaCountries: Record<string, string>;
   radioFavourites: Station[];
   /** Podcasts use another directory, so they need their own yes (D-032). */
   podcastConsent: boolean;
@@ -163,7 +163,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gender: 'm',
   radioConsent: false,
   radioConsentAt: null,
-  radioCountry: null,
+  mediaCountries: {},
   radioFavourites: [],
   podcastConsent: false,
   podcastConsentAt: null,

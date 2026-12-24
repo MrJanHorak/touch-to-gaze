@@ -8,6 +8,7 @@ import { saveBoards } from '../storage/db';
 import type { ObfBoard } from '../types/obf';
 import { voice } from '../voice/VoiceManager';
 import { loadMessageBank, relinkRecordings } from './messageBank';
+import { goListen } from './listen';
 import { preparer } from './preparation';
 import { getApp } from './store';
 import { bootOfflineVoice } from './voiceActions';
@@ -76,6 +77,7 @@ export async function chooseLanguage(change: Partial<Choice>): Promise<boolean> 
   // The settings change last: the screens are drawn again with everything in place.
   set({ boards, boardStack: [home], boardQuadrant: null, keyboardGroup: null, autoFix: null });
   updateSettings({ ...next, rootBoardId: home });
+  goListen('home'); // a list of stations or podcasts would still be the other country's
   await saveBoards({ put: fresh }).catch(() => set({ notice: t('This change could not be saved, so it will be gone when the app is closed. This device may be out of space.') }));
   await loadMessageBank(); // "My voice" gets its labels in this language
   if (fresh.length) await relinkRecordings();

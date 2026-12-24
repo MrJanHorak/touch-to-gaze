@@ -80,7 +80,7 @@ const CHECKS: Record<Exclude<keyof Settings, (typeof DEVICE_SETTINGS)[number]>, 
   mediaVolume: between(0.1, 1),
   locale: oneOf(null, ...LOCALES),
   gender: oneOf('m', 'f'),
-  radioCountry: (v) => v === null || isCountry(v),
+  mediaCountries: (v) => typeof v === 'object' && v !== null && Object.entries(v).every(([l, c]) => /^[a-z]{2}$/.test(l) && isCountry(c)),
   podcastShows: (v) => Array.isArray(v) && v.length <= 40 && v.every((s) => checkedShow(s) !== null),
   radioFavourites: (v) => Array.isArray(v) && v.length <= 40 && v.every((s) => checkedStation(s) !== null),
 };

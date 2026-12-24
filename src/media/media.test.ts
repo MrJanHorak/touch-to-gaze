@@ -1,6 +1,7 @@
 import { GMAIL_HOSTS } from '../send/gmail';
 import { describe, expect, it, vi } from 'vitest';
 import { DUCK, MediaPlayer, type PlayProblem, type PlayState } from './player';
+import { defaultCountry, stationLanguage } from './country';
 import { checkedStation, countryFromLanguage, findStations, parseStations, RADIO_SERVERS, searchPath } from './radio';
 import { checkedEpisode, findEpisodes, findShows, parseEpisodes, parseShows, PODCAST_SERVER, showsPath, startAt, withPlace, type Episode } from './podcasts';
 import indexHtml from '../../index.html?raw';
@@ -182,10 +183,27 @@ describe('radio directory', () => {
       if (u.startsWith(RADIO_SERVERS[0]!)) throw new TypeError('down');
       return new Response(JSON.stringify([row({})]));
     });
-    expect(await findStations({ kind: 'tag', tag: 'jazz' }, 'US', get as unknown as typeof fetch)).toHaveLength(1);
+    expect(await findStations({ kind: 'tag', tag: 'jazz' }, 'US', undefined, get as unknown as typeof fetch)).toHaveLength(1);
     expect(get).toHaveBeenCalledTimes(2);
     expect((get.mock.calls[0] as unknown[])[1]).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer' });
-    await expect(findStations({ kind: 'popular' }, 'US', (async () => new Response('', { status: 500 })) as typeof fetch)).rejects.toThrow();
+    await expect(findStations({ kind: 'popular' }, 'US', undefined, (async () => new Response('', { status: 500 })) as typeof fetch)).rejects.toThrow();
+  });
+
+  it('starts with the country of the app’s language, whatever the browser speaks', () => {
+    const us = ['en-US', 'en'];
+    expect(['de-DE', 'de-AT', 'de-CH', 'fr-BE', 'es-ES', 'es-US'].map((l) => defaultCountry('radio', l, us))).toEqual(['DE', 'AT', 'CH', 'BE', 'ES', 'US']);
+    // Apple's charts of these countries are mostly in another language.
+    expect(['de-CH', 'fr-CH', 'fr-BE', 'fr-CA', 'es-US', 'es-MX'].map((l) => defaultCountry('podcasts', l, us))).toEqual(['CH', 'FR', 'FR', 'FR', 'MX', 'MX']);
+    // One English in the app, many in the world.
+    expect(defaultCountry('radio', 'en-US', ['en-GB'])).toBe('GB');
+    expect(defaultCountry('radio', 'en-US', ['de-DE', 'de'])).toBe('US');
+  });
+
+  it('where a country has several languages, stations in the person’s own come first', async () => {
+    expect([stationLanguage('fr-CH', 'CH'), stationLanguage('de-CH', 'CH'), stationLanguage('es-US', 'US'), stationLanguage('de-DE', 'DE'), stationLanguage('de-DE', 'US')]).toEqual(['french', 'german', 'spanish', undefined, undefined]);
+    const get = vi.fn(async (u: string) => new Response(JSON.stringify(u.includes('language=french') ? [row({ stationuuid: 'f', name: 'Suisse Jazz', url_resolved: 'https://f/x' })] : [row({ stationuuid: 'd', name: 'Swiss Jazz', url_resolved: 'https://d/x' }), row({ stationuuid: 'f', name: 'Suisse Jazz', url_resolved: 'https://f/x' })])));
+    const found = await findStations({ kind: 'tag', tag: 'jazz' }, 'CH', 'french', get as unknown as typeof fetch);
+    expect(found.map((s) => s.name)).toEqual(['Suisse Jazz', 'Swiss Jazz']);
   });
 
   it('asks for a country and style, but looks for names everywhere', () => {

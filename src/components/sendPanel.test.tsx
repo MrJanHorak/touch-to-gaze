@@ -88,6 +88,9 @@ describe('Send', () => {
     expect(await store.getSecret('gmail-script')).toBe(LINK);
     for (const secret of [LINK, key!]) expect(JSON.stringify(getApp().settings)).not.toContain(secret); // settings go into backups
     expect(getApp().mail.list).toHaveLength(5);
+    // Someone new has the newest script: nothing about a newer one.
+    act(() => goSend('manage'));
+    expect(r.el.textContent).not.toMatch(/newer script/i);
     // A newer script later: the same steps, and the link that is already here will do.
     clipboard = 'whatever was copied last';
     act(() => goSend('setup'));

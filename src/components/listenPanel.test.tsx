@@ -2,6 +2,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { input } from '../input/InputManager';
 import { STARTER_BOARDS } from '../obf/starterBoards';
+import { chooseLanguage } from '../state/language';
 import { bootListen, goListen, type ListenView } from '../state/listen';
 import { getApp } from '../state/store';
 import * as store from '../storage/db';
@@ -77,6 +78,24 @@ describe('Listen', () => {
     expect(getApp().listen.now).toBeNull();
     expect(input.registry.isLive('li-allow')).toBe(true);
     expect(get).toHaveBeenCalledOnce();
+  });
+
+  it('follows the app’s language; a country the person chose is remembered for that language', async () => {
+    act(() => getApp().updateSettings({ radioConsent: true, podcastConsent: true }));
+    const last = () => String((get.mock.calls.at(-1) as unknown[])[0]);
+    await pick('side-listen', 'li-radio', 'li-popular');
+    expect(last()).toContain('countrycode=US');
+    await act(async () => void (await chooseLanguage({ locale: 'de-AT' })));
+    expect(getApp().listen.view).toBe('home'); // the old list is gone
+    await pick('li-radio', 'li-popular');
+    expect(last()).toContain('countrycode=AT');
+    await pick('li-back', 'li-back', 'li-podcasts', 'li-pod-popular');
+    expect(last()).toContain('/at/rss/');
+    await pick('li-back', 'li-pod-country', 'li-more', 'li-c-DE');
+    expect(getApp().settings.mediaCountries).toEqual({ de: 'DE' });
+    await act(async () => void (await chooseLanguage({ locale: 'en-US' })));
+    await pick('li-radio', 'li-popular');
+    expect(last()).toContain('countrycode=US');
   });
 
   it('keeps a favourite station, and Next goes through the favourites', async () => {

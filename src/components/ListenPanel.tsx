@@ -16,7 +16,7 @@ import {
   playNext,
   playStation,
   playTrack,
-  radioCountry,
+  mediaCountry,
   removeTrack,
   searchPodcasts,
   searchRadio,
@@ -59,7 +59,7 @@ export function ListenPanel() {
   const { view, now, state, tracks, found } = l;
   const fav = settings.radioFavourites;
   const playing = state === 'playing' || state === 'loading';
-  const country = radioCountry();
+  const country = mediaCountry(['podConsent', 'podcasts', 'topics', 'podCountry', 'shows', 'followed', 'episodes'].includes(view) ? 'podcasts' : 'radio');
 
   const back = (to: Parameters<typeof goListen>[0]): MenuItem => ({ id: 'back', label: t('◀ Back'), act: () => goListen(to) });
   const station = (s: Station): MenuItem => ({

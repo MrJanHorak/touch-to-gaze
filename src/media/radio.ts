@@ -55,12 +55,13 @@ export function countryFromLanguage(languages: readonly string[]): string {
   return 'US';
 }
 
-export function searchPath(q: RadioQuery, country: string): string {
+export function searchPath(q: RadioQuery, country: string, language?: string): string {
   const p = new URLSearchParams({ hidebroken: 'true', is_https: 'true', order: 'clickcount', reverse: 'true', limit: '60' });
   // A name is looked for everywhere; styles and favourites of a country only there.
   if (q.kind === 'name') p.set('name', q.name);
   else p.set('countrycode', country);
   if (q.kind === 'tag') p.set('tag', q.tag);
+  if (language && q.kind !== 'name') p.set('language', language);
   return `/json/stations/search?${p.toString()}`;
 }
 
@@ -102,12 +103,24 @@ export function parseStations(raw: unknown): Station[] {
   return out;
 }
 
+/** Fewer than this in the person's language: the country's other stations are added below. */
+const ENOUGH = 8;
+
+/** `language`: stations in it come first (see country.ts). Throws if the directory does not answer. */
+export async function findStations(q: RadioQuery, country: string, language?: string, get: typeof fetch = fetch): Promise<Station[]> {
+  if (!language || q.kind === 'name') return askStations(searchPath(q, country), get);
+  const own = await askStations(searchPath(q, country, language), get);
+  if (own.length >= ENOUGH) return own;
+  const all = await askStations(searchPath(q, country), get).catch(() => []);
+  return [...own, ...all.filter((s) => !own.some((o) => o.id === s.id || o.name === s.name))];
+}
+
 /** Ask the directory, trying each copy in turn. Throws if none answers. */
-export async function findStations(q: RadioQuery, country: string, get: typeof fetch = fetch, timeoutMs = 8000): Promise<Station[]> {
+async function askStations(path: string, get: typeof fetch = fetch, timeoutMs = 8000): Promise<Station[]> {
   let last: unknown;
   for (const server of RADIO_SERVERS) {
     try {
-      const r = await get(server + searchPath(q, country), { signal: AbortSignal.timeout(timeoutMs), credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const r = await get(server + path, { signal: AbortSignal.timeout(timeoutMs), credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!r.ok) throw new Error(`directory answered ${r.status}`);
       return parseStations(await r.json());
     } catch (err) {

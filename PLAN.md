@@ -156,6 +156,7 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [ ] Needed first for more languages: right-to-left layout; more than two plural forms
 - [x] Spanish first draft: Spain, Mexico, United States (D-035)
   - [ ] Owner: `npm run voice-model -- es`, listen; find a native speaker to check it
+- [x] Radio and podcasts start with the country of the chosen language (D-041)
 - [ ] More languages the offline voice supports: Italian, Portuguese
 
 ---

@@ -1,5 +1,6 @@
-import { t, tn } from '../i18n';
-import { countryFromLanguage, findStations, type RadioQuery, type Station } from '../media/radio';
+import { currentLanguage, currentLocale, t, tn } from '../i18n';
+import { defaultCountry, stationLanguage } from '../media/country';
+import { findStations, type RadioQuery, type Station } from '../media/radio';
 import { findEpisodes, findShows, startAt, withPlace, type Episode, type PodcastQuery, type Show } from '../media/podcasts';
 import { MediaPlayer, type PlayState } from '../media/player';
 import { addTracks, deleteTrack, getTrack, listTracks, type TrackMeta } from '../storage/db';
@@ -147,7 +148,7 @@ async function loadTracks(): Promise<void> {
 
 /* ───────── Radio ───────── */
 
-export const radioCountry = (): string => getApp().settings.radioCountry ?? countryFromLanguage(navigator.languages ?? [navigator.language]);
+export const mediaCountry = (kind: 'radio' | 'podcasts'): string => getApp().settings.mediaCountries[currentLanguage()] ?? defaultCountry(kind, currentLocale(), navigator.languages ?? [navigator.language]);
 
 /** Nothing goes to the internet before this has been answered with yes. */
 export function openRadio(): void {
@@ -170,7 +171,7 @@ export async function searchRadio(q: RadioQuery, title: string): Promise<void> {
   const mine = ++search;
   patch({ view: 'stations', found: { title, status: 'searching', stations: [] } });
   try {
-    const stations = await findStations(q, radioCountry());
+    const stations = await findStations(q, mediaCountry('radio'), stationLanguage(currentLocale(), mediaCountry('radio')));
     if (mine === search) patch({ found: { title, status: 'done', stations } });
   } catch (err) {
     console.warn('[listen] radio directory', err);
@@ -178,9 +179,9 @@ export async function searchRadio(q: RadioQuery, title: string): Promise<void> {
   }
 }
 
-/** One country for radio and podcasts. */
+/** One country for radio and podcasts, remembered for each language of the app. */
 export function chooseCountry(code: string, then: ListenView = 'radio'): void {
-  getApp().updateSettings({ radioCountry: code });
+  getApp().updateSettings({ mediaCountries: { ...getApp().settings.mediaCountries, [currentLanguage()]: code } });
   goListen(then);
 }
 
@@ -260,7 +261,7 @@ export async function searchPodcasts(q: PodcastQuery, title: string): Promise<vo
   const mine = ++search;
   patch({ view: 'shows', shows: { title, status: 'searching', list: [] } });
   try {
-    const list = await findShows(q, radioCountry());
+    const list = await findShows(q, mediaCountry('podcasts'));
     if (mine === search) patch({ shows: { title, status: 'done', list } });
   } catch (err) {
     console.warn('[listen] podcast directory', err);
@@ -273,7 +274,7 @@ export async function openShow(show: Show, from: ListenView): Promise<void> {
   const mine = ++search;
   patch({ view: 'episodes', episodes: { show, status: 'searching', list: [], from } });
   try {
-    const list = await findEpisodes(show, radioCountry());
+    const list = await findEpisodes(show, mediaCountry('podcasts'));
     if (mine === search) patch({ episodes: { show, status: 'done', list, from } });
   } catch (err) {
     console.warn('[listen] podcast directory', err);
