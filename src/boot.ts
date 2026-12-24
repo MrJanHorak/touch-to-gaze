@@ -34,8 +34,8 @@ async function startLanguage(): Promise<void> {
     await activateLanguage({ locale: locale ?? 'en-US', address, gender });
   } catch (err) {
     console.warn('[boot] language not available', err);
+    // For now only: the choice stays saved, so the next start tries again.
     await activateLanguage({ locale: 'en-US', address, gender });
-    getApp().updateSettings({ locale: 'en-US' });
   }
 }
 
@@ -46,11 +46,12 @@ export async function boot(): Promise<void> {
   try {
     const saved = await loadSettings();
     // A first start follows the browser's language; people already using the app keep English until they choose.
-    const locale = saved.locale ?? (Object.keys(saved).length ? 'en-US' : localeFor(navigator.languages));
+    const stored = await listBoards();
+    const locale = saved.locale ?? (stored.length ? 'en-US' : localeFor(navigator.languages));
     getApp().updateSettings({ ...DEFAULT_SETTINGS, ...saved, locale });
     await startLanguage();
     if (!saved.locale && isDraft(getApp().settings.locale)) getApp().set({ notice: t('This language is a first draft. Please tell us what sounds wrong.') });
-    const checked = checkBoards(await listBoards());
+    const checked = checkBoards(stored);
     boards = checked.good;
     damaged = checked.damaged;
     for (const starter of getContent().boards) {
@@ -66,6 +67,10 @@ export async function boot(): Promise<void> {
   } catch (err) {
     // Storage blocked (e.g. some private modes): run from built-in boards, nothing persisted.
     console.warn('[boot] storage unavailable', err);
+    if (!getApp().settings.locale) {
+      getApp().updateSettings({ locale: localeFor(navigator.languages) });
+      await startLanguage();
+    }
     boards = getContent().boards.map((b) => parseObf(b));
     getApp().set({ notice: t('Storage unavailable: changes will not be saved on this device.') });
   }
@@ -73,6 +78,7 @@ export async function boot(): Promise<void> {
   const byId = Object.fromEntries(boards.map((b) => [b.id, b]));
   const root = homeBoardFor(getApp().settings.rootBoardId, byId);
   getApp().updateSettings({ rootBoardId: root });
+  void saveSettings(getApp().settings).catch(() => {}); // a first start's language is kept
   getApp().set({ boards: byId, boardStack: [root], settingsLoaded: true });
   // After boards are in the store, so new recordings can link to their buttons.
   await loadMessageBank();

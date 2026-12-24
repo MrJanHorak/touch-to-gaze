@@ -1,6 +1,66 @@
-# Language packs: evidence and plan
+# Languages, regions and culture
 
-Status: proposal (D-029). Nothing here is built yet. Researched 2026-12-24.
+Status (2026-12-24, D-030): app text in every language, and **first drafts of German and French**, are built. Neither draft has been checked by a native speaker, a speech therapist or a person living with ALS/MND yet. The app says so on screen until they have.
+
+| Language | Regions | Keyboard | Own voice offline | Checked by |
+| --- | --- | --- | --- | --- |
+| English | US | QWERTY | tested by the owner | in use |
+| German | Germany, Austria, Switzerland | QWERTZ with ä ö ü (ß except in Switzerland) | model available, **not yet listened to** | nobody yet |
+| French | France, Belgium, Switzerland, Canada | AZERTY; QWERTZ (Switzerland); QWERTY (Canada); é è à ç have keys | model available, **not yet listened to** | nobody yet |
+
+## How to check a language (no programming needed)
+
+Ask at least one speech therapist and one person living with ALS/MND or a family member, both native speakers from the region. About an hour.
+
+1. Open *Settings → 🌐*, choose the language, region and form of address.
+2. **Urgent phrases first**, two people, separately: Help, Suction, Pain, Position, Can't breathe, Toilet. Press each. Would a carer in your country understand it at once and do the right thing? Is it what one really says?
+3. The rest of the care board, then the family board. Would *you* say it like that? Too stiff, too childish, too blunt?
+4. *du* and *Sie* / *tu* and *vous*: is the right one used in each place? Which should be the starting choice? (Now: du / tu.)
+5. French: switch to *Féminin*. Is anything still masculine?
+6. Regional words: see the table below. What is wrong or missing?
+7. Type a few sentences without accents or capitals. Is anything "corrected" that was right?
+8. Message bank: read through two topics. What would people in your country record that is missing? (Holidays, blessings, sayings, football.)
+9. Settings: anything confusing, or that sounds translated?
+10. The voice: is there a device voice for the region? After `npm run voice-model -- de fr`, does the offline voice sound right, and does *Make my voice* still sound like the person?
+
+Write down: where, what it says, what it should say. The text is in `src/i18n/packs/<language>/`: `messages.json` (app text, English on the left, translation on the right) and `index.ts` (boards, phrases, recording ideas, regions).
+
+## Regional and cultural differences built in
+
+### Address: du / Sie, tu / vous
+
+- The app always addresses the person as *Sie* / *vous*. The person needs help with many things; the app should not also talk down to them. Swiss care-home guidance shows "Soo, Grosi…" ("There we go, Granny…") as an [example of disrespectful address](https://www.age.curaviva.ch/files/7Q5Z4ZJ/hinhoeren___mitdenken___unterstuetzen__broschuere__curaviva_schweiz_ig_altern__2011.pdf).
+- What the **person says** to others is their choice, one setting for care phrases and suggestions. The family board is always *du* / *tu*.
+- Among professionals in French-speaking care, *vous* and Madame / Monsieur with the surname is the [accepted norm, though traditions differ](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf). In Quebec *tu* at first meeting is [far more frequent](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement).
+- German urgent requests use the infinitive (*Bitte absaugen*, *Bitte umlagern*): right for everyone, whoever comes to help.
+
+### The person's own gender
+
+French adjectives follow the speaker (*fatigué / fatiguée*, *fier / fière*). One setting, starting with masculine because something must be first; reviewers should say whether to ask at the first start. German phrases avoid the question.
+
+### Words
+
+| | Usual | Here |
+| --- | --- | --- |
+| Austria | Kissen, Stuhl, Sessel (armchair), Januar, Guten Tag, Tschüss | Polster, Sessel, Fauteuil, Jänner, Grüß Gott, Baba |
+| Switzerland (German) | ß, Guten Tag, Abendessen, Frühstück, Krankenhaus, Eis, Oma / Opa | ss, Grüezi, Nachtessen, Morgenessen, Spital, Glace, Grosi / Grosspapi |
+| Belgium | petit déjeuner / déjeuner / dîner, portable, aux toilettes, soixante-dix, quatre-vingt-dix | déjeuner / dîner / souper, GSM, à la toilette, septante, nonante |
+| Switzerland (French) | the same meals, portable, kiné, soixante-dix, quatre-vingt-dix | déjeuner / dîner / souper, natel, physio, septante, nonante |
+| Canada | the same meals, portable, week-end, e-mail, Bon anniversaire; space before ? ! ; | déjeuner / dîner / souper, cellulaire, fin de semaine, courriel, Bonne fête; no space |
+
+Checked against: [OQLF on *dîner*](https://vitrinelinguistique.oqlf.gouv.qc.ca/redirection/ficheuid/26511882) and [*souper*](https://vitrinelinguistique.oqlf.gouv.qc.ca/redirection/ficheuid/8872574); Wiktionary on [Sessel](https://de.wiktionary.org/wiki/Sessel) and [Polster](https://de.wiktionary.org/wiki/Polster); [ATA on Swiss written German](https://ata-divisions.org/GLD/wp-content/uploads/Deutsch-ist-nicht-gleich-Deutsch-Rainer-Dykowski.pdf); [Atlas du français de nos régions, summary](https://topito.com/top-truc-mot-belgique-suisse) for numbers and phones. **The rest is our own knowledge and needs a reviewer**, above all: *Baba* (too Viennese?), *natel* (old-fashioned?), *Grosspapi*, *Je m'ennuie* against the Canadian sense "I miss someone".
+
+### Sayings and feelings
+
+- *Ich liebe dich* is for a partner; to children, parents and friends one says *Ich hab dich lieb*. So the family board and the message bank have both. French *Je t'aime* covers both.
+- Holidays, toasts and condolences were chosen per language (*Einen guten Rutsch*, *Bonne année, bonne santé*), not translated.
+- Dialect is asked for in the message bank ("as you really say it"). No synthetic voice can stand in for it.
+
+### Not covered yet
+
+- Regions within a country, Swiss German as a written language, Luxembourg, Liechtenstein (uses Germany's for now), French in Africa and overseas.
+- Two languages at once on the keyboard. A *board* in another language is already spoken with that language's device voice.
+- Right-to-left writing.
 
 ## What the evidence says
 
@@ -12,16 +72,22 @@ Status: proposal (D-029). Nothing here is built yet. Researched 2026-12-24.
 
 ## What a pack holds
 
-| Part | Today (English) | For a new language | Difficulty |
-| --- | --- | --- | --- |
-| Screen text | written into the components | move to one text file per language | one large, careful refactor, once |
-| Boards | 2 starter boards | written and reviewed by native speakers; Yes / No / Help / Suction / Pain keep their places | small amount, highest care |
-| Phrase and message-bank library | about 120 + 340 phrases | adapted, not translated; politeness (tu / vous, du / Sie) chosen by the person | medium |
-| Keyboard | QWERTY, A–Z groups | layout and letter groups with accents (AZERTY, QWERTZ, ñ, ß); slip-aware spelling uses the layout | small for Latin alphabets |
-| Word list for spelling and completion | SCOWL | `wordfreq` data: 40+ languages, CC BY-SA 4.0 (credit needed) | small; long German or Finnish words need care |
-| Abbreviations ("i n w") | English letter sounds | works for Latin alphabets; sound-alikes per language | small |
-| Own voice, offline | Pocket TTS English | same engine has Spanish, French, German, Italian, Portuguese and Hebrew | small in code; each needs its own model download and a listening test |
-| Fallback voice | device voice | device voice in that language, if installed | small |
+One folder, `src/i18n/packs/<language>/`, data only:
+
+| File | Holds |
+| --- | --- |
+| `messages.json` | App text. The key is the English text itself, so the code stays readable and a missing text falls back to English. |
+| `index.ts` | Boards (cell by cell, same places as English), phrases, words, message-bank rows, keyboards, regions. `{Kannst du|Können Sie}` marks address, `[fier|fière]` the speaker's gender; a region lists only the words that differ. |
+| `words.json` | 60,000 words in four levels of frequency, for spelling and completion. Made by `scripts/build-word-lists.py`. |
+
+`src/i18n/packs/packs.test.ts` fails if a text is missing, unused or has lost a number or name; if a board's cells differ from English; if a label is too long; if a keyboard can't type a letter; or if Switzerland gets an ß.
+
+## Adding a language
+
+1. Copy `packs/fr/`, translate, and add it to `packs/index.ts` and `packs/types.ts`.
+2. Add its typing rules in `src/prediction/language.ts` (joined words, compounds) and a word list.
+3. Add its few last-resort phrases in `src/components/LastResort.tsx`.
+4. Leave `draft: true` until the checklist above is done and signed off.
 
 ## How hard, by group
 
@@ -34,13 +100,6 @@ Status: proposal (D-029). Nothing here is built yet. Researched 2026-12-24.
 
 - Native speakers decide: at least a speech therapist and a person living with ALS/MND (or a family member) sign off a pack. Until then it is marked "draft" on screen.
 - Urgent phrases are checked by two people, separately. A wrong word there is a safety problem.
-- Region matters: es-MX and es-ES, pt-BR and pt-PT are separate packs that may share parts.
 - Two languages at once is a real need (home and hospital): the language is a property of each board, so a second-language board can speak with the right voice.
-- A pack is data, no code, so volunteers can write one in a spreadsheet and we can check it automatically.
-
-## Order of work
-
-1. Move all screen text into one file; tests fail if a text is missing.
-2. Define the pack format and make English the first pack (proves nothing is lost).
-3. One pilot language with reviewers.
-4. Voice per language; then a second language on the same device.
+- A pack is data, no code, so volunteers can write one and we can check it automatically.
+- Regions share one pack and list only their differences. Split a region off only if a reviewer says the shared phrases don't fit.

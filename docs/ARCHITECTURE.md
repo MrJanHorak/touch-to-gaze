@@ -37,6 +37,8 @@
 | `src/input/` | `InputManager`, `TargetRegistry`, `DwellController`, `Scanner`, `geometry`, `smoothing`, `drivers/*` |
 | `src/voice/` | `VoiceManager` (fallback chain), `engines/*` |
 | `src/prediction/` | Offline abbreviation expansion, word completion, usage learning |
+| `src/i18n/` | `t()`, `tn()`, `msg()` and dates; `packs/` (one folder per language, data only); `content.ts` builds boards, phrases and keyboard for the chosen language, region, address and gender (D-030) |
+| `src/state/language.ts` | Changing language: text, starter boards, keyboard, spelling, voices, in one step |
 | `src/storage/db.ts` | IndexedDB schema (v7, additive upgrades only) and helpers, privacy wipe |
 | `src/state/` | `store.ts` (zustand), `actions.ts` (all user-visible behaviour) |
 | `src/components/` | `Workspace` layout, `Tile`, `useTarget`, keyboards, settings, overlays |

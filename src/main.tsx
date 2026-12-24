@@ -22,6 +22,7 @@ registerSW({
     getApp().set({ notice: t('An update is ready. It will apply next time you open the app.') });
   },
   onOfflineReady() {
-    getApp().set({ notice: t('Ready to work offline.') });
+    // Good news can wait; a notice already on screen matters more.
+    if (!getApp().notice) getApp().set({ notice: t('Ready to work offline.') });
   },
 });

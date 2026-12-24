@@ -57,7 +57,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | --- | --- | --- | --- |
 | R-31 | Everything personal can be saved to one file and restored on another device without technical help beyond choosing a file. | A lost device must not mean a lost voice. | ✅ D-026 |
 | R-24 | Boards are Open Board Format `open-board-0.1`; `.obf` and `.obz` import/export round-trip including audio. | No vendor lock-in; boards travel between apps. | ✅ D-027 (pictures are kept in the file but not shown yet) |
-| R-33 | People can use the app in their own language, with phrases that fit their culture, not a word-for-word translation. | Studies show lists don't carry over by translation. | ⬜ plan in `docs/LANGUAGES.md` (D-029) |
+| R-33 | People can use the app in their own language, with phrases that fit their culture, not a word-for-word translation. | Studies show lists don't carry over by translation. | 🟡 German and French first drafts built, waiting for native-speaker review (D-030, `docs/LANGUAGES.md`) |
 | R-32 | The person can change their own boards, in every input mode, without a helper; nothing they change is ever lost for good. | Their words, their choice. | ✅ D-027 |
 
 ## Autonomy (D-019)

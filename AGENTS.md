@@ -53,6 +53,7 @@ Node 22+. No backend. No environment variables required.
 - New full-screen parts get their own `ErrorBoundary` in `App.tsx` and an entry in `state/recovery.ts` (D-025).
 - State: one zustand store (`src/state/store.ts`). User-visible behaviour lives in `src/state/actions.ts` so every input mode triggers identical logic.
 - Tailwind v4 with theme tokens in `src/index.css` (`ink`, `panel`, `tile`, `text`, `muted`, `accent`, `scan`, `danger`). Dark, low-glare by default; avoid pure white and saturated large areas.
+- Every text a person can see or hear goes through `t('English text', …)` from `src/i18n` (`msg('…')` in module-level tables, `tn(one, many, n)` for counts). Whole sentences only, never glued from parts. Then add it to every `src/i18n/packs/*/messages.json`; the test names what is missing. Starter phrases and boards live in the packs (D-030).
 - Copy is plain, short and kind. Errors never blame the user. Nothing flashes.
 - Comments explain *why* (clinical reason, research figure), not *what*.
 

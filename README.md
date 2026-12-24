@@ -16,7 +16,7 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself the first time and reports its accuracy. After that it is remembered, separately for each position you use (wheelchair, bed, recliner, up to four). Each session starts with one dot that picks the right one; a full calibration only runs for a position it hasn't seen before, and small drift corrects itself as you select tiles. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
 | **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
 | **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
-| **Voice** | The device's built-in voice, offline. **Message bank:** record phrases in your own voice while you can, a few a day, guided by a 340-phrase list across 17 topics (everyday words, care needs, love and names, humour, sounds, legacy messages and more). Recordings play automatically on matching board buttons (marked *● my voice*) and when you type the same words, every recording is on the **My voice** board (side tile, same place in every mode), and they can be exported as WAV files. A synthesised voice of your own is in progress. |
+| **Voice** | The device's built-in voice, offline. **Message bank:** record phrases in your own voice while you can, a few a day, guided by a list of over 300 phrases across 17 topics (everyday words, care needs, love and names, humour, sounds, legacy messages and more). Recordings play automatically on matching board buttons (marked *● my voice*) and when you type the same words, every recording is on the **My voice** board (side tile, same place in every mode), and they can be exported as WAV files. **Your own voice:** *Make my voice* builds a voice from a few seconds of your speech, on the device, and speaks everything you type with it. |
 | **Safety** | Large, always-visible *Pause*. Waking needs a hold and then a confirm in the opposite corner. Several layers stop accidental selections while you are just looking around. |
 | **Offline** | Installable app (PWA). Boards, keyboard, prediction, device voice and the camera models work with no network. |
 
@@ -41,6 +41,35 @@ An offline-first communication aid (AAC) for people living with ALS/MND. One lay
 | ![My voice board: every recording, own-words ones in brown, Yes No Back Snooze Speak in their usual places](docs/screenshots/my-voice-board.png) | |
 | **My voice:** every recording one look away. Yes, No, Snooze and Speak stay where they always are. | |
 
+## Languages, regions and culture
+
+The app starts in the browser's language if it has it. To change it, choose the 🌐 tile in *Settings*: it always shows the language's own name, so it can be found even from a language you can't read.
+
+| Language | Regions | Status |
+| --- | --- | --- |
+| English | US | In use |
+| German | Germany, Austria, Switzerland | **First draft**, not yet checked by native speakers and speech therapists |
+| French | France, Belgium, Switzerland, Canada | **First draft**, not yet checked by native speakers and speech therapists |
+
+A language changes everything together: app text, starter boards, phrases, recording ideas, keyboard, spelling help and the voice. Yes, No, Help, Suction, Pain, Speak and Pause stay in the same place in every language. Boards you have changed yourself are never overwritten.
+
+**Phrases are written for each language, not translated word for word.** Some differences that matter:
+
+- **Who you are talking to.** German and French have two words for "you". You choose *du* or *Sie*, *tu* or *vous* for care phrases and suggestions; the family board always uses the close form. In care, *vous* with the person's surname is [generally expected](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf), but customs differ: in Quebec, *tu* at a first meeting is [much more common](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement). The app itself always speaks to you politely (*Sie*, *vous*).
+- **Who is speaking.** In French, *fatigué* or *fatiguée* depends on the speaker, so you choose once.
+- **Love has more than one phrase.** In German, *Ich liebe dich* is mostly for a partner. The family board says *Ich hab dich lieb*, for children, parents and friends.
+- **Asking for care.** German requests such as *Bitte absaugen* (suction, please) are short, polite and right for both *du* and *Sie*.
+- **The same word can mean something else next door.** *Dîner* is the evening meal in France but [the midday meal in Belgium, Switzerland and Quebec](https://vitrinelinguistique.oqlf.gouv.qc.ca/redirection/ficheuid/26511882), where the evening meal is *souper*. A *Sessel* is an armchair in Germany and [an ordinary chair in Austria](https://de.wiktionary.org/wiki/Sessel).
+- **Everyday words.** Pillow: *Kissen*, in Austria *Polster*. Mobile phone: *portable*, *GSM* (Belgium), *natel* (Switzerland), *cellulaire* (Canada). Hospital: *Krankenhaus*, in Switzerland *Spital*.
+- **Spelling.** Switzerland writes [ss, never ß](https://ata-divisions.org/GLD/wp-content/uploads/Deutsch-ist-nicht-gleich-Deutsch-Rainer-Dykowski.pdf); its keyboard and spelling help do the same. Accents, umlauts and the capitals of German nouns are filled in as you type: `muede` → *müde*, `jai` → *j'ai*.
+- **Dialect is yours.** No computer voice speaks your Swiss German, Bavarian or Québécois. The message bank asks for phrases just as you really say them.
+
+**Want to help check a language?** The checklist for reviewers is in [`docs/LANGUAGES.md`](docs/LANGUAGES.md). No programming needed.
+
+| | |
+| --- | --- |
+| ![German: phrase board and QWERTZ keyboard with umlauts; "muede" has become "müde"](docs/screenshots/language-german.png) | ![Language settings in French: language, region, tu or vous, masculine or feminine](docs/screenshots/language-settings-french.png) |
+
 ## Try it
 
 Needs Node 22 or later.
@@ -63,7 +92,8 @@ Open the printed URL.
 | --- | --- |
 | `npm run dev` | Development server (copies the MediaPipe runtime into `public/` first) |
 | `npm test` | Unit tests (Vitest) |
-| `npm run voice-model` | Once, with internet: download the offline voice (Kyutai Pocket TTS, CC BY 4.0) into `public/models/` and verify it (D-020) |
+| `npm run voice-model` | Once, with internet: download the English offline voice (Kyutai Pocket TTS, CC BY 4.0) into `public/models/` and verify it (D-020) |
+| `npm run voice-model -- de fr` | The same for German and French (add `en` to fetch all three) |
 | `npm run check` | Typecheck, tests and production build: run before every commit |
 | `npm run build` | Production build with an offline service worker |
 
@@ -72,7 +102,7 @@ Open the printed URL.
 Everything runs in the browser on your own device. There is no server, no account and no analytics.
 
 - **Camera:** off until someone turns on *Allow camera*. While it is on, a mirrored preview stays on screen. Video and face data are processed in memory only, never saved or sent. Only the gaze calibration is saved (a set of numbers, no images), so you don't have to repeat it. Turning the camera off deletes it.
-- **No outside requests:** the page only allows network requests to its own site. This also blocks the usage statistics that Google's MediaPipe library would otherwise send.
+- **No outside requests:** the page only allows network requests to its own site and, only after you say yes, to the radio directory. This also blocks the usage statistics that Google's MediaPipe library would otherwise send.
 - **Voice recordings, keys and gaze calibration** stay on the device. *Settings → Privacy* deletes them all.
 
 The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
@@ -85,11 +115,13 @@ The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
    - ✅ Webcam eye gaze with calibration, and handling for drooping eyelids and lost tracking
    - ✅ Saved calibrations for each position (wheelchair, bed, recliner)
    - ⬜ Testing both camera modes with real users
-   - ⬜ Your own voice on-device (Phonon), and optionally ElevenLabs with your own key
+   - ✅ Your own voice on the device (Pocket TTS); ⬜ optionally ElevenLabs with your own key
    - ✅ Message banking: guided phrase list, a few a day, record or import, plays on matching buttons, export as WAV
    - ✅ My voice board with every recording
-   - ⬜ Wishes for your voice data after death
-3. **Stage 3: accessibility audit:** board editor (make and change your own boards by gaze, switch or touch), board import/export (`.obf` / `.obz`), screen-reader pass, and a usability session with an SLP and people living with ALS/MND
+   - ✅ Wishes for your voice data after death
+   - ✅ Backup and restore, own music and radio
+   - ✅ German and French first drafts; ⬜ checked by native speakers
+3. **Stage 3: accessibility audit:** ✅ board editor and board sharing (`.obf` / `.obz`); ⬜ screen-reader pass and a usability session with an SLP and people living with ALS/MND
 
 Details and open questions are in [`PLAN.md`](PLAN.md).
 
@@ -113,3 +145,4 @@ GPL-3.0-or-later (see `package.json`).
 - Run `npm run voice-model` before building, so the offline voice is served with the app.
 - Credits: the offline voice uses Kyutai's Pocket TTS (CC BY 4.0) as exported to ONNX by thewh1teagle/pocket-tts-onnx.
 - Spelling help uses English word lists from SCOWL, Copyright 2000-2016 by Kevin Atkinson (and the contributors named in its notice), via the `wordlist-english` package; see `node_modules/wordlist-english/Copyright` for the full permission notice.
+- The German and French word lists (`src/i18n/packs/*/words.json`) are made from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (data CC BY-SA 4.0), keeping only words accepted by the igerman98 dictionary (Björn Jacke, GPL-2.0 or GPL-3.0) for German and the *Dictionnaires orthographiques français* (Grammalecte / Dicollecte, MPL 2.0) for French. The lists are shared under CC BY-SA 4.0. `scripts/build-word-lists.py` rebuilds them.
