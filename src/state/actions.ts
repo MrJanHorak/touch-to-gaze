@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { currentLanguage, currentLocale, t } from '../i18n';
 import { getApp, type SettingsSection } from './store';
 import { voice } from '../voice/VoiceManager';
 import { input } from '../input/InputManager';
@@ -12,7 +12,7 @@ import { bumpUsage } from '../storage/db';
 import { getVocabulary, keepWord, learnPhrase, learnedPhrases } from '../prediction/usage';
 import { autoCorrectWord } from '../prediction/autocorrect';
 import { matchesInitials } from '../prediction/abbreviation';
-import { STARTER_PHRASES } from '../prediction/phrases';
+import { getContent } from '../i18n/content';
 import { buttonActions, buttonText } from '../obf/validate';
 import type { ObfBoard, ObfButton } from '../types/obf';
 import type { InputMode } from '../types/input';
@@ -38,7 +38,7 @@ function correctLastWord(text: string): { text: string; original: string; fixed:
   if (!m?.[1]) return null;
   const word = m[1];
   // A compact abbreviation such as "inw" is not a misspelling.
-  if (word.length <= 6 && [...learnedPhrases, ...STARTER_PHRASES].some((p) => matchesInitials(word.toLowerCase(), p))) return null;
+  if (word.length <= 6 && [...learnedPhrases, ...getContent().phrases].some((p) => matchesInitials(word.toLowerCase(), p))) return null;
   const fixed = autoCorrectWord(word, getVocabulary(boardWords()));
   if (!fixed || fixed === word) return null;
   return { text: text.slice(0, text.length - word.length) + fixed, original: word, fixed };
@@ -134,6 +134,12 @@ export function hasAuthenticClip(board: ObfBoard, b: ObfButton): boolean {
   return !!id && (!clip || isOwnVoice(clip));
 }
 
+/** Same language as the app: use the app's region. Otherwise the board's own. */
+export function spokenLocale(board: ObfBoard): string {
+  const own = board.locale?.replace('_', '-');
+  return own && own.slice(0, 2) !== currentLanguage() ? own : currentLocale();
+}
+
 /** A board tile was selected (by any input method). */
 export function pressBoardButton(board: ObfBoard, b: ObfButton): void {
   if (b.load_board?.id) {
@@ -149,7 +155,8 @@ export function pressBoardButton(board: ObfBoard, b: ObfButton): void {
   const text = buttonText(b);
   const clip = clipIdFor(board, b);
   if (text || clip) {
-    void voice.say(text, clip);
+    // A board in another language is spoken in that language.
+    void voice.say(text, clip, spokenLocale(board));
     void bumpUsage(text).catch(() => {});
   }
 }

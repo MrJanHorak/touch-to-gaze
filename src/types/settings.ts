@@ -74,6 +74,12 @@ export interface Settings {
   /** Message bank: how many recordings to suggest per day before resting (D-015). */
   bankDailyGoal: number;
 
+  /** Language and region of the app, e.g. "de-AT"; null = not chosen yet (D-030). */
+  locale: string | null;
+  /** How the person's phrases address others: du / tu, or Sie / vous. */
+  address: 'informal' | 'formal';
+  /** How the person speaks of themselves, where it changes the words (fatigué / fatiguée). */
+  gender: 'm' | 'f';
   /** Volume of music and radio, separate from the voice. */
   mediaVolume: number;
   /** Radio uses the internet, so only after an informed yes (R-30); asked again on every device. */
@@ -133,6 +139,9 @@ export const DEFAULT_SETTINGS: Settings = {
   bankDailyGoal: 10,
   lastBackupAt: null,
   mediaVolume: 0.5,
+  locale: null,
+  address: 'informal',
+  gender: 'm',
   radioConsent: false,
   radioConsentAt: null,
   radioCountry: null,

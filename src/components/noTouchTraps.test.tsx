@@ -26,7 +26,7 @@ afterEach(() => {
   getApp().set({ settings: DEFAULT_SETTINGS, settingsOpen: false, bankOpen: false, voiceStudio: null, gazeProfiles: [], gazeProfileId: null });
 });
 
-const SECTIONS: SettingsSection[] = ['input', 'positions', 'timing', 'voice', 'boards', 'developer', 'privacy'];
+const SECTIONS: SettingsSection[] = ['input', 'positions', 'timing', 'voice', 'boards', 'language', 'developer', 'privacy'];
 
 describe('no touch-only traps', () => {
   for (const inputMode of INPUT_MODES) {

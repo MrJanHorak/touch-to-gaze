@@ -458,23 +458,27 @@ function slug(s: string): string {
     .slice(0, 48);
 }
 
-function build(): Prompt[] {
+/**
+ * Prompts from tables of rows. `render` applies the person's form of address, gender and
+ * region; ids come from the text before that, so progress survives a change of any of them.
+ */
+export function buildPrompts(say: Record<string, Row[]>, yours: Record<string, Row[]>, prefix = '', render: (s: string) => string = (s) => s): Prompt[] {
   const out: Prompt[] = [];
   const seen = new Set<string>();
   const add = (category: string, kind: PromptKind, [text, hint, match]: Row) => {
-    let id = `${category}.${slug(text)}`;
-    for (let n = 2; seen.has(id); n++) id = `${category}.${slug(text)}-${n}`;
+    let id = `${prefix}${category}.${slug(text)}`;
+    for (let n = 2; seen.has(id); n++) id = `${prefix}${category}.${slug(text)}-${n}`;
     seen.add(id);
-    out.push({ id, category, kind, text, ...(hint ? { hint } : {}), ...(match ? { match } : {}) });
+    out.push({ id, category, kind, text: render(text), ...(hint ? { hint: render(hint) } : {}), ...(match ? { match: match.map(render) } : {}) });
   };
   for (const c of CATEGORIES) {
-    for (const r of SAY[c.id] ?? []) add(c.id, 'say', r);
-    for (const r of YOURS[c.id] ?? []) add(c.id, 'yours', r);
+    for (const r of say[c.id] ?? []) add(c.id, 'say', r);
+    for (const r of yours[c.id] ?? []) add(c.id, 'yours', r);
   }
   return out;
 }
 
-export const PROMPTS: Prompt[] = build();
+export const PROMPTS: Prompt[] = buildPrompts(SAY, YOURS);
 
 export const promptById = (id: string): Prompt | undefined => PROMPTS.find((p) => p.id === id);
 export const categoryById = (id: string): Category | undefined => CATEGORIES.find((c) => c.id === id);

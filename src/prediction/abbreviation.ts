@@ -1,4 +1,5 @@
-import { completions, isKnownPrefix, nextWords, tokens, type Vocabulary } from './vocabulary';
+import { fold, typingRules } from './language';
+import { completions, isKnownPrefix, nextWords, tokens, written, type Vocabulary } from './vocabulary';
 import { suggestCorrections } from './autocorrect';
 /**
  * SpeakFaster-style abbreviation expansion, fully offline.
@@ -26,24 +27,10 @@ export interface ExpansionProvider {
   expand(buffer: string, max: number): Promise<Prediction[]>;
 }
 
-/** Letters a word may be abbreviated by (initial plus common homophones). */
-const HOMOPHONES: Record<string, string[]> = {
-  you: ['u'],
-  your: ['u'],
-  are: ['r'],
-  why: ['y'],
-  see: ['c'],
-  be: ['b'],
-  to: ['2'],
-  too: ['2'],
-  for: ['4'],
-  okay: ['k'],
-  i: ['i'],
-};
-
 function words(s: string): string[] {
   return s
     .toLowerCase()
+    .replace(/’/g, "'")
     .replace(/[^\p{L}\p{N}'\s]/gu, ' ')
     .split(/\s+/)
     .filter(Boolean);
@@ -52,7 +39,8 @@ function words(s: string): string[] {
 function initialOptions(word: string): string[] {
   const w = word.replace(/'.*$/, ''); // "i'm" → "i"
   const first = w[0] ?? '';
-  return [first, ...(HOMOPHONES[w] ?? [])];
+  // é may be typed as e.
+  return [first, fold(first).charAt(0), ...(typingRules().homophones[w] ?? [])];
 }
 
 /** True if the abbreviation letters match the phrase's word initials as a prefix. */
@@ -97,8 +85,9 @@ function capitalizeFirst(s: string): string {
 }
 
 /** Lower-case the first letter for mid-sentence use, but keep "I", "I'm", "TV"… */
-function midSentence(s: string): string {
-  const first = s.split(/\s/)[0] ?? '';
+function midSentence(s: string, v?: Vocabulary): string {
+  const first = s.split(/[\s,.!?]/)[0] ?? '';
+  if (v?.spellings?.capitals.has(first.toLowerCase())) return s; // a German noun
   if (/^I($|')/.test(first) || (first.length > 1 && first === first.toUpperCase())) return s;
   return s.charAt(0).toLowerCase() + s.slice(1);
 }
@@ -133,6 +122,11 @@ export function predict(buffer: string, opts: PredictOptions): Prediction[] {
     }
   };
 
+  const word = (w: string, start: string, kind: 'word' | 'correction'): Prediction => {
+    const label = opts.vocab ? written(opts.vocab, w) : w;
+    return { label, apply: `${start}${label} `, kind };
+  };
+
   const usage = opts.usage ?? new Map<string, number>();
   const abbrev = findAbbreviation(buffer);
 
@@ -149,7 +143,7 @@ export function predict(buffer: string, opts: PredictOptions): Prediction[] {
       })
       .sort((a, b) => b.score - a.score);
     for (const { p } of candidates) {
-      const text = lead ? capitalizeFirst(p) : midSentence(p);
+      const text = lead ? capitalizeFirst(p) : midSentence(p, opts.vocab);
       push({ label: text, apply: `${prefix}${text} `, kind: 'phrase' });
     }
   }
@@ -165,14 +159,14 @@ export function predict(buffer: string, opts: PredictOptions): Prediction[] {
     // unless the letters are an abbreviation that already expanded into phrases.
     const expanded = out.some((p) => p.kind === 'phrase');
     if (opts.vocab && !expanded && lower.length >= 3 && !isKnownPrefix(opts.vocab, lower)) {
-      for (const c of suggestCorrections(lower, opts.vocab, 3)) push({ label: c.word, apply: `${before}${c.word} `, kind: 'correction' });
+      for (const c of suggestCorrections(lower, opts.vocab, 3)) push(word(c.word, before, 'correction'));
     }
     // Completions: the person's own words first, then ones that fit after the previous word.
     const list = opts.vocab ? completions(opts.vocab, lower, prevWord, opts.max) : opts.words.filter((w) => w.toLowerCase().startsWith(lower) && w.toLowerCase() !== lower);
-    for (const w of list) push({ label: w, apply: `${before}${w} `, kind: 'word' });
+    for (const w of list) push(word(w, before, 'word'));
   } else if (opts.vocab && buffer.trim() !== '' && /\s$/.test(buffer) && prevWord) {
     // After a space: what usually comes next.
-    for (const w of nextWords(opts.vocab, prevWord, opts.max)) push({ label: w, apply: `${buffer}${w} `, kind: 'word' });
+    for (const w of nextWords(opts.vocab, prevWord, opts.max)) push(word(w, buffer, 'word'));
   }
 
   // Empty message: the person's most-used phrases as quick replies.

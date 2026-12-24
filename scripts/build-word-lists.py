@@ -26,18 +26,35 @@ dic = Dictionary.from_files(dic_path)
 ok = re.compile(r"^[a-zà-öø-ÿœßäöü]+(?:['-][a-zà-öø-ÿœßäöü]+)*$")
 CUTS = [2500, 9000, 25000, 60000]  # common, frequent, known, less common
 levels, kept = [[], [], [], []], 0
+
+
+def accepted(w):
+    """The accepted spellings: lower case if that is right, else with a capital.
+
+    wordfreq folds every ß to ss ("gross", "strasse"), so for German each ss is tried as ß too;
+    where both are words (Masse, Maße) both are kept.
+    """
+    tries = [w]
+    if lang == "de":
+        tries += [w[: m.start()] + "ß" + w[m.end() :] for m in re.finditer("ss", w)]
+    for x in tries:
+        if dic.lookup(x):
+            yield x
+        elif dic.lookup(x.capitalize()):
+            yield x.capitalize()
+
+
 for words in bins:
     for w in words:
         if kept >= CUTS[-1]:
             break
         if not ok.match(w) or (len(w) == 1 and w not in "aàyôo") or len(w) > 28:
             continue
-        # The single accepted spelling: lower case if that is right, else with a capital.
-        form = w if dic.lookup(w) else (w.capitalize() if dic.lookup(w.capitalize()) else None)
-        if form is None or (len(form) == 2 and form != w and lang == "fr"):
-            continue
-        levels[next(i for i, c in enumerate(CUTS) if kept < c)].append(form)
-        kept += 1
+        for form in accepted(w):
+            if len(form) == 2 and form != w and lang == "fr":
+                continue
+            levels[next((i for i, c in enumerate(CUTS) if kept < c), -1)].append(form)
+            kept += 1
 out = pathlib.Path(__file__).parent.parent / "src" / "i18n" / "packs" / lang / "words.json"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(levels, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

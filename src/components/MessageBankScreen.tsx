@@ -1,9 +1,10 @@
-import { formatDate, t } from '../i18n';
+import { formatDate, t, tn } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { closeMessageBank } from '../state/actions';
 import { deleteRecording, exportRecordings, keepRecording, laterPrompt, recordingAudio, skipPrompt } from '../state/messageBank';
-import { CATEGORIES, PROMPTS, categoryById, type Prompt } from '../messageBank/library';
+import { getContent } from '../i18n/content';
+import { CATEGORIES, categoryById, type Prompt } from '../messageBank/library';
 import { DAILY_GOAL_CHOICES, dayKey, EXTRA_STEP, overallProgress, queue, RECORDING_TIPS, recordedOn, sessionState } from '../messageBank/planner';
 import { LEVEL_ADVICE, prepareClip, type LevelReport } from '../messageBank/audio';
 import { MicRecorder, micErrorMessage } from '../messageBank/recorder';
@@ -69,10 +70,10 @@ function Bank() {
   }, [today]);
 
   const recordedIds = useMemo(() => new Set(clips.map((c) => c.promptId).filter((x): x is string => !!x)), [clips]);
-  const todo = useMemo(() => queue(PROMPTS, recordedIds, progress, focus), [recordedIds, progress, focus]);
+  const todo = useMemo(() => queue(getContent().prompts, recordedIds, progress, focus), [recordedIds, progress, focus]);
   const doneToday = recordedOn(progress, today);
   const state = sessionState(doneToday, goal, extra, todo.length);
-  const overall = overallProgress(PROMPTS, recordedIds, progress);
+  const overall = overallProgress(getContent().prompts, recordedIds, progress);
   const target: Target | null = custom ?? (todo[0] ? { text: todo[0].text, kind: todo[0].kind, prompt: todo[0] } : null);
 
   // Stop the microphone and any playback when the screen closes.
@@ -174,7 +175,7 @@ function Bank() {
         source: prepared.source,
         durationMs: prepared.durationMs,
       });
-      set({ notice: r.linkedButtons ? t('Saved. It now plays on {0} board button{1}.', r.linkedButtons, r.linkedButtons > 1 ? 's' : '') : t('Saved in your voice.') });
+      set({ notice: r.linkedButtons ? tn('Saved. It now plays on {0} board button.', 'Saved. It now plays on {0} board buttons.', r.linkedButtons) : t('Saved in your voice.') });
       setCustom(null);
       setPrepared(null);
       setPhase('idle');
@@ -459,7 +460,7 @@ function TipsView(p: { goal: number; setGoal: (g: number) => void; onStart: () =
 function TopicsView(p: { focus: string | null; recordedIds: Set<string>; skipped: string[]; onPick: (f: string | null) => void }) {
   const skipped = new Set(p.skipped);
   const count = (id: string) => {
-    const all = PROMPTS.filter((x) => x.category === id && !skipped.has(x.id));
+    const all = getContent().prompts.filter((x) => x.category === id && !skipped.has(x.id));
     return `${all.filter((x) => p.recordedIds.has(x.id)).length} of ${all.length}`;
   };
   return (

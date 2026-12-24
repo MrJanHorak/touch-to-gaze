@@ -1,3 +1,4 @@
+import { LOCALES } from '../i18n/packs';
 import { checkedStation, isCountry } from '../media/radio';
 import { DEFAULT_SETTINGS, DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG, LEGACY_WISH_LABELS, type Settings } from '../types/settings';
 
@@ -66,6 +67,9 @@ const CHECKS: Record<Exclude<keyof Settings, (typeof DEVICE_SETTINGS)[number]>, 
   rootBoardId: (v) => typeof v === 'string',
   showPointer: bool,
   mediaVolume: between(0.1, 1),
+  locale: oneOf(null, ...LOCALES),
+  address: oneOf('informal', 'formal'),
+  gender: oneOf('m', 'f'),
   radioCountry: (v) => v === null || isCountry(v),
   radioFavourites: (v) => Array.isArray(v) && v.length <= 40 && v.every((s) => checkedStation(s) !== null),
 };

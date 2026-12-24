@@ -1,4 +1,4 @@
-import { formatDate, msg, t } from '../../i18n';
+import { currentLanguage, currentLocale, formatDate, msg, t } from '../../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, type SettingsSection } from '../../state/store';
 import { addGazePosition, calibrateGaze, openMessageBank, closeSettings, forgetGazePosition, nameGazePosition, selectGazePosition, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
@@ -9,6 +9,9 @@ import { voice } from '../../voice/VoiceManager';
 import { SPEED_MESSAGES, bankSpeechMs, chooseVoiceEngine, openVoiceStudio, pickOfflineVoice, prepareOfflineVoice, removePersonalVoice, testVoiceSpeed } from '../../state/voiceActions';
 import { forgetSpokenMessages, wipePersonalData } from '../../state/privacyActions';
 import { startEditing } from '../../state/boardEditor';
+import { getContent } from '../../i18n/content';
+import { LANGUAGES, languageOf } from '../../i18n/packs';
+import { chooseLanguage, isDraft } from '../../state/language';
 import { PERSONAL_VOICE_ID } from '../../voice/engines/PocketEngine';
 import { REFERENCE_MIN_MS } from '../../voice/offlineVoiceModel';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
@@ -25,7 +28,11 @@ const SECTIONS: { id: SettingsSection; label: string; gazeOnly?: boolean }[] = [
   { id: 'boards', label: msg('Boards & backup') },
   { id: 'developer', label: msg('Developer') },
   { id: 'privacy', label: msg('Privacy') },
+  { id: 'language', label: msg('Language') },
 ];
+
+/** The language section shows a globe and the language's own name, so it can be found from one you cannot read. */
+const navLabel = (s: (typeof SECTIONS)[number]): string => (s.id === 'language' ? `🌐 ${languageOf(currentLocale()).name}` : t(s.label));
 
 export function SettingsDrawer() {
   const open = useApp((s) => s.settingsOpen);
@@ -43,13 +50,13 @@ export function SettingsDrawer() {
           <Tile
             key={s.id}
             id={`set-nav-${s.id}`}
-            label={s.label}
+            label={navLabel(s)}
             scope="settings"
             group="set-nav"
             groupOrder={10}
             order={i}
             selected={current === s.id}
-            preview={s.label}
+            preview={navLabel(s)}
             onActivate={() => set({ settingsSection: s.id })}
             className="flex-1 text-xl"
           />
@@ -64,6 +71,7 @@ export function SettingsDrawer() {
         {current === 'timing' && <TimingSection />}
         {current === 'voice' && <VoiceSection />}
         {current === 'boards' && <BoardsSection />}
+        {current === 'language' && <LanguageSection />}
         {current === 'developer' && <DeveloperSection />}
         {current === 'privacy' && <PrivacySection />}
       </div>
@@ -269,14 +277,17 @@ function VoiceSection() {
   const s = useApp((st) => st.settings);
   const banked = useApp((st) => st.bankClips.length);
   const update = useApp((st) => st.updateSettings);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => WebSpeechEngine.voices());
+  const [allVoices, setVoices] = useState<SpeechSynthesisVoice[]>(() => WebSpeechEngine.voices());
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
     const on = () => setVoices(WebSpeechEngine.voices());
     window.speechSynthesis.addEventListener('voiceschanged', on);
     return () => window.speechSynthesis.removeEventListener('voiceschanged', on);
   }, []);
-  const idx = Math.max(0, voices.findIndex((v) => v.voiceURI === s.webVoiceURI));
+  // Only voices that speak the app's language.
+  const voices = allVoices.filter((v) => v.lang.slice(0, 2).toLowerCase() === currentLanguage());
+  const noVoice = allVoices.length > 0 && voices.length === 0;
+  const idx = Math.max(0, voices.findIndex((v) => v.voiceURI === (WebSpeechEngine.voiceFor(currentLocale(), s.webVoiceURI, voices)?.voiceURI ?? '')));
   const currentVoice = voices[idx];
   const pick = (i: number) => {
     const v = voices[(i + voices.length) % voices.length];
@@ -301,7 +312,7 @@ function VoiceSection() {
       {s.voiceEngine === 'local-wasm' ? (
         <OfflineVoiceRows />
       ) : (
-      <Row title={t('Device voice')} hint={t('{0} available', voices.length)}>
+      <Row title={t('Device voice')} hint={noVoice ? t('This device has no voice for this language yet. A helper can add one in the device’s own language settings.') : t('{0} available', voices.length)}>
         <Tile id="voice-prev" label={t('Previous voice')} scope="settings" group="voice-pick" groupOrder={21} order={0} disabled={voices.length < 2} onActivate={() => pick(idx - 1)} className="w-28 text-3xl">
           ◀
         </Tile>
@@ -430,6 +441,41 @@ function BoardsSection() {
         </Tile>
       </Row>
       <BackupRows />
+    </>
+  );
+}
+
+function LanguageSection() {
+  const s = useApp((st) => st.settings);
+  const [busy, setBusy] = useState(false);
+  const locale = s.locale ?? 'en-US';
+  const language = languageOf(locale);
+  const { addressNames, gendered } = getContent();
+  const change = async (c: Parameters<typeof chooseLanguage>[0]) => {
+    setBusy(true);
+    await chooseLanguage(c);
+    setBusy(false);
+  };
+  return (
+    <>
+      <Row title={t('Language')} hint={isDraft(locale) ? t('This language is a first draft, not yet checked by native speakers and therapists.') : t('Changes the app, the starter boards, the keyboard, spelling help and the voice')}>
+        <Choice id="lang" groupOrder={20} value={language.code} onChange={(code) => void change({ locale: LANGUAGES.find((l) => l.code === code)!.locales[0]!.locale })} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name, disabled: busy }))} />
+      </Row>
+      {language.locales.length > 1 && (
+        <Row title={t('Region')} hint={t('Local words, keyboard and voice')}>
+          <Choice id="region" groupOrder={21} value={locale} onChange={(l) => void change({ locale: l })} options={language.locales.map((l) => ({ value: l.locale, label: l.region, disabled: busy }))} />
+        </Row>
+      )}
+      {addressNames && (
+        <Row title={t('How your phrases address others')} hint={t('On the daily-care board and in suggestions. The family board always uses the familiar form.')}>
+          <Choice id="address" groupOrder={22} value={s.address} onChange={(address) => void change({ address })} options={[{ value: 'informal' as const, label: addressNames.informal, disabled: busy }, { value: 'formal' as const, label: addressNames.formal, disabled: busy }]} />
+        </Row>
+      )}
+      {gendered && (
+        <Row title={t('How you speak of yourself')} hint={t('Some words change with it')}>
+          <Choice id="gender" groupOrder={23} value={s.gender} onChange={(gender) => void change({ gender })} options={[{ value: 'm' as const, label: t('Masculine'), disabled: busy }, { value: 'f' as const, label: t('Feminine'), disabled: busy }]} />
+        </Row>
+      )}
     </>
   );
 }

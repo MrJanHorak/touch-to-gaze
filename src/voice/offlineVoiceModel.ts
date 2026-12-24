@@ -1,11 +1,14 @@
 /*
  * Offline voice (Kyutai Pocket TTS via pocket-tts-onnx), served from this app's own
  * origin (D-020). `npm run voice-model` mirrors the model folder into
- * public/models/pocket-tts-en/; nothing here ever contacts another host.
+ * public/models/pocket-tts-<language>/; nothing here ever contacts another host.
  * Pure helpers only, so they can be unit tested.
  */
 
-export const VOICE_MODEL_DIR = 'models/pocket-tts-en/';
+/** Each language is a model of its own, in its own folder. */
+export const voiceModelDir = (language: string): string => `models/pocket-tts-${language}/`;
+/** What the engine calls each language. */
+export const ENGINE_LANGUAGES: Record<string, string> = { en: 'english', de: 'german', fr: 'french' };
 
 interface ManifestFile {
   file: string;

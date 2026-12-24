@@ -1,7 +1,7 @@
 import { listUsage } from '../storage/db';
 import { buildVocabulary, type Vocabulary } from './vocabulary';
-import { getDictionary, onDictionaryChange } from './dictionary';
-import { STARTER_PHRASES, STARTER_WORDS } from './phrases';
+import { getDictionary, getSpellings, onDictionaryChange } from './dictionary';
+import { getContent } from '../i18n/content';
 
 /** In-memory mirror of local phrase usage, used to rank and learn predictions. */
 export const phraseUsage = new Map<string, number>();
@@ -42,6 +42,11 @@ export function loadKeptWords(words: string[]): void {
   version++;
 }
 
+/** The language changed: the starter words are different now. */
+export function vocabularyChanged(): void {
+  version++;
+}
+
 /** Remember a word the person insisted on, so it is not corrected again. */
 export function keepWord(word: string): void {
   keptWords.add(word.toLowerCase());
@@ -62,7 +67,7 @@ export function getVocabulary(boardTexts: string[] = []): Vocabulary {
   if (cache?.key !== key) {
     cache = {
       key,
-      vocab: buildVocabulary({ starterWords: STARTER_WORDS, phrases: STARTER_PHRASES, learned: phraseUsage, extra: [...boardTexts, ...keptWords], dictionary: getDictionary() }),
+      vocab: buildVocabulary({ starterWords: getContent().words, phrases: getContent().phrases, learned: phraseUsage, extra: [...boardTexts, ...keptWords], dictionary: getDictionary(), spellings: getSpellings() }),
     };
   }
   return cache.vocab;

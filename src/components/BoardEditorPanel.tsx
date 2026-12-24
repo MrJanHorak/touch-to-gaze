@@ -1,3 +1,4 @@
+import { spokenLocale } from '../state/actions';
 import { formatDate, t, tn } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { allowed, BUTTON_COLOURS, buttonAt } from '../obf/edit';
@@ -111,7 +112,7 @@ function useItems(e: EditorState): MenuItem[] {
         { id: 'name', label: t('Short name'), sub: t('Shown on the button'), disabled: !b || !can.words, act: () => goTo('name') },
         { id: 'colour', label: t('Colour'), disabled: !b || !can.colour, act: () => goTo('colour') },
         { id: 'move', label: t('Move'), sub: t('Then choose the new place'), disabled: !b || !can.place, act: () => goTo('move') },
-        { id: 'hear', label: t('🔊 Hear it'), disabled: !b || !!b.load_board || !buttonText(b), act: () => b && void voice.say(buttonText(b), sound) },
+        { id: 'hear', label: t('🔊 Hear it'), disabled: !b || !!b.load_board || !buttonText(b), act: () => b && void voice.say(buttonText(b), sound, spokenLocale(board)) },
         { id: 'remove', label: t('Remove'), sub: t('Undo brings it back'), bg: '#5a2a2a', disabled: !b || !can.place, act: () => void removeChosen() },
       ];
     case 'recording':

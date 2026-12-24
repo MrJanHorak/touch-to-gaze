@@ -1,5 +1,5 @@
 import { t } from './i18n';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useApp } from './state/store';
 import { closeBrokenScreen } from './state/recovery';
 import { Workspace } from './components/Workspace';
@@ -41,9 +41,11 @@ function Loading() {
 
 function Screens() {
   const ready = useApp((s) => s.settingsLoaded);
+  const language = useApp((s) => `${s.settings.locale}|${s.settings.address}|${s.settings.gender}`);
   if (!ready) return <Loading />;
   return (
-    <>
+    // A new language draws every screen again.
+    <Fragment key={language}>
       <ErrorBoundary fallback={(retry) => <SafeBoard onRetry={retry} />}>
         <Workspace />
       </ErrorBoundary>
@@ -71,6 +73,6 @@ function Screens() {
       <ErrorBoundary>
         <Notice />
       </ErrorBoundary>
-    </>
+    </Fragment>
   );
 }

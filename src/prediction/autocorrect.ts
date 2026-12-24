@@ -1,4 +1,5 @@
-import { DICTIONARY_WEIGHT, isKnownWord, type Vocabulary } from './vocabulary';
+import { typingRules } from './language';
+import { DICTIONARY_WEIGHT, isKnownWord, written, type Vocabulary } from './vocabulary';
 
 /**
  * Spelling help that understands *how* people using a head pointer, eye tracker
@@ -9,9 +10,8 @@ import { DICTIONARY_WEIGHT, isKnownWord, type Vocabulary } from './vocabulary';
 
 const ROWS = ['qwertyuiop', "asdfghjkl'", 'zxcvbnm'];
 const POS = new Map<string, { r: number; c: number }>();
-ROWS.forEach((row, r) => [...row].forEach((ch, c) => POS.set(ch, { r, c: c + r * 0.5 })));
 
-/** Keys that touch on a QWERTY layout (rows are staggered by half a key). */
+/** Keys that touch on the keyboard in use (rows are staggered by half a key). */
 export function areNeighbours(a: string, b: string): boolean {
   const pa = POS.get(a);
   const pb = POS.get(b);
@@ -19,10 +19,19 @@ export function areNeighbours(a: string, b: string): boolean {
   return Math.abs(pa.r - pb.r) <= 1 && Math.abs(pa.c - pb.c) <= 1;
 }
 
-/** The same, as a lookup table by character code (for the hot loop below). */
-const NEAR = new Uint8Array(128 * 128);
-for (const a of POS.keys()) for (const b of POS.keys()) if (areNeighbours(a, b)) NEAR[a.charCodeAt(0) * 128 + b.charCodeAt(0)] = 1;
-const near = (a: number, b: number) => a < 128 && b < 128 && NEAR[a * 128 + b] === 1;
+/** The same, as a lookup table by character code (for the hot loop below). Covers accented letters up to œ. */
+const CODES = 384;
+const NEAR = new Uint8Array(CODES * CODES);
+const near = (a: number, b: number) => a < CODES && b < CODES && NEAR[a * CODES + b] === 1;
+
+/** Tell the spelling help which letters are next to each other (QWERTY, QWERTZ, AZERTY…). */
+export function setKeyboardRows(rows: readonly string[]): void {
+  POS.clear();
+  NEAR.fill(0);
+  rows.forEach((row, r) => [...row].forEach((ch, c) => /[\p{L}']/u.test(ch) && POS.set(ch, { r, c: c + r * 0.5 })));
+  for (const a of POS.keys()) for (const b of POS.keys()) if (areNeighbours(a, b)) NEAR[a.charCodeAt(0) * CODES + b.charCodeAt(0)] = 1;
+}
+setKeyboardRows(ROWS);
 
 /** Weighted Damerau–Levenshtein distance tuned for pointer typing slips. */
 export function slipDistance(typed: string, word: string): number {
@@ -123,10 +132,23 @@ function matchCase(original: string, fixed: string): string {
  */
 export function autoCorrectWord(typed: string, v: Vocabulary): string | null {
   const t = typed.toLowerCase();
-  // A real word is never changed, even if the person hasn't used it yet.
-  if (t.length < 3 || /[\d]/.test(t) || isKnownWord(v, t)) return null;
+  // A real word is never changed, even if the person hasn't used it yet; it only gets its capital.
+  if (/[\d]/.test(t)) return null;
+  if (isKnownWord(v, t)) return typed === t ? (v.spellings?.capitals.get(t) ?? null) : null;
   // Until the word list has loaded, too many real words look unknown: don't guess.
   if (!v.dictionary) return null;
+  const { elision, fixes } = typingRules();
+  if (fixes[t]) return matchCase(typed, fixes[t]);
+  // Only the accents are missing: "etre" → être, "fuer" → für.
+  const accented = v.spellings?.accents.get(t);
+  if (accented) return matchCase(typed, written(v, accented));
+  // j'ai, l'eau: look at the word after the apostrophe.
+  const joined = elision?.exec(t)?.[0];
+  if (joined) {
+    const rest = autoCorrectWord(typed.slice(joined.length), v);
+    return rest && typed.slice(0, joined.length) + rest;
+  }
+  if (t.length < 3) return null;
   const [best, second] = suggestCorrections(t, v, 2);
   if (!best) return null;
   // Only small, typical pointer slips are fixed by themselves; bigger differences are only suggested.
@@ -134,5 +156,5 @@ export function autoCorrectWord(typed: string, v: Vocabulary): string | null {
   if (best.cost > budget) return null;
   // Two equally close words ("helo" → help or hello?) is a guess: leave it, and offer both in the strip.
   if (second && second.cost === best.cost) return null;
-  return matchCase(typed, best.word);
+  return matchCase(typed, written(v, best.word));
 }

@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { isMyVoiceBoard } from '../messageBank/myVoiceBoard';
 import * as edit from '../obf/edit';
 import { readShared, ShareError, withLinkedBoards, writeObz } from '../obf/share';
-import { STARTER_BOARDS } from '../obf/starterBoards';
+import { getContent } from '../i18n/content';
 import { buttonText } from '../obf/validate';
 import { listBoardVersions, listClips, putClip, saveBoards, type BoardVersion } from '../storage/db';
 import type { ObfBoard } from '../types/obf';
@@ -35,7 +35,7 @@ export const isTyping = (e: EditorState | null): boolean => !!e && TYPING.includ
 
 /** Boards that can be edited ("My voice" is made from the recordings). */
 export const editableBoards = (boards = getApp().boards): ObfBoard[] => Object.values(boards).filter((b) => !isMyVoiceBoard(b.id));
-export const isStarter = (id: string): boolean => STARTER_BOARDS.some((b) => b.id === id);
+export const isStarter = (id: string): boolean => /^ttg-(daily-care|family)(-[a-z]{2})?$/.test(id);
 export const boardName = (b: ObfBoard | undefined): string => b?.name ?? t('Board');
 
 let history: { before: Record<string, ObfBoard | null>; boardId: string }[] = [];
@@ -230,7 +230,7 @@ export async function deleteBoard(): Promise<void> {
   const b = board();
   if (!b || isStarter(b.id)) return;
   const { settings, updateSettings } = getApp();
-  if (settings.rootBoardId === b.id) updateSettings({ rootBoardId: STARTER_BOARDS[0]!.id });
+  if (settings.rootBoardId === b.id) updateSettings({ rootBoardId: getContent().boards[0]!.id });
   const saving = apply(edit.withoutLinksTo(editableBoards(), b.id), [b.id]);
   show(getApp().settings.rootBoardId);
   getApp().set({ notice: t('“{0}” was deleted. Undo, or Earlier versions, brings it back.', boardName(b)) });

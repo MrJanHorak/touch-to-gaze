@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { useMemo } from 'react';
 import { useApp } from '../state/store';
 import { normalizePhrase, predict } from '../prediction/abbreviation';
-import { STARTER_PHRASES, STARTER_WORDS } from '../prediction/phrases';
+import { getContent } from '../i18n/content';
 import { getVocabulary, learnedPhrases, phraseUsage } from '../prediction/usage';
 import { boardWords, setUtterance, undoAutoFix } from '../state/actions';
 import { isTyping } from '../state/boardEditor';
@@ -28,8 +28,8 @@ export function PredictionStrip() {
     // Phrases already on the board in front of the person are one look away: don't repeat them here.
     const exclude = new Set((board?.buttons ?? []).flatMap((b) => [normalizePhrase(buttonText(b)), normalizePhrase(b.label ?? '')]).filter(Boolean));
     return predict(utterance, {
-      phrases: [...learnedPhrases, ...STARTER_PHRASES],
-      words: STARTER_WORDS,
+      phrases: [...learnedPhrases, ...getContent().phrases],
+      words: getContent().words,
       vocab: getVocabulary(boardWords()),
       usage: phraseUsage,
       exclude,

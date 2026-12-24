@@ -1,3 +1,4 @@
+import { currentLocale } from '../i18n';
 import type { SpeakOptions, VoiceEngine, VoiceEngineId } from '../types/voice';
 import { MessageBankEngine } from './engines/MessageBankEngine';
 import { WebSpeechEngine } from './engines/WebSpeechEngine';
@@ -51,15 +52,17 @@ export class VoiceManager {
     return out;
   }
 
-  /** Speak text, or play a bound personal recording when `clipId` is given. */
-  async say(text: string, clipId?: string): Promise<void> {
+  /** Speak text in a language (the app's, or a board's own), or play a bound personal recording when `clipId` is given. */
+  async say(text: string, clipId?: string, lang = currentLocale()): Promise<void> {
     // Real speech always comes first: stop any phrase being prepared in the background.
     this.prepared?.interrupt();
     this.stop();
     const ctrl = new AbortController();
     this.abort = ctrl;
     const { settings, set } = getApp();
-    const opts: SpeakOptions = { volume: settings.volume, rate: settings.rate, signal: ctrl.signal };
+    const opts: SpeakOptions = { volume: settings.volume, rate: settings.rate, signal: ctrl.signal, lang };
+    // The offline voice knows one language at a time; anything else is for the device voice.
+    const offlineFits = this.offline.language === lang.slice(0, 2);
     set({ speaking: true });
     try {
       if (clipId) {
@@ -71,7 +74,7 @@ export class VoiceManager {
         }
       }
       // Prepared ahead of time in the person's offline voice? Then it plays instantly.
-      if (settings.voiceEngine === 'local-wasm' && this.offline.isAvailable() && this.prepared) {
+      if (offlineFits && settings.voiceEngine === 'local-wasm' && this.offline.isAvailable() && this.prepared) {
         const blob = await this.prepared.lookup(text).catch(() => null);
         if (blob && !ctrl.signal.aborted) {
           try {
@@ -85,6 +88,7 @@ export class VoiceManager {
       const online = typeof navigator === 'undefined' ? true : navigator.onLine;
       for (const engine of await this.chain(settings.voiceEngine, online)) {
         if (ctrl.signal.aborted) return;
+        if (engine === this.offline && !offlineFits) continue;
         try {
           await engine.speak(text, opts);
           return;
@@ -108,6 +112,9 @@ export class VoiceManager {
     const u = new SpeechSynthesisUtterance(text);
     u.volume = Math.min(1, getApp().settings.volume * 0.5);
     u.rate = 1.3;
+    u.lang = currentLocale();
+    const v = u.lang.startsWith('en') ? undefined : WebSpeechEngine.voiceFor(u.lang, getApp().settings.webVoiceURI);
+    if (v) u.voice = v;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(u);
   }

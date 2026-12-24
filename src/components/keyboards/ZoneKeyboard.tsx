@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { useApp } from '../../state/store';
+import { getContent } from '../../i18n/content';
 import { typeText } from '../../state/actions';
 import { Tile } from '../Tile';
 
@@ -9,7 +10,6 @@ import { Tile } from '../Tile';
  * so the user can look at the middle of the screen without selecting anything.
  * Letters are frequency-ordered and split hierarchically until one remains.
  */
-export const ZONE_LETTERS = "etaoinsrhldcumfpgwybvkxjqz.?'";
 
 /** 3×3 cell indexes used for each zone count (4 = centre is rest). */
 const POSITIONS: Record<4 | 6 | 8, number[]> = {
@@ -35,6 +35,7 @@ export function ZoneKeyboard() {
   const zoneCount = useApp((s) => s.settings.zoneCount);
   const node = useApp((s) => s.keyboardGroup);
   const set = useApp((s) => s.set);
+  const ZONE_LETTERS = getContent().keyboard.zones;
   const current = node && ZONE_LETTERS.includes(node) ? node : ZONE_LETTERS;
   const atRoot = current === ZONE_LETTERS;
   const children = splitGroups(current, zoneCount - 1);

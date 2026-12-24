@@ -1,9 +1,10 @@
-// Downloads the offline voice model once, into public/models/pocket-tts-en/, so the
+// Downloads the offline voice model once, into public/models/pocket-tts-<language>/, so the
 // app serves it itself and never contacts another host for it (D-011, D-020).
 //
-//   npm run voice-model
+//   npm run voice-model                English
+//   npm run voice-model -- de fr       German and French
 //
-// Model: Kyutai Pocket TTS (CC BY 4.0), English, as exported to ONNX by
+// Model: Kyutai Pocket TTS (CC BY 4.0), as exported to ONNX by
 // thewh1teagle/pocket-tts-onnx: the speech model, its tokenizer and voices, and the
 // voice encoder that lets the app make a voice from the person's own recordings.
 // Kyutai's terms forbid cloning a voice without explicit, lawful consent.
@@ -18,11 +19,11 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 
 const REPO = 'thewh1teagle/pocket-tts-onnx';
-const FOLDER = 'en';
+// Our language codes; the folders on Hugging Face have the same names.
+const LANGUAGES = ['en', 'de', 'fr'];
 const HUB = 'https://huggingface.co';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dest = join(root, 'public', 'models', 'pocket-tts-en');
 
 async function sha256Of(file) {
   const h = createHash('sha256');
@@ -49,12 +50,23 @@ async function download(url, to) {
 }
 
 async function main() {
+  const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['en'];
+  const unknown = wanted.filter((l) => !LANGUAGES.includes(l));
+  if (unknown.length) throw new Error(`unknown language: ${unknown.join(', ')} (choose from ${LANGUAGES.join(', ')})`);
   const info = await (await fetch(`${HUB}/api/models/${REPO}/revision/main`)).json();
   const rev = info.sha;
   if (!rev) throw new Error(`could not resolve ${REPO} on Hugging Face`);
+  for (const language of wanted) await fetchLanguage(language, rev);
+  console.log('fetch-voice-model: done. Start the app and choose Settings → Voice → Offline voice.');
+}
+
+async function fetchLanguage(FOLDER, rev) {
+  const dest = join(root, 'public', 'models', `pocket-tts-${FOLDER}`);
   const base = `${HUB}/${REPO}/resolve/${rev}/${FOLDER}/`;
 
-  const manifest = await (await fetch(`${base}manifest.json`)).json();
+  const res = await fetch(`${base}manifest.json`);
+  if (!res.ok) throw new Error(`no model for "${FOLDER}" in ${REPO} (${res.status})`);
+  const manifest = await res.json();
   if (!manifest?.model?.file || !manifest?.assets?.file) throw new Error('unexpected manifest.json');
   if (!manifest.encoder) throw new Error('this export has no voice encoder, so it cannot make a voice from recordings');
   const files = [manifest.model, manifest.assets, manifest.encoder];
@@ -84,7 +96,7 @@ async function main() {
     join(dest, 'SOURCE.json'),
     JSON.stringify(
       {
-        model: 'Kyutai Pocket TTS (English), ONNX export',
+        model: `Kyutai Pocket TTS (${FOLDER}), ONNX export`,
         license: 'CC BY 4.0 — attribution: Kyutai (pocket-tts) and thewh1teagle (ONNX export)',
         terms: 'Kyutai prohibits voice cloning without explicit and lawful consent.',
         source: `${HUB}/${REPO}/tree/${rev}/${FOLDER}`,
@@ -97,7 +109,6 @@ async function main() {
       2,
     ) + '\n',
   );
-  console.log('fetch-voice-model: done. Start the app and choose Settings → Voice → Offline voice.');
 }
 
 main().catch((e) => {

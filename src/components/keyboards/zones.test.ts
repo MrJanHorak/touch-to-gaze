@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ZONE_LETTERS, splitGroups } from './ZoneKeyboard';
-import { QUADRANTS } from './QuadrantZoomKeyboard';
+import { splitGroups } from './ZoneKeyboard';
+import { ENGLISH } from '../../i18n/content';
+
+const { zones: ZONE_LETTERS, quadrants: QUADRANTS } = ENGLISH.keyboard;
 
 describe('gaze keyboards', () => {
   it('zone splits cover every letter exactly once', () => {

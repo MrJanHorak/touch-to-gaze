@@ -8,4 +8,4 @@ coverage
 # Copied from node_modules by scripts/copy-vision-assets.mjs (D-009)
 public/mediapipe
 # Downloaded once by `npm run voice-model` (D-020)
-public/models/pocket-tts-en
+public/models/pocket-tts-*

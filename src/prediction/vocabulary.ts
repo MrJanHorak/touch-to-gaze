@@ -1,3 +1,5 @@
+import { typingRules } from './language';
+import type { Spellings } from './dictionary';
 /**
  * The person's vocabulary: which words they use, how often, and which word tends
  * to follow which. Built from the starter word list, the phrase bank, board
@@ -12,12 +14,35 @@ export interface Vocabulary {
   bigrams: Map<string, Map<string, number>>;
   /** A broad English word list (rank 0.5–3), once loaded: real words are never "fixed". */
   dictionary?: Map<string, number>;
+  spellings?: Spellings;
 }
+
+/** The word as it should be written: German nouns get their capital. */
+export const written = (v: Vocabulary, word: string): string => v.spellings?.capitals.get(word) ?? word;
 
 /** A real word: one the person uses, or one in the English word list. */
 export function isKnownWord(v: Vocabulary, word: string): boolean {
   const w = word.toLowerCase();
-  return v.words.has(w) || !!v.dictionary?.has(w);
+  if (v.words.has(w) || v.dictionary?.has(w)) return true;
+  if (!v.dictionary) return false;
+  const { elision, compounds } = typingRules();
+  if (elision?.test(w)) return isKnownWord(v, w.replace(elision, ''));
+  if (w.includes('-')) return w.split('-').every((part) => part !== '' && isKnownWord(v, part));
+  return compounds && isCompound(v.dictionary, w);
+}
+
+/** Made of two or three listed words, with the usual joining letters: Sauerstoff-maske, Geburt-s-tag. */
+function isCompound(d: Map<string, number>, w: string, parts = 3): boolean {
+  if (parts < 2 || w.length < 7) return false;
+  for (let i = 3; i <= w.length - 3; i++) {
+    if (!d.has(w.slice(0, i))) continue;
+    for (const join of ['', 's', 'es', 'n', 'en', 'er']) {
+      if (!w.startsWith(join, i)) continue;
+      const rest = w.slice(i + join.length);
+      if (rest.length >= 3 && (d.has(rest) || isCompound(d, rest, parts - 1))) return true;
+    }
+  }
+  return false;
 }
 
 /** Dictionary-only words rank below every word the person or the starter lists use. */
@@ -43,6 +68,7 @@ export interface VocabularySources {
   /** Other words to know (board buttons, words the person kept after an undo). */
   extra?: string[];
   dictionary?: Map<string, number> | null;
+  spellings?: Spellings | null;
 }
 
 /** Weight of one spoken use of a phrase: personal use outranks any starter list. */
@@ -69,7 +95,7 @@ export function buildVocabulary(src: VocabularySources): Vocabulary {
   for (const p of src.phrases) learnText(p, 0.5);
   for (const w of src.extra ?? []) for (const t of tokens(w)) add(t, 1);
   for (const [p, count] of src.learned) learnText(p, LEARNED_WEIGHT * count);
-  return { words, bigrams, dictionary: src.dictionary ?? undefined };
+  return { words, bigrams, dictionary: src.dictionary ?? undefined, spellings: src.spellings ?? undefined };
 }
 
 /** Likely next words after `prev`, best first. */

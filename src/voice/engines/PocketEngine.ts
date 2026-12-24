@@ -1,8 +1,9 @@
+import { msg, t } from '../../i18n';
 import type { Engine } from 'pocket-tts-onnx/browser';
 import type { SpeakOptions, VoiceEngine } from '../../types/voice';
 import type { VoiceFile } from '../../storage/db';
 import { PcmPlayer, type AudioCtxLike } from '../pcmPlayer';
-import { VOICE_MODEL_DIR, parseVoiceManifest, speedVerdict, type SpeedResult, type SpeedVerdict, type VoiceModelManifest } from '../offlineVoiceModel';
+import { voiceModelDir, ENGINE_LANGUAGES, parseVoiceManifest, speedVerdict, type SpeedResult, type SpeedVerdict, type VoiceModelManifest } from '../offlineVoiceModel';
 
 /*
  * `local-wasm`: the offline voice (R-17, D-020). Kyutai Pocket TTS via pocket-tts-onnx,
@@ -59,7 +60,7 @@ export const PERSONAL_VOICE_ID = 'mine';
 /** Marker passed to the worker for "the cloned voice"; it never re-sends the sample. */
 const CLONED = new Float32Array(1);
 
-const SPEED_TEXT = 'Could you please bring me a glass of water? Thank you, that would be lovely.';
+const SPEED_TEXT = msg('Could you please bring me a glass of water? Thank you, that would be lovely.');
 
 function url(path: string): string {
   const base = typeof document !== 'undefined' ? document.baseURI : 'http://localhost/';
@@ -89,7 +90,7 @@ export function levelGain(sample: Float32Array): number {
 
 export class PocketEngine implements VoiceEngine {
   readonly id = 'local-wasm' as const;
-  readonly label = 'Offline voice';
+  readonly label = msg('Offline voice');
   readonly requiresNetwork = false;
 
   private engine: Engine | null = null;
@@ -108,6 +109,24 @@ export class PocketEngine implements VoiceEngine {
     private onState: (s: OfflineVoiceState) => void,
   ) {}
 
+  /** The language of the model in use: "en", "de", "fr". */
+  language = 'en';
+
+  /** Change language: the loaded model is let go; the new one is looked for and loaded by the caller. */
+  setLanguage(language: string): void {
+    if (language === this.language) return;
+    this.stop();
+    this.engine?.dispose();
+    this.engine = null;
+    this.manifest = null;
+    this.loading = null;
+    this.running = Promise.resolve();
+    this.language = language;
+    this.personalId = null;
+    this.personalGain = 1;
+    this.update({ ...INITIAL_OFFLINE_VOICE });
+  }
+
   isAvailable(): boolean {
     return this.engine !== null;
   }
@@ -119,14 +138,18 @@ export class PocketEngine implements VoiceEngine {
   /** Is the model installed on this server? Cheap; downloads nothing large. */
   async check(): Promise<boolean> {
     if (this.manifest) return true;
+    const { language } = this;
     try {
-      const res = await fetch(url(`${VOICE_MODEL_DIR}manifest.json`), { cache: 'no-cache' });
+      const res = await fetch(url(`${voiceModelDir(language)}manifest.json`), { cache: 'no-cache' });
       if (!res.ok) throw new Error(String(res.status));
-      this.manifest = parseVoiceManifest(await res.json());
+      const manifest = parseVoiceManifest(await res.json());
+      if (language !== this.language) return false; // the language changed meanwhile
+      this.manifest = manifest;
       if (this.state.status === 'unchecked' || this.state.status === 'not-installed') this.update({ status: 'idle', bytes: this.manifest.bytes, encoderBytes: this.manifest.encoderBytes, message: null });
       return true;
     } catch {
-      this.update({ status: 'not-installed', message: 'The offline voice files are not installed on this computer yet.' });
+      if (language !== this.language) return false;
+      this.update({ status: 'not-installed', message: msg('The offline voice files are not installed on this computer yet.') });
       return false;
     }
   }
@@ -134,34 +157,43 @@ export class PocketEngine implements VoiceEngine {
   /** Load the model (downloading it the first time). Safe to call repeatedly. */
   prepare(): Promise<boolean> {
     if (this.engine) return Promise.resolve(true);
-    this.loading ??= this.load().finally(() => {
-      this.loading = null;
+    if (this.loading) return this.loading;
+    const loading = this.load().finally(() => {
+      if (this.loading === loading) this.loading = null;
     });
-    return this.loading;
+    this.loading = loading;
+    return loading;
   }
 
   private async load(): Promise<boolean> {
     if (!(await this.check()) || !this.manifest) return false;
+    const { language } = this;
     this.update({ status: 'loading', progress: 0, message: null });
     try {
       // Code-split: the engine and its WebAssembly load only when someone chooses this voice.
       const [{ Engine }, { default: PocketWorker }] = await Promise.all([import('pocket-tts-onnx/browser'), import('pocket-tts-onnx/worker?worker')]);
       const model = this.manifest.model.bytes + this.manifest.assets.bytes;
-      this.engine = await Engine.load({
-        language: 'english',
-        modelsUrl: url(VOICE_MODEL_DIR),
-        // English never needs espeak (only the Hebrew path does); keep it same-origin anyway.
-        espeakWasmUrl: url(`${VOICE_MODEL_DIR}espeak-ng.wasm`),
+      const engine = await Engine.load({
+        language: ENGINE_LANGUAGES[language] ?? 'english',
+        modelsUrl: url(voiceModelDir(language)),
+        // These languages never need espeak (only the Hebrew path does); keep it same-origin anyway.
+        espeakWasmUrl: url(`${voiceModelDir(language)}espeak-ng.wasm`),
         worker: () => new PocketWorker(),
         onProgress: (_stage, p) => {
-          if (p.total) this.update({ progress: Math.min(1, p.loaded / Math.max(model, p.total)) });
+          if (p.total && language === this.language) this.update({ progress: Math.min(1, p.loaded / Math.max(model, p.total)) });
         },
       });
+      if (language !== this.language) {
+        engine.dispose();
+        return false;
+      }
+      this.engine = engine;
       this.publishVoices();
       this.update({ status: 'ready', progress: 1, message: null });
       return true;
     } catch (err) {
       console.warn('[voice] offline voice failed to load', err);
+      if (language !== this.language) return false;
       this.engine = null;
       this.update({ status: 'error', progress: null, message: err instanceof Error ? err.message : String(err) });
       return false;
@@ -221,7 +253,7 @@ export class PocketEngine implements VoiceEngine {
 
   private publishVoices(): void {
     const builtIn = (this.engine?.voices ?? []).map((id) => ({ id, label: id.charAt(0).toUpperCase() + id.slice(1), personal: false }));
-    const mine = this.state.personalReady ? [{ id: PERSONAL_VOICE_ID, label: 'My voice', personal: true }] : [];
+    const mine = this.state.personalReady ? [{ id: PERSONAL_VOICE_ID, label: msg('My voice'), personal: true }] : [];
     this.update({ voices: [...mine, ...builtIn] });
   }
 
@@ -358,7 +390,7 @@ export class PocketEngine implements VoiceEngine {
       const t0 = performance.now();
       let first = 0;
       let samples = 0;
-      for await (const frame of engine.speak(SPEED_TEXT, voice)) {
+      for await (const frame of engine.speak(t(SPEED_TEXT), voice)) {
         if (!first) first = performance.now() - t0;
         samples += frame.length;
       }

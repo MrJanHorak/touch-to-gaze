@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 import { OBF_FORMAT, type ObfBoard, type ObfButton } from '../types/obf';
 
 /*
@@ -19,7 +20,7 @@ export const DAILY_CARE_BOARD: ObfBoard = {
   format: OBF_FORMAT,
   id: 'ttg-daily-care',
   locale: 'en',
-  name: 'Daily care',
+  name: msg('Daily care'),
   description_html: 'Core yes/no, care needs, emergency and family phrases.',
   license: { type: 'CC0-1.0' },
   buttons: [

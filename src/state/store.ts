@@ -6,7 +6,7 @@ import { INITIAL_OFFLINE_VOICE } from '../voice/engines/PocketEngine';
 /** off → starting → on ⇄ no-face; denied / unavailable / error are terminal until retried. */
 export type CameraState = 'off' | 'starting' | 'on' | 'no-face' | 'denied' | 'unavailable' | 'error';
 
-export type SettingsSection = 'home' | 'input' | 'positions' | 'timing' | 'voice' | 'boards' | 'developer' | 'privacy';
+export type SettingsSection = 'home' | 'input' | 'positions' | 'timing' | 'voice' | 'boards' | 'language' | 'developer' | 'privacy';
 
 export interface AppState {
   settings: Settings;

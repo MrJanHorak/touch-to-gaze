@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { DAILY_CARE_BOARD } from '../obf/starterBoards';
+import { getContent } from '../i18n/content';
 import { buttonText } from '../obf/validate';
 import { resetWorkspaceView } from '../state/recovery';
 import { snooze } from '../state/actions';
@@ -14,7 +14,8 @@ import { Tile } from './Tile';
  */
 export function SafeBoard({ onRetry }: { onRetry: () => void }) {
   const message = useApp((s) => s.utterance.trim());
-  const buttons = new Map(DAILY_CARE_BOARD.buttons.map((b) => [b.id, b]));
+  const board = getContent().boards[0]!;
+  const buttons = new Map(board.buttons.map((b) => [b.id, b]));
   const retry = () => {
     resetWorkspaceView();
     onRetry();
@@ -34,7 +35,7 @@ export function SafeBoard({ onRetry }: { onRetry: () => void }) {
         </Tile>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-4 grid-rows-4 gap-2">
-        {DAILY_CARE_BOARD.grid.order.flatMap((row, r) =>
+        {board.grid.order.flatMap((row, r) =>
           row.map((id, c) => {
             const b = id ? buttons.get(id) : undefined;
             const speak = b?.action === ':speak';

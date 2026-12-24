@@ -1,7 +1,8 @@
+import { currentLocale } from '../i18n';
 import { getApp, useApp } from './store';
 import { voice } from '../voice/VoiceManager';
 import { PhrasePreparer } from '../voice/PhrasePreparer';
-import { STARTER_PHRASES } from '../prediction/phrases';
+import { getContent } from '../i18n/content';
 import { phraseUsage } from '../prediction/usage';
 import { buttonActions, buttonText } from '../obf/validate';
 import { isMyVoiceBoard } from '../messageBank/myVoiceBoard';
@@ -25,14 +26,17 @@ function boardPhrases(board: ObfBoard): string[] {
   return out;
 }
 
+/** The offline voice speaks one language; boards in another use the device voice. */
+const sameLanguage = (locale = currentLocale()): boolean => locale.slice(0, 2) === currentLocale().slice(0, 2);
+
 function sources(): PrepareSources {
   const { boards, settings, bankClips } = getApp();
   const home = boards[settings.rootBoardId];
-  const ordered = [home, ...Object.values(boards).filter((b) => b !== home && !isMyVoiceBoard(b.id))].filter((b): b is ObfBoard => !!b);
+  const ordered = [home, ...Object.values(boards).filter((b) => b !== home && !isMyVoiceBoard(b.id))].filter((b): b is ObfBoard => !!b && sameLanguage(b.locale));
   return {
     boardTexts: ordered.flatMap(boardPhrases),
     learned: phraseUsage,
-    starter: STARTER_PHRASES,
+    starter: getContent().phrases,
     recorded: new Set(bankClips.filter((c) => c.kind !== 'yours').map((c) => c.text)),
   };
 }

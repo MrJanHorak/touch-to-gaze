@@ -64,7 +64,7 @@ export async function runGazeCalibration(target: 'new' | 'active' | 'auto' = 'au
     if (r.ok) {
       const s = getApp().settings;
       const cm = r.errorPx !== null ? r.errorPx / s.pxPerCm : null;
-      const where = r.name ? ` for “${r.name}”` : '';
+      const where = r.name ? t(' for “{0}”', r.name) : '';
       set({
         notice: cm !== null ? t('Gaze calibrated{0}: about {1} cm off on average', where, cm.toFixed(1)) : t('Gaze calibrated{0}', where),
       });

@@ -11,6 +11,8 @@ export interface SpeakOptions {
   /** 0.5–2 */
   rate: number;
   signal?: AbortSignal;
+  /** Language to speak, e.g. "de-AT"; the app's language if absent. */
+  lang?: string;
 }
 
 export interface VoiceEngine {

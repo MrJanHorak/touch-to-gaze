@@ -85,7 +85,7 @@ describe('editing on the board itself', () => {
     await pick('u-save', 'u-done', 'cell-2-0');
     expect(getApp().boardStack.at(-1)).toBe(id);
     await pick('cell-1-0');
-    expect(voice.say).toHaveBeenLastCalledWith('play jazz', undefined);
+    expect(voice.say).toHaveBeenLastCalledWith('play jazz', undefined, 'en-US');
   });
 
   it('chooses a recording from a long list, hears it, and moves the button', async () => {
@@ -157,7 +157,7 @@ describe('sharing', () => {
     expect(JSON.stringify(boards['ttg-my-voice'])).not.toContain('Hey');
     expect(bankSpeechMs([{ ...bankClips[0]!, durationMs: 9000 }])).toBe(0); // never used to make a voice
     await pick('cell-0-0', 'ed-hear');
-    expect(voice.say).toHaveBeenLastCalledWith('Hey', bankClips[0]!.id); // but its button plays it
+    expect(voice.say).toHaveBeenLastCalledWith('Hey', bankClips[0]!.id, 'en-US'); // but its button plays it
     await pick('u-undo');
     expect(getApp().boards[b.id]).toBeUndefined();
   });

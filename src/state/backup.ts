@@ -1,3 +1,4 @@
+import { chooseLanguage } from './language';
 import { t } from '../i18n';
 import { BackupError, mergeProgress, readBackup, writeBackup, type BackupData } from '../backup/format';
 import { mergeSettings, settingsForBackup } from '../backup/settings';
@@ -104,6 +105,8 @@ export async function restoreBackup(d: BackupData): Promise<boolean> {
     loadKeptWords(settings.myWords);
     void protectRecordings();
     bootOfflineVoice();
+    // Its language, with the boards, keyboard and voice that belong to it.
+    if (settings.locale) await chooseLanguage({ locale: settings.locale });
     const keptOwn = localVoice && d.voice && localVoice.id !== d.voice.id;
     getApp().set({ notice: t('Restored. {0} recording(s) added.{1}', clips.length, keptOwn ? t(' This device already had a voice, so that one was kept.') : '') });
     return true;

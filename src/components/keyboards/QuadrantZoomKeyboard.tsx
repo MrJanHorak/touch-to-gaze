@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { useApp } from '../../state/store';
+import { getContent } from '../../i18n/content';
 import { typeText } from '../../state/actions';
 import { Tile } from '../Tile';
 
@@ -8,11 +9,11 @@ import { Tile } from '../Tile';
  * Step 1: dwell on one of four large letter quadrants.
  * Step 2: that quadrant expands to fill the keyboard area as a 3×3 grid.
  */
-export const QUADRANTS = ['abcdefg', 'hijklmn', 'opqrstu', "vwxyz.?"];
 
 export function QuadrantZoomKeyboard() {
   const group = useApp((s) => s.keyboardGroup);
   const set = useApp((s) => s.set);
+  const QUADRANTS = getContent().keyboard.quadrants;
   const expanded = group !== null && QUADRANTS.includes(group) ? group : null;
 
   if (expanded === null) {

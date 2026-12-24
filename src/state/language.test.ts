@@ -1,0 +1,112 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+await vi.hoisted(async () => {
+  globalThis.Blob = (await import('node:buffer')).Blob as unknown as typeof Blob;
+});
+
+import { t } from '../i18n';
+import { getContent } from '../i18n/content';
+import { STARTER_BOARDS } from '../obf/starterBoards';
+import { autoCorrectWord } from '../prediction/autocorrect';
+import { loadDictionary } from '../prediction/dictionary';
+import { getVocabulary } from '../prediction/usage';
+import { predict } from '../prediction/abbreviation';
+import { DEFAULT_SETTINGS } from '../types/settings';
+import { voice } from '../voice/VoiceManager';
+import { WebSpeechEngine } from '../voice/engines/WebSpeechEngine';
+import { spokenLocale } from './actions';
+import { chooseLanguage, homeBoardFor } from './language';
+import { getApp } from './store';
+
+beforeEach(async () => {
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
+  getApp().updateSettings({ ...DEFAULT_SETTINGS, locale: 'en-US' });
+  getApp().set({ boards: Object.fromEntries(STARTER_BOARDS.map((b) => [b.id, b])), boardStack: ['ttg-daily-care'], notice: null });
+});
+afterEach(async () => {
+  await chooseLanguage({ locale: 'en-US' });
+  vi.unstubAllGlobals();
+});
+const button = (board: string, id: string) => getApp().boards[board]!.buttons.find((b) => b.id === id)!;
+
+describe('changing language', () => {
+  it('changes the text, the boards and the home board, and back again', async () => {
+    expect(await chooseLanguage({ locale: 'de-DE' })).toBe(true);
+    expect(t('Settings')).toBe('Einstellungen');
+    expect(getApp().settings).toMatchObject({ locale: 'de-DE', rootBoardId: 'ttg-daily-care-de' });
+    expect(getApp().boardStack).toEqual(['ttg-daily-care-de']);
+    expect(button('ttg-daily-care-de', 'pain').label).toBe('Schmerzen');
+    expect(document.documentElement.lang).toBe('de-DE');
+    expect(voice.offline.language).toBe('de');
+    await chooseLanguage({ locale: 'en-US' });
+    expect(t('Settings')).toBe('Settings');
+    expect(getApp().settings.rootBoardId).toBe('ttg-daily-care');
+  });
+
+  it('a change of address or region rewords untouched boards, but never one the person has changed', async () => {
+    await chooseLanguage({ locale: 'fr-FR' });
+    await chooseLanguage({ address: 'formal' });
+    expect(button('ttg-daily-care-fr', 'water').vocalization).toContain("s'il vous plaît");
+    const board = getApp().boards['ttg-daily-care-fr']!;
+    getApp().set({ boards: { ...getApp().boards, [board.id]: { ...board, buttons: board.buttons.map((b) => (b.id === 'thanks' ? { ...b, label: 'Merci bien' } : b)) } } });
+    await chooseLanguage({ address: 'informal' });
+    expect(button('ttg-daily-care-fr', 'thanks').label).toBe('Merci bien');
+    expect(button('ttg-daily-care-fr', 'water').vocalization).toContain("s'il vous plaît");
+    expect(getApp().notice).toBe(t('Your boards have your own changes, so their words were left as they are.'));
+  });
+
+  it('keeps a home board the person chose', () => {
+    expect(homeBoardFor('mine', { mine: STARTER_BOARDS[0]! })).toBe('mine');
+    expect(homeBoardFor('gone', {})).toBe('ttg-daily-care');
+  });
+
+  it('a board in another language is spoken in its own language', async () => {
+    await chooseLanguage({ locale: 'de-AT' });
+    expect(spokenLocale(STARTER_BOARDS[0]!)).toBe('en');
+    expect(spokenLocale(getApp().boards['ttg-family-de']!)).toBe('de-AT');
+  });
+});
+
+describe('typing in German and French', () => {
+  const fixed = (w: string) => autoCorrectWord(w, getVocabulary()) ?? w;
+
+  it('German: capitals and umlauts come by themselves; compound words are left alone', async () => {
+    await chooseLanguage({ locale: 'de-DE' });
+    await loadDictionary('de-DE');
+    expect(fixed('wasser')).toBe('Wasser');
+    expect(fixed('muede')).toBe('müde');
+    expect(fixed('strasse')).toBe('Straße');
+    expect(fixed('gross')).toBe('groß');
+    expect(fixed('draußen')).toBe('draußen');
+    expect(fixed('Kopfstützenhalter')).toBe('Kopfstützenhalter');
+    expect(predict('i b h', { phrases: getContent().phrases, words: getContent().words, vocab: getVocabulary(), max: 6 }).map((s) => s.label)).toContain('Ich brauche Hilfe');
+  });
+
+  it('Swiss German: ss stays ss', async () => {
+    await chooseLanguage({ locale: 'de-CH' });
+    await loadDictionary('de-CH');
+    expect(fixed('Strasse')).toBe('Strasse');
+    expect(fixed('strasse')).toBe('Strasse');
+  });
+
+  it('French: accents and apostrophes come by themselves', async () => {
+    await chooseLanguage({ locale: 'fr-FR' });
+    await loadDictionary('fr-FR');
+    expect(fixed('etre')).toBe('être');
+    expect(fixed('jai')).toBe("j'ai");
+    expect(fixed("l'eau")).toBe("l'eau");
+    expect(fixed('ou')).toBe('ou');
+  });
+});
+
+describe('the device voice', () => {
+  const v = (voiceURI: string, lang: string, localService = true) => ({ voiceURI, lang, localService, default: false }) as SpeechSynthesisVoice;
+  const all = [v('anna', 'de-DE'), v('kathi', 'de-AT'), v('sam', 'en-US')];
+  it('speaks the language, the region if it can, and never another language', () => {
+    expect(WebSpeechEngine.voiceFor('de-AT', null, all)?.voiceURI).toBe('kathi');
+    expect(WebSpeechEngine.voiceFor('de-CH', null, all)?.voiceURI).toBe('anna');
+    expect(WebSpeechEngine.voiceFor('de-CH', 'sam', all)?.voiceURI).toBe('anna');
+    expect(WebSpeechEngine.voiceFor('fr-FR', 'sam', all)).toBeUndefined();
+  });
+});
