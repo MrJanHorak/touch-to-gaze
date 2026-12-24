@@ -15,6 +15,7 @@ import { loadMessageBank, relinkRecordings } from './state/messageBank';
 import { bootOfflineVoice } from './state/voiceActions';
 import { bootPreparation } from './state/preparation';
 import { bootListen } from './state/listen';
+import { bootMail } from './state/mail';
 import { initKeepAwake, keepAwake } from './util/keepAwake';
 import { bootStorageProtection } from './state/storageProtection';
 import type { ObfBoard } from './types/obf';
@@ -90,6 +91,7 @@ export async function boot(): Promise<void> {
   bootOfflineVoice();
   bootPreparation();
   void bootListen();
+  bootMail();
   // The English word list (for spelling help) loads after the first screen.
 
   // Persist settings on change (debounced).

@@ -24,7 +24,7 @@ The names are what the person will see on the buttons. **Put your own address in
 ## 2. Put the script in
 
 1. In Touch to Gaze, choose **Send**, then **Set up sending**, read the page and choose **Turn on sending**.
-2. Choose **2. Copy the script**. (Or copy it from [here](../src/send/gmailScript.gs).)
+2. Choose **2. Copy the script**. The app puts a secret key into it, so please copy it from the app and not from anywhere else.
 3. Back in the Google Sheet, open the menu **Extensions → Apps Script**. A new tab opens.
 4. Delete everything in the large box, and paste.
 5. Click the **Save** icon (a small disk).
@@ -35,7 +35,7 @@ The names are what the person will see on the buttons. **Put your own address in
 2. Next to *Select type*, click the gear and choose **Web app**.
 3. Set **Execute as** to **Me**, and **Who has access** to **Anyone**.
 4. Click **Deploy**, then **Authorize access**, and choose the same Gmail account.
-5. Google may warn that it **hasn't verified this app**. It says this about every script people add for themselves. Go on only if this is the script you have just pasted: click **Advanced**, then **Go to … (unsafe)**, then **Allow**. You are allowing the script to send email and to read this one Sheet. It cannot read the person's email.
+5. Google may warn that it **hasn't verified this app**. It says this about every script people add for themselves. Go on only if this is the script you have just pasted: click **Advanced**, then **Go to … (unsafe)**, then **Allow**. You are allowing the script to send email and to read this one Sheet. It cannot read the person's email (that is a separate choice, below).
 6. Copy the **Web app** link. It ends in `/exec`.
 
 ## 4. Connect the app
@@ -44,15 +44,35 @@ The names are what the person will see on the buttons. **Put your own address in
 2. The names appear. Write "hello", choose **Send**, choose yourself, and **Yes, send**.
 3. Check that the email arrived. If it is in the spam folder, mark it as *not spam*.
 
-If Touch to Gaze runs on another device, email yourself the link, open the email there, copy the link and do step 4 on that device.
+**Another device too?** For example, you set it up on a computer and the person uses a tablet. In the app, choose **Send → People and settings… → Use on another device too**. It copies the link together with the key. Email it to yourself, open that email on the other device, copy the link, and there choose **Send → Set up sending → Turn on sending → 3. Paste the link**. Then delete that email.
+
+## Read emails in the app too
+
+Optional. Emails from the people on the list then appear in Touch to Gaze, in large text. The person can have them read aloud and answer them. Do steps 1 to 4 first and check that sending works.
+
+**What this allows:** Google has no permission for "only emails from these people". The script therefore gets access to the whole mailbox, and Google's question sounds alarming: it lists reading, sending and even deleting email. The script itself only passes on emails from people in the Sheet, from the last two weeks, and it changes and deletes nothing. [You can read it here.](../src/send/gmailReading.gs) If you would rather not, sending works without it.
+
+1. In the app, choose **Messages** (or **Send**) **→ People and settings… → Read emails here too**, read the page, and choose **Show emails here**. Then choose **2. Copy the script**.
+2. Open the Google Sheet, then **Extensions → Apps Script**. Delete everything in the large box, paste, and click **Save**.
+3. At the top, choose **allowReading** in the list of functions and click **Run**. Google asks for permission again: go through it as in part 3.
+4. Click **Deploy → Manage deployments**, then the **pencil**. Under **Version**, choose **New version**, then **Deploy**. The link stays the same. (Please don't use *New deployment* here: it would make a different link.)
+5. Back in the app, choose **3. Try it**. The emails appear.
+
+**Good to know**
+
+- The app looks every 5 minutes while it is open, and at once when it starts, when the internet comes back and when *Messages* is opened. A new email shows as a sign on the *Messages* tile. Nothing pops up over what the person is doing.
+- Without internet, everything else goes on as usual. Emails that have already arrived stay readable until the app is closed.
+- Emails are read aloud in the device's voice, not the person's own, so nobody mistakes them for the person speaking.
+- Photos and files don't show here yet. The email says how many there are.
+- An answer goes only to the person who wrote, not to others who got the same email.
 
 ## Later
 
-- **Add or remove someone:** change the Google Sheet, then in the app choose **Send → Change the list… → Get the list again**. Nothing else is needed.
+- **Add or remove someone:** change the Google Sheet, then in the app choose **Send → People and settings… → Get the list again**. Nothing else is needed.
 - **Limit:** a normal Gmail account can send to about 100 people a day this way.
-- **Answers** arrive in the person's Gmail inbox, not in Touch to Gaze.
-- **Keep the link private, like a key.** Someone who has it could send emails in the person's name, but only to people in the Sheet. If it gets out: in Apps Script, choose **Deploy → Manage deployments** and archive it, then make a new deployment.
-- **Stop:** *Send → Change the list… → Turn sending off*. To undo everything, also archive the deployment and delete the Sheet.
+- **Answers** arrive in the person's Gmail inbox, and in Touch to Gaze if you turned on reading.
+- **Keep the script and the link private.** The link does nothing without the key inside the script. Someone who has both could send emails in the person's name to people in the Sheet, and read recent emails from them if reading is on. If they get out: in Apps Script, choose **Deploy → Manage deployments** and archive it, then make a new deployment.
+- **Stop:** *Send → People and settings… → Turn sending off*. To undo everything, also archive the deployment and delete the Sheet.
 
 ## If something does not work
 
@@ -61,6 +81,7 @@ If Touch to Gaze runs on another device, email yourself the link, open the email
 | *Google did not answer* | *Who has access* must be **Anyone** (not "Anyone with Google account"). Change it in **Deploy → Manage deployments → pencil**. |
 | *That is not the link from Google* | Copy the link under **Web app**. A link that ends in `/dev` or begins with `docs.google.com` is a different one. |
 | *The list is empty* | Names in column A, addresses in column B, on the first tab of the Sheet. |
+| *Google still has an earlier script* | Copy the script from the app again, paste it over the old one, save, then **Deploy → Manage deployments → pencil → New version → Deploy**. |
 | A person is missing | Look for a typing mistake or a space in the address. One address per row. |
 | *Gmail could not send it* | Open Apps Script → **Executions** to see the reason. |
 | "Anyone" is not offered | Some work and school accounts don't allow it. Use a normal Gmail account. |

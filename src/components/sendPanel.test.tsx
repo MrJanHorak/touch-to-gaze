@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { input } from '../input/InputManager';
 import { STARTER_BOARDS } from '../obf/starterBoards';
 import { wipePersonalData } from '../state/privacyActions';
+import { checkMail, MAIL_START } from '../state/mail';
 import { goSend, SEND_START, type SendView } from '../state/send';
 import { getApp } from '../state/store';
 import * as store from '../storage/db';
@@ -30,16 +31,30 @@ const pick = async (...ids: string[]) => {
   }
 };
 const until = (view: SendView) => act(async () => void (await vi.waitFor(() => expect(getApp().send.view).toBe(view), { timeout: 3000 })));
+const mails = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, unread: i < 2, from: `p${i % 2}`, name: `Person ${i % 2}`, at: Date.now() - i * 1000, subject: `Subject ${i}`, text: `Text ${i}. More.`, files: 0 }));
+const answerWith = (list: object[]) => web.mockImplementation(async (_url, init) => ok(String(init.body).includes('"mail"') ? { mails: list } : String(init.body).includes('"people"') ? { people } : {}));
+const readingOn = async () => {
+  await ready();
+  answerWith(mails);
+  await act(async () => {
+    getApp().updateSettings({ reading: 'on' });
+    getApp().set({ utterance: '' });
+    await checkMail();
+  });
+  web.mockClear();
+};
+const sideText = () => r.el.querySelector('[data-target-id="side-send"]')!.textContent;
 const ready = async () => {
   await store.putSecret('gmail-script', LINK);
   act(() => getApp().updateSettings({ sendConsent: true, sendPeople: people }));
 };
 
 beforeEach(async () => {
-  web.mockClear();
+  web.mockReset();
+  web.mockImplementation(async (_url, init) => ok(String(init.body).includes('"people"') ? { people } : {}));
   vi.stubGlobal('fetch', web);
   await (await store.db()).clear('secrets');
-  getApp().set({ boards: Object.fromEntries(STARTER_BOARDS.map((b) => [b.id, b])), boardStack: ['ttg-daily-care'], settings: DEFAULT_SETTINGS, utterance: 'see you soon', utteranceSpoken: false, send: SEND_START, notice: null });
+  getApp().set({ boards: Object.fromEntries(STARTER_BOARDS.map((b) => [b.id, b])), boardStack: ['ttg-daily-care'], settings: DEFAULT_SETTINGS, utterance: 'see you soon', utteranceSpoken: false, send: SEND_START, mail: MAIL_START, notice: null });
   r = render(<Workspace />);
 });
 afterEach(() => {
@@ -61,7 +76,7 @@ describe('Send', () => {
     readText.mockResolvedValue(LINK);
     await pick('se-paste');
     await until('people');
-    expect(asked()).toEqual([{ do: 'people' }]);
+    expect(asked()).toEqual([{ do: 'people', key: '' }]);
     expect(await store.getSecret('gmail-script')).toBe(LINK);
     expect(JSON.stringify(getApp().settings)).not.toContain(LINK); // settings go into backups
   });
@@ -76,7 +91,7 @@ describe('Send', () => {
     expect(web).not.toHaveBeenCalled();
     await pick('se-not-yet', 'se-to-p1', 'se-yes');
     await until('sent');
-    expect(asked()).toEqual([{ do: 'send', to: 'p1', text: 'see you soon', id: expect.any(String) }]);
+    expect(asked()).toEqual([{ do: 'send', to: 'p1', text: 'see you soon', id: expect.any(String), key: '' }]);
     expect(getApp().utteranceSpoken).toBe(true); // the next letter starts a new message
     await pick('se-close');
     expect(input.registry.isLive('key-a')).toBe(true);
@@ -143,10 +158,84 @@ describe('Send', () => {
     }
   });
 
-  const views: SendView[] = ['off', 'consent', 'setup', 'checking', 'people', 'manage', 'confirm', 'sending', 'sent', 'failed'];
+  it('reading: a quiet sign, the email in large text, read aloud, and an answer', async () => {
+    await readingOn();
+    expect(sideText()).toMatch(/Messages.*2 new/);
+    expect(getApp().notice).toBeNull(); // nothing is covered
+    await pick('side-send', 'se-m-m0');
+    expect(r.el.querySelector('section[aria-label="Email from Person 0"]')!.textContent).toContain('Text 0. More.');
+    expect(sideText()).toMatch(/Keyboard/);
+    await pick('se-answer');
+    expect(sideText()).toMatch(/New from Person 1/);
+    act(() => getApp().set({ utterance: 'yes please' }));
+    await pick('side-send');
+    expect(r.el.textContent).toContain('Send this to Person 0?');
+    await pick('se-yes');
+    await until('sent');
+    expect(asked().filter((a) => a.do === 'send')).toEqual([expect.objectContaining({ to: 'p0', text: 'yes please', re: 'm0' })]);
+    expect(getApp().send.answering).toBeNull();
+  });
+
+  it('a new email never moves the list under the person’s eyes', async () => {
+    await readingOn();
+    await pick('side-send');
+    const tiles = () => [...r.el.querySelectorAll<HTMLElement>('[data-target-id^="se-"]')].map((x) => x.dataset.targetId);
+    const before = tiles();
+    answerWith([{ ...mails[0], id: 'new', unread: true }, ...mails]);
+    await act(async () => void (await checkMail()));
+    expect(tiles()).toEqual(before);
+    expect(r.el.querySelector('[data-target-id="se-check"]')!.textContent).toMatch(/Show 1 new email/);
+    await pick('se-check');
+    expect(tiles()[1]).toBe('se-m-new');
+  });
+
+  it('offline is quiet: no request, no error, and what has arrived can still be read', async () => {
+    await readingOn();
+    const noise = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await act(async () => expect(await checkMail()).toBe(false));
+    expect(web).not.toHaveBeenCalled();
+    await pick('side-send');
+    expect(r.el.textContent).toMatch(/come by themselves when it is back/);
+    await pick('se-check', 'se-m-m0');
+    expect(r.el.textContent).toContain('Text 0');
+    online.mockRestore();
+    // Connected, but nothing answers (a router without internet, or Google is down).
+    web.mockRejectedValue(new TypeError('Failed to fetch'));
+    await act(async () => expect(await checkMail()).toBe(false));
+    expect([getApp().notice, getApp().mail.list.length]).toEqual([null, 5]);
+    for (const n of noise) expect(n).not.toHaveBeenCalled();
+    answerWith(mails);
+    await act(async () => expect(await checkMail()).toBe(true));
+    expect(getApp().mail.problem).toBeNull();
+  });
+
+  it('reading is asked for separately, and tells the helper when Google has the earlier script', async () => {
+    await ready();
+    act(() => getApp().set({ utterance: '' }));
+    web.mockImplementation(async () => new Response(JSON.stringify({ app: 'touch-to-gaze', ok: false, error: 'failed' })));
+    await pick('side-send', 'se-more', 'se-manage', 'se-read-on');
+    expect(r.el.textContent).toMatch(/whole mailbox/);
+    expect(web).not.toHaveBeenCalled();
+    await pick('se-read-allow');
+    await until('readSetup');
+    await pick('se-try');
+    await until('readSetup');
+    expect(getApp().notice).toMatch(/earlier script/);
+    answerWith(mails);
+    await pick('se-try');
+    await until('inbox');
+    expect(getApp().settings.reading).toBe('on');
+    await act(async () => void (await wipePersonalData()));
+    expect(getApp().mail).toEqual(MAIL_START);
+    expect(getApp().settings).toMatchObject({ reading: 'off', mailSeen: [] });
+  });
+
+  const views: SendView[] = ['off', 'consent', 'setup', 'checking', 'people', 'manage', 'confirm', 'sending', 'sent', 'failed', 'inbox', 'mail', 'readConsent', 'readSetup', 'readTry'];
   for (const inputMode of INPUT_MODES) {
     it(`no touch-only traps in ${inputMode} mode`, async () => {
-      await ready();
+      await readingOn();
+      act(() => getApp().set({ utterance: 'hi', mail: { ...getApp().mail, shown: getApp().mail.list, openId: 'm0' } }));
       act(() => getApp().updateSettings({ inputMode }));
       await pick('side-send');
       act(() => getApp().set({ send: { ...getApp().send, to: people[0]!, message: { to: people[0]!, text: 'x', id: '1' }, problem: 'no-answer' } }));

@@ -5,12 +5,14 @@
  * people to write to: names in column A, email addresses in column B.
  * Step by step: https://github.com/MrJanHorak/touch-to-gaze/blob/main/docs/EMAIL-SETUP.md
  *
- * It can only write to people in that Sheet, and it cannot read your email.
- * Keep the web app link to yourself, like a key.
+ * This part can only write to people in that Sheet, and it cannot read your email.
+ * Keep the web app link and KEY to yourself.
  *
  * @OnlyCurrentDoc
  */
 
+/** Filled in when the app copies this script. With a key, the link alone is not enough. */
+var KEY = '';
 var MAX_LENGTH = 10000;
 
 /** Opening the link in a browser shows whether it works. No names are shown. */
@@ -22,9 +24,11 @@ function doPost(e) {
   var answer;
   try {
     var ask = JSON.parse(e.postData.contents);
-    if (ask.do === 'people') answer = { ok: true, people: people().map(function (p) { return { id: p.id, name: p.name }; }) };
+    if (KEY && ask.key !== KEY) answer = { ok: false, error: 'key' };
+    else if (ask.do === 'people') answer = { ok: true, people: people().map(function (p) { return { id: p.id, name: p.name }; }) };
     else if (ask.do === 'send') answer = send(ask);
-    else answer = { ok: false, error: 'failed' };
+    else if (ask.do === 'mail' && typeof mail === 'function') answer = mail(ask);
+    else answer = { ok: false, error: 'old' };
   } catch (err) {
     console.error(err);
     answer = { ok: false, error: 'failed' };
@@ -67,7 +71,8 @@ function send(ask) {
     var cache = CacheService.getScriptCache();
     if (cache.get(key)) return { ok: true };
     if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, error: 'limit' };
-    MailApp.sendEmail({ to: to.email, subject: subjectOf(text), body: text });
+    var answered = ask.re && typeof answerMail === 'function' && answerMail(ask.re, to.email, text);
+    if (!answered) MailApp.sendEmail({ to: to.email, subject: subjectOf(text), body: text });
     cache.put(key, '1', 21600);
     return { ok: true };
   } finally {

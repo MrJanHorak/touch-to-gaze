@@ -102,6 +102,11 @@ export interface Settings {
   sendConsent: boolean;
   sendConsentAt: number | null;
   sendPeople: Person[];
+  /** Showing emails from those people here (D-037): agreed to, and working. */
+  reading: 'off' | 'agreed' | 'on';
+  readingAt: number | null;
+  /** Emails opened here, newest last. */
+  mailSeen: string[];
 
   /** When a backup was last saved from this device (D-026). */
   lastBackupAt: number | null;
@@ -167,6 +172,9 @@ export const DEFAULT_SETTINGS: Settings = {
   sendConsent: false,
   sendConsentAt: null,
   sendPeople: [],
+  reading: 'off',
+  readingAt: null,
+  mailSeen: [],
   voiceEngine: 'webspeech',
   webVoiceURI: null,
   offlineVoiceName: null,

@@ -31,8 +31,9 @@ export function farPlace(place: number, size: number): number {
  * gaze, with More for the rest. `place` names the menu; a new one starts at its first page.
  * An item with an empty id leaves its place empty.
  */
-export function TileMenu(p: { name: string; prefix: string; place: string; items: MenuItem[] }) {
-  const size = menuSize(useApp((s) => s.settings.inputMode));
+export function TileMenu(p: { name: string; prefix: string; place: string; items: MenuItem[]; rows?: 2 }) {
+  const mode = useApp((s) => s.settings.inputMode);
+  const size = p.rows === 2 ? 4 : menuSize(mode);
   const coarse = size === 4;
   const [page, setPage] = useState(0);
   useEffect(() => setPage(0), [p.place]);

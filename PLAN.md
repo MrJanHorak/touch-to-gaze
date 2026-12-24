@@ -68,6 +68,10 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 - [ ] Watching mode: controls hidden; bring back with a long look at a corner or the two-step wake; auto-pause when no face is seen (reuse the tracker)
 - [x] Messages: *Send* tile, choose a person, confirm; email from the person's own Gmail (R-28, D-036)
   - [ ] Owner: set it up with `docs/EMAIL-SETUP.md` and send yourself a message; say where the guide was unclear
+  - [x] Read and answer emails from the same people in the app; quiet when offline (D-037)
+  - [ ] Owner: turn on reading with the guide, and try it with the internet switched off and on
+  - [ ] Photos in emails
+  - [ ] Ask people who use it: should a new email also make a sound?
   - [ ] Translate the guide into German, French and Spanish once the steps are confirmed
   - [ ] Telegram beside email, with answers shown and read aloud in the app: needs someone with Telegram to test
 

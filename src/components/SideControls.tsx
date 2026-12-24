@@ -1,6 +1,8 @@
 import { t } from '../i18n';
 import { toggleListen } from '../state/listen';
 import { toggleSend } from '../state/send';
+import { isNew } from '../state/mail';
+import { NEW_MAIL } from './SendPanel';
 import { useApp } from '../state/store';
 import { openSettings, snooze, toggleMyVoice } from '../state/actions';
 import { isOwnVoice } from '../state/messageBank';
@@ -17,6 +19,11 @@ export function SideControls() {
   const editing = useApp((s) => s.editor !== null);
   const listen = useApp((s) => s.listen);
   const send = useApp((s) => s.send);
+  const reading = useApp((s) => s.settings.reading === 'on');
+  const fresh = useApp((s) => s.mail.list.filter((m) => isNew(m, s.settings.mailSeen)).length);
+  const from = useApp((s) => s.mail.list.find((m) => isNew(m, s.settings.mailSeen))?.from.name);
+  const news = !fresh ? '' : fresh === 1 ? t('New from {0}', from ?? '') : t('{0} new', fresh);
+  const sendSub = send.view === 'sending' ? t('Sending…') : news || (send.answering ? t('Answer to {0}', send.answering.from.name) : '');
   const onMyVoice = useApp((s) => s.boardStack.some(isMyVoiceBoard));
   return (
     <aside className="flex min-h-0 w-[15vw] min-w-40 flex-col gap-2">
@@ -65,7 +72,7 @@ export function SideControls() {
       {/* Taken from the tall Settings tile, so nothing else has moved. Far from Speak: saying and sending must not be mixed up (D-036). */}
       <Tile
         id="side-send"
-        label={send.open ? t('Back to the keyboard') : t('Send this message to someone')}
+        label={send.open ? t('Back to the keyboard') : `${reading ? t('Messages') : t('Send this message to someone')}${sendSub ? `, ${sendSub}` : ''}`}
         group="side"
         groupOrder={900}
         order={3}
@@ -73,11 +80,12 @@ export function SideControls() {
         selected={send.open}
         disabled={editing}
         onActivate={toggleSend}
+        bg={news && !send.open ? NEW_MAIL : undefined}
         className="h-[15vh] min-h-20 text-xl"
       >
         <span className="pointer-events-none flex min-w-0 flex-col items-center gap-1 px-1">
-          <span>{send.open ? t('⌨ Keyboard') : t('✉ Send')}</span>
-          {!send.open && send.view === 'sending' && <span className="line-clamp-1 text-sm font-normal text-muted">{t('Sending…')}</span>}
+          <span>{send.open ? t('⌨ Keyboard') : reading ? t('✉ Messages') : t('✉ Send')}</span>
+          {!send.open && sendSub && <span className={`line-clamp-1 text-sm font-normal ${news ? 'text-text' : 'text-muted'}`}>{sendSub}</span>}
         </span>
       </Tile>
       <Tile
@@ -97,6 +105,9 @@ export function SideControls() {
           {listen.now && <span className="line-clamp-1 text-sm font-normal text-muted">{listen.state === 'playing' ? listen.now.title : t('Paused')}</span>}
         </span>
       </Tile>
+      <span className="sr-only" role="status">
+        {news}
+      </span>
       <CameraIndicator />
       <p className="line-clamp-3 px-1 text-xs text-muted" aria-live="polite">
         {t(status)}

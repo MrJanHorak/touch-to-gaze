@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { DEFAULT_SETTINGS, type Settings } from '../types/settings';
 import type { ObfBoard } from '../types/obf';
+import type { MailState } from './mail';
 import type { SendState } from './send';
 import { INITIAL_OFFLINE_VOICE } from '../voice/engines/PocketEngine';
 
@@ -78,6 +79,8 @@ export interface AppState {
   listen: import('./listen').ListenState;
   /** Sending messages (D-036). */
   send: SendState;
+  /** Emails from the people on the list (D-037). Memory only. */
+  mail: MailState;
 
   /** The live stream while `camera` is 'on' or 'no-face' (for the on-screen preview only). */
   cameraStream: MediaStream | null;
@@ -121,7 +124,8 @@ export const useApp = create<AppState>()((set) => ({
   editor: null,
   storageProtection: null,
   listen: { open: false, view: 'home', now: null, state: 'stopped', tracks: [], found: { title: '', status: 'done', stations: [] }, shows: { title: '', status: 'done', list: [] }, episodes: { show: null, status: 'done', list: [], from: 'podcasts' } },
-  send: { open: false, view: 'off', to: null, place: 0, message: null, problem: null },
+  send: { open: false, view: 'off', to: null, place: 0, message: null, problem: null, answering: null },
+  mail: { list: [], shown: [], openId: null, checkedAt: null, checking: false, problem: null },
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

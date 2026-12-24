@@ -106,6 +106,31 @@ export class VoiceManager {
     }
   }
 
+  /**
+   * Read someone else's words aloud. Always the device voice: in the person's own voice it
+   * would sound as if they were saying it. Sentence by sentence, as browsers cut long speech off.
+   */
+  async readAloud(text: string): Promise<void> {
+    this.prepared?.interrupt();
+    this.stop();
+    const ctrl = new AbortController();
+    this.abort = ctrl;
+    const { settings, set } = getApp();
+    set({ speaking: true });
+    try {
+      for (const part of text.match(/[^.!?…\n]+[.!?…\n]*/g) ?? []) {
+        if (ctrl.signal.aborted) return;
+        if (/[\p{L}\p{N}]/u.test(part)) await this.engines.get('webspeech')?.speak(part.trim(), { volume: settings.volume, rate: settings.rate, signal: ctrl.signal, lang: currentLocale() });
+      }
+    } finally {
+      if (this.abort === ctrl) {
+        this.abort = null;
+        getApp().set({ speaking: false });
+      }
+      this.prepared?.kick();
+    }
+  }
+
   /** Quiet preview for auditory selection feedback (does not interrupt main speech). */
   preview(text: string): void {
     if (getApp().speaking || typeof window === 'undefined' || !('speechSynthesis' in window)) return;

@@ -15,6 +15,21 @@ export interface OutgoingMessage {
   text: string;
   /** The same on every try, so the service can leave out repeats. */
   id: string;
+  /** The email it answers, if any. */
+  re?: string;
+}
+
+/** An email from someone on the list. */
+export interface Mail {
+  id: string;
+  from: Person;
+  at: number;
+  subject: string;
+  text: string;
+  /** Photos and files that can't be shown here yet. */
+  files: number;
+  /** Not read yet in the mailbox (the person or a helper may have read it on a phone). */
+  unread: boolean;
 }
 
 export type SendProblem =
@@ -26,6 +41,8 @@ export type SendProblem =
   | 'limit'
   /** This person is no longer on the list. */
   | 'person'
+  /** What is set up at the service is from an earlier set-up, or can't do this yet. */
+  | 'old'
   /** The service answered that it could not send. */
   | 'failed';
 
@@ -35,8 +52,17 @@ export class SendError extends Error {
   }
 }
 
+/** What the family set up. Both parts are secret. */
+export interface Connection {
+  link: string;
+  key: string;
+}
+
 export interface Sender {
-  /** `link`: what the family set up; a secret. */
-  people(link: string): Promise<Person[]>;
-  send(link: string, message: OutgoingMessage): Promise<void>;
+  people(c: Connection): Promise<Person[]>;
+  send(c: Connection, message: OutgoingMessage): Promise<void>;
+}
+export interface Reader {
+  /** The newest emails from people on the list. `have`: those already here are not fetched again. */
+  mail(c: Connection, have: readonly Mail[]): Promise<Mail[]>;
 }
