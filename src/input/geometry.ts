@@ -27,6 +27,17 @@ export function minTargetPx(mode: InputMode, distanceCm: number, pxPerCm: number
   return minTargetCm(deg, distanceCm) * pxPerCm;
 }
 
+/**
+ * How far outside a tile webcam gaze may land and still count for it: half the tracker's
+ * error, as measured at calibration, or as expected for a webcam if not measured. A good
+ * calibration gets a tight snap; a poor one never more than the expected, or tiles would
+ * catch looks meant for the space between them.
+ */
+export function gazeSnapPx(expectedTargetPx: number, measuredErrorPx: number | null): number {
+  const expected = expectedTargetPx / 4;
+  return measuredErrorPx === null ? expected : Math.max(12, Math.min(expected, measuredErrorPx / 2));
+}
+
 /** Modes whose precision is too coarse for single-dwell QWERTY. */
 export function requiresCoarseKeyboard(mode: InputMode): boolean {
   return mode === 'webcam-gaze';

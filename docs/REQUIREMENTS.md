@@ -64,7 +64,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 
 | ID | Requirement | Why | Status |
 | --- | --- | --- | --- |
-| R-25 | The person can choose and control music, radio, podcasts and video themselves, from the same layout and with every input mode. | Long hours alone; dignity and choice. Established AAC suites (Grid 3, TD Control) include this. | 🟡 own music and radio (D-028); podcasts and video to do |
+| R-25 | The person can choose and control music, radio, podcasts and video themselves, from the same layout and with every input mode. | Long hours alone; dignity and choice. Established AAC suites (Grid 3, TD Control) include this. | 🟡 own music and radio (D-028), podcasts (D-032); video to do |
 | R-26 | While watching, controls stay out of the way: hidden until a deliberate gesture (long look at a corner or the two-step wake), so watching never presses anything. | Midas touch; Windows eye control pauses for the same reason. | ⬜ |
 | R-27 | Help and Pause stay reachable on top of any media or site, at fixed positions. | Safety must never depend on leaving a video. | ⬜ |
 | R-28 | The person can write messages and email with the app's keyboard and prediction, and send them themselves. | Independence and privacy. | ⬜ |

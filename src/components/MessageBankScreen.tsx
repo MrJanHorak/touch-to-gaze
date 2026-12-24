@@ -461,7 +461,7 @@ function TopicsView(p: { focus: string | null; recordedIds: Set<string>; skipped
   const skipped = new Set(p.skipped);
   const count = (id: string) => {
     const all = getContent().prompts.filter((x) => x.category === id && !skipped.has(x.id));
-    return `${all.filter((x) => p.recordedIds.has(x.id)).length} of ${all.length}`;
+    return t('{0} of {1}', all.filter((x) => p.recordedIds.has(x.id)).length, all.length);
   };
   return (
     <section className="grid min-h-0 flex-1 grid-cols-6 grid-rows-3 gap-2">

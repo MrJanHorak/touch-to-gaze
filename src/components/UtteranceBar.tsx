@@ -14,6 +14,7 @@ export function UtteranceBar() {
 function MessageBar() {
   const utterance = useApp((s) => s.utterance);
   const speaking = useApp((s) => s.speaking);
+  const spoken = useApp((s) => s.utteranceSpoken && !s.speaking);
   const canGoBack = useApp((s) => s.boardStack.length > 1);
 
   return (
@@ -23,11 +24,12 @@ function MessageBar() {
       </Tile>
       <div
         className="flex min-w-0 flex-1 items-center overflow-hidden rounded-2xl bg-panel px-5 text-[clamp(1.4rem,3vw,2.6rem)] leading-tight"
+        role="group"
         aria-live="polite"
         aria-label={t('Message')}
         data-rest
       >
-        <span className="truncate whitespace-pre">{utterance || ' '}</span>
+        <span className={`truncate whitespace-pre ${spoken ? 'text-muted' : ''}`}>{utterance || ' '}</span>
         <span className="ml-0.5 inline-block h-[1.1em] w-[3px] shrink-0 animate-pulse bg-accent" aria-hidden />
       </div>
       <Tile id="u-backspace" label={t('Delete letter')} {...G} order={1} onActivate={backspace} className="w-[9%] text-2xl" preview={t('delete')}>

@@ -50,3 +50,17 @@ body,
     transition: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+  [class*='transition'] {
+    transition: none;
+  }
+}
+
+/* Small print on tiles, which can be green, red or blue: lighter, so it reads at 4.5:1 or better on all of them. */
+button .text-muted {
+  color: #cbc7bd;
+}

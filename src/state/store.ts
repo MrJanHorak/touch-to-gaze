@@ -17,6 +17,8 @@ export interface AppState {
   boardStack: string[];
 
   utterance: string;
+  /** The message has been spoken: it is shown dimmed, and the next letter starts a new one (D-018). */
+  utteranceSpoken: boolean;
   speaking: boolean;
 
   snoozed: boolean;
@@ -87,6 +89,7 @@ export const useApp = create<AppState>()((set) => ({
   boards: {},
   boardStack: [],
   utterance: '',
+  utteranceSpoken: false,
   speaking: false,
   snoozed: false,
   wakeArmedUntil: 0,

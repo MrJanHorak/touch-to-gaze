@@ -46,6 +46,9 @@ function Screens() {
   return (
     // A new language draws every screen again.
     <Fragment key={language}>
+      <header className="sr-only">
+        <h1>Touch to Gaze</h1>
+      </header>
       <ErrorBoundary fallback={(retry) => <SafeBoard onRetry={retry} />}>
         <Workspace />
       </ErrorBoundary>

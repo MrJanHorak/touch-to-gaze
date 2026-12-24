@@ -8,7 +8,7 @@ import { DwellController } from './dwell';
 import { insideWithMargin, stickyMargin } from './smoothing';
 import { Scanner } from './scanner';
 import { TargetRegistry } from './targets';
-import { minTargetPx, usesDwell } from './geometry';
+import { gazeSnapPx, minTargetPx, usesDwell } from './geometry';
 import { TouchDriver } from './drivers/TouchDriver';
 import { PointerDwellDriver } from './drivers/PointerDwellDriver';
 import { SimulatedGazeDriver } from './drivers/SimulatedGazeDriver';
@@ -160,8 +160,8 @@ export class InputManager {
         if (cur && r && insideWithMargin(r, p.x, p.y, stickyMargin(r.width, r.height))) {
           hitId = cur;
         } else {
-          // Snap-to-item: forgive misses up to a quarter of the minimum target size.
-          const snap = s.inputMode === 'webcam-gaze' ? minTargetPx(s.inputMode, s.viewingDistanceCm, s.pxPerCm, s.simulatedErrorDeg) / 4 : 8;
+          // Snap-to-item: forgive misses up to half the tracker's error.
+          const snap = s.inputMode === 'webcam-gaze' ? gazeSnapPx(minTargetPx('webcam-gaze', s.viewingDistanceCm, s.pxPerCm, s.simulatedErrorDeg), s.simulateGazeError ? null : getApp().gazeAccuracyPx) : 8;
           hitId = this.registry.hitTest(p.x, p.y, snap)?.id ?? null;
         }
       }

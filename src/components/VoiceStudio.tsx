@@ -208,7 +208,7 @@ function Studio({ start }: { start: 'consent' | 'wishes' }) {
 
   const enough = bankMs >= REFERENCE_MIN_MS;
   const installed = ov.status !== 'not-installed';
-  const firstTime = ov.encoderBytes && !ov.personalReady ? ` The first time, about ${Math.round(ov.encoderBytes / 1e6)} MB more is set up.` : '';
+  const firstTime = ov.encoderBytes && !ov.personalReady ? t(' The first time, about {0} MB more is set up.', Math.round(ov.encoderBytes / 1e6)) : '';
   const busy = step === 'making' || recording;
   const title = start === 'wishes' ? t('My voice, later') : t('Make my voice');
 

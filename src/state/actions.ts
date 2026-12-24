@@ -20,7 +20,6 @@ import type { InputMode } from '../types/input';
 
 /* All user-visible behaviour lives here so every input mode triggers identical logic. */
 
-let utteranceSpoken = false;
 /** The last automatic spelling fix, so an immediate backspace can undo it. */
 
 /** All words on the installed boards (e.g. names on a family board), so they count as known words. */
@@ -48,8 +47,8 @@ function correctLastWord(text: string): { text: string; original: string; fixed:
 export function typeText(s: string): void {
   const { utterance, set } = getApp();
   // After speaking, the next keystroke starts a fresh utterance (no extra "Clear" needed).
-  let base = utteranceSpoken ? '' : utterance;
-  utteranceSpoken = false;
+  let base = getApp().utteranceSpoken ? '' : utterance;
+  getApp().set({ utteranceSpoken: false });
   let autoFix: AppFix = null;
   if (s === ' ') {
     const fix = correctLastWord(base);
@@ -62,12 +61,12 @@ export function typeText(s: string): void {
 }
 
 export function setUtterance(s: string): void {
-  utteranceSpoken = false;
+  getApp().set({ utteranceSpoken: false });
   getApp().set({ utterance: s, autoFix: null });
 }
 
 export function backspace(): void {
-  utteranceSpoken = false;
+  getApp().set({ utteranceSpoken: false });
   const { utterance, set, autoFix } = getApp();
   // Backspace right after an automatic fix puts back exactly what was typed (without
   // the space), and remembers that word so it is not "fixed" again.
@@ -93,7 +92,7 @@ export function undoAutoFix(): void {
 }
 
 export function clearUtterance(): void {
-  utteranceSpoken = false;
+  getApp().set({ utteranceSpoken: false });
   getApp().set({ utterance: '', autoFix: null });
 }
 
@@ -107,7 +106,7 @@ export function speakUtterance(): void {
     getApp().set({ utterance: text });
   }
   getApp().set({ autoFix: null });
-  utteranceSpoken = true;
+  getApp().set({ utteranceSpoken: true });
   // If these exact words are banked, say them in the person's own recorded voice.
   void voice.say(text, clipForMessage(text));
   // Said politely this once: suggestions still start from du / tu (D-031).

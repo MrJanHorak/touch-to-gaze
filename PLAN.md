@@ -86,7 +86,8 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
   - [ ] Change the grid size (fewer, larger buttons); starting ideas for new boards
 - [ ] Audit: every drawer/modal fully navigable by switch and webcam gaze, no traps (R-12); automated test that walks scan groups through every settings section
 - [ ] Screen-size calibration (credit-card width) for accurate px/cm
-- [ ] Screen reader pass (labels, live regions); prefers-reduced-motion respected
+- [x] Automated accessibility scan (axe) of the main screens: contrast, heading, live regions fixed; reduced motion respected everywhere
+- [ ] Try the app with a real screen reader (NVDA, VoiceOver)
 - [ ] Offline test: install PWA, go offline, reboot, speak
 - [ ] Usability session with an SLP and at least one person living with ALS/MND before calling anything "done"
 
@@ -120,11 +121,11 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
 
 - [x] **Calibration is lost on every reload** → decided (D-013): saved on the device; one-dot start-up check; drift corrected from every selection; full calibration only when things have clearly moved.
 - [x] Calibrations per position (wheelchair, bed, recliner), picked by the one-dot start-up check; new positions calibrated automatically; Settings → Positions (D-014).
-- [ ] Snap radius under webcam gaze still uses the *simulated* error setting; switch it to the measured calibration accuracy.
+- [x] Webcam gaze snaps to tiles by the accuracy measured at calibration, never more than expected for a webcam.
 - [ ] The overview of the board quadrant zoom looks like real buttons; watch for this in user testing.
 - [x] Flaky test (found 2026-12-23): two recordings in the same millisecond could swap order. Fixed: `createdAt` is now strictly increasing.
 - [ ] On the owner's computer, `node_modules/@types/node/v8.d.ts` is cut off, so `npm run typecheck` fails there. Fix: delete `node_modules` and run `npm ci`.
-- [ ] Small follow-ups from D-018: per-board "tiles add to the message" option; dimmed look for spoken text.
+- [ ] Small follow-ups from D-018: per-board "tiles add to the message" option. (Dimmed look for spoken text: done.)
 
 ## Languages (D-030)
 

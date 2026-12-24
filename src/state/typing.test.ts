@@ -1,7 +1,8 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { backspace, clearUtterance, speakUtterance, typeText, undoAutoFix } from './actions';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { backspace, clearUtterance, setUtterance, speakUtterance, typeText, undoAutoFix } from './actions';
 import { loadDictionary } from '../prediction/dictionary';
 import { getApp } from './store';
+import { voice } from '../voice/VoiceManager';
 
 const typeWord = (w: string) => [...w].forEach((c) => typeText(c));
 
@@ -73,5 +74,20 @@ describe('auto-correct while typing', () => {
     typeWord('watwr');
     typeText(' ');
     expect(getApp().utterance).toBe('watwr ');
+  });
+});
+
+describe('after Speak (D-018)', () => {
+  it('the message is marked as spoken; the next letter starts a new one, Speak repeats it', async () => {
+    const say = vi.spyOn(voice, 'say').mockResolvedValue();
+    setUtterance('hello');
+    expect(getApp().utteranceSpoken).toBe(false);
+    speakUtterance();
+    speakUtterance();
+    expect(say).toHaveBeenCalledTimes(2);
+    expect(getApp()).toMatchObject({ utterance: 'hello', utteranceSpoken: true });
+    typeText('a');
+    expect(getApp()).toMatchObject({ utterance: 'a', utteranceSpoken: false });
+    say.mockRestore();
   });
 });

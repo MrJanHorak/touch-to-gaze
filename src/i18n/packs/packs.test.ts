@@ -14,6 +14,19 @@ const marks = (s: string) => (s.match(/\{\d\}/g) ?? []).sort().join();
 // Every folder is checked, so a new language is held to the same rules from its first day.
 const packs = (await Promise.all(LANGUAGES.map((l) => loadPack(l.code)))).filter((p) => p !== null);
 
+it('no English sentence in the screens bypasses t()', () => {
+  const files = import.meta.glob<string>(['../../{components,state}/**/*.{ts,tsx}', '!**/*.test.*'], { eager: true, query: '?raw', import: 'default' });
+  // Template text with everyday English words, outside t(…), logs and errors.
+  const bypass = Object.entries(files).flatMap(([f, code]) =>
+    code
+      .split('\n')
+      .filter((l) => /`[^`]*\b(about|of|for|the|off|with|saved|not)\b [^`]*`/.test(l) && !/^\s*(\*|\/\/|\/\*)|\bt\(|console\.|Error\(|className/.test(l))
+      .map((l) => `${f}: ${l.trim()}`),
+  );
+  expect(Object.keys(files).length).toBeGreaterThan(30);
+  expect(bypass).toEqual([]);
+});
+
 describe.each(packs)('language pack $code', (pack) => {
   const locales = Object.keys(pack.regions);
   const all = locales.flatMap((locale) => (['m', 'f'] as const).map((gender) => ({ locale, gender, ...buildContent(pack, { locale, gender }) })));

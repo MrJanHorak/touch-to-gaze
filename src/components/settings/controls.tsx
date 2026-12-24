@@ -11,7 +11,7 @@ export function Row({ title, children, hint }: { title: string; children: ReactN
   return (
     <div className="flex min-h-0 flex-col gap-1">
       <div className="flex items-baseline gap-3 px-1">
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <h2 className="text-lg font-semibold">{title}</h2>
         {hint && <span className="text-sm text-muted">{hint}</span>}
       </div>
       <div className="flex min-h-[9vh] gap-2">{children}</div>

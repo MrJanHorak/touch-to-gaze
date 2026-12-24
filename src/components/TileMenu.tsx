@@ -34,7 +34,7 @@ export function TileMenu(p: { name: string; prefix: string; place: string; items
   if (paged) shown.push(...Array<MenuItem>(per - shown.length).fill({ id: '', label: '', act: () => {} }), { id: 'more', label: at < pages - 1 ? t('More ▸') : t('◂ First page'), sub: t('{0} of {1}', at + 1, pages), act: () => setPage(at < pages - 1 ? at + 1 : 0) });
 
   return (
-    <section aria-label={p.name} className={`grid h-full min-h-0 grid-cols-2 gap-3 ${coarse ? 'grid-rows-2' : 'grid-rows-4'}`}>
+    <div role="group" aria-label={p.name} className={`grid h-full min-h-0 grid-cols-2 gap-3 ${coarse ? 'grid-rows-2' : 'grid-rows-4'}`}>
       {shown.map((it, i) =>
         it.id ? (
           <Tile
@@ -60,6 +60,6 @@ export function TileMenu(p: { name: string; prefix: string; place: string; items
           <div key={`empty-${i}`} aria-hidden />
         ),
       )}
-    </section>
+    </div>
   );
 }

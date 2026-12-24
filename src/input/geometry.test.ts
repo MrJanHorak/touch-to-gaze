@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorRadiusCm, minTargetCm } from './geometry';
+import { errorRadiusCm, gazeSnapPx, minTargetCm } from './geometry';
 
 // Figures from docs/reasearch.md, "Optical limits of consumer cameras".
 describe('target geometry', () => {
@@ -12,5 +12,12 @@ describe('target geometry', () => {
 
   it('±3.5° at 60 cm needs ~7.3 cm targets', () => {
     expect(minTargetCm(3.5, 60)).toBeCloseTo(7.34, 1);
+  });
+
+  it('webcam gaze snaps by its measured accuracy, never by more than expected', () => {
+    expect(gazeSnapPx(280, null)).toBe(70);
+    expect(gazeSnapPx(280, 60)).toBe(30);
+    expect(gazeSnapPx(280, 400)).toBe(70);
+    expect(gazeSnapPx(280, 5)).toBe(12);
   });
 });

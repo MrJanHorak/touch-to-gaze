@@ -165,7 +165,7 @@ function PositionsSection() {
   const consent = useApp((st) => st.settings.cameraConsent);
   const [confirmForget, setConfirmForget] = useState(false);
   const active = profiles.find((p) => p.id === activeId);
-  const cm = (px: number | null) => (px === null ? '' : `about ${(px / pxPerCm).toFixed(1)} cm off`);
+  const cm = (px: number | null) => (px === null ? '' : t('about {0} cm off', (px / pxPerCm).toFixed(1)));
 
   return (
     <>
