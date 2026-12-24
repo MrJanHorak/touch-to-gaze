@@ -13,9 +13,13 @@ Voice and face data are biometric data under Illinois BIPA and GDPR Article 9; s
 7. **Offline voice (D-020):** the voice model and runtime are served from this app's own origin only. The person's voice is made **on the device** from a short sample of their speech (message-bank recordings, or a file a helper chooses); the sample (WAV, ≤ 20 s) is biometric: stored only in the local `voices` store, never transmitted or exported, and deleted by the wipe and by *Remove my voice*. Phrases prepared ahead of time in that voice (D-022) are stored the same way (local `prepared` store, never exported or shown as real recordings) and are deleted with it. Kyutai's model terms forbid cloning a voice without explicit, lawful consent: make the voice only with the person's agreement (or, if they can no longer give it, according to wishes they expressed earlier).
 8. **Wipe:** *Settings → Privacy → Delete voice clips, keys & calibration* clears `clips`, `voices`, `prepared`, `secrets`, `calibration` and `bank` after a confirm, and removes recordings from board buttons. Keep it working and keep it one confirm away.
 
-## Legacy / post-mortem preference (Stage 2)
+## Legacy / post-mortem preference (D-023)
 
-At setup and in Privacy, the user records what should happen to their voice data after death: *delete everything*, *keep recordings for named family, no synthetic speech*, or *keep all*. This is a stored statement of wishes shown to caregivers; it is revocable at any time. Apple, for comparison, excludes Personal Voice from Legacy Contact access.
+Right after a voice is kept, and at any time in *Settings → Privacy → My voice, later*, the person records what should happen to their voice after their death: *delete my voice and my recordings*, *keep my real recordings for my family; delete the made voice*, *keep my voice and my recordings for my family*, or *I will decide later* (setting `legacyVoiceWish`, with the date in `legacyVoiceWishAt`). It is a statement of wishes for caregivers, changeable at any time, included as a text file in the message-bank export, and never acted on automatically. Apple, for comparison, excludes Personal Voice from Legacy Contact access.
+
+## Consent record
+
+Making a voice starts with "Who is choosing this?": the person, a helper with their permission given today, or a helper following wishes the person gave earlier. The answer and the date are stored with the voice sample (`VoiceFile.consent`) and removed with it. Nothing is kept unless someone chooses *Keep it* after listening.
 
 ## Informed refusal
 

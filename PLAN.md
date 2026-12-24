@@ -2,7 +2,7 @@
 
 Living roadmap. Agents: tick items as you finish them, add what you discover, and keep "Open decisions" current. Requirement IDs (R-xx) are in `docs/REQUIREMENTS.md`.
 
-**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Next: the helper screen for making a voice, then ElevenLabs (own key) and the legacy-voice preference. Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
+**Current stage: Stage 2 in progress.** 2026-12-23: offline voice confirmed by the owner (D-020); head-pointer feedback addressed (D-021); phrases now prepared ahead in the person's voice so everyday speech is instant (D-022). Step-by-step *Make my voice* screen with listen-and-compare and the wishes-for-later preference done (D-023). Next: ElevenLabs (own key, optional). Webcam gaze still needs a real-camera test. The Autonomy stage follows Stage 2.
 
 ---
 
@@ -42,12 +42,13 @@ Before writing imports: install the packages and read their `.d.ts` files (AGENT
   - [ ] Test on a typical family laptop, a Chromebook and an Android tablet; record speed results here. iPad/Safari runs single-threaded.
   - [x] **Prepared phrases (D-022):** while idle, board buttons without a recording, the person's own phrases by use and 120 starter phrases are made in the offline voice and stored locally; a matching message plays instantly; real speech interrupts preparation; new voice → starts again, old voice's phrases deleted; wiped with clips; progress under *Offline voice*; toggle in Developer.
   - [ ] Owner: leave the app idle for a few minutes after making the voice, then tap board phrases — they should speak instantly. Note how long a full pass took and whether the pointer felt less smooth while it ran.
-  - [ ] Helper area: a calm step-by-step "Make my voice" screen (consent wording, listen and compare, try again) instead of two tiles in Settings.
+  - [x] **Make my voice screen (D-023):** one step at a time: who is choosing (the person, a helper with their permission, or earlier wishes) → where the voice comes from (earliest recordings, reading a short passage now, or an old video/voicemail chosen by a helper) → listen to the real voice next to the new one → *Keep it* or *Try another* (the previous voice comes back) → wishes for later. Consent is saved with the voice sample.
+  - [ ] Owner: make the voice once by reading the passage, and once from recordings; say which sounds more like you.
 - [ ] `ElevenLabsEngine` (`elevenlabs-byok`): streaming endpoint, `eleven_flash_v2_5`, consent gate, key in `secrets` store, offline fallback (R-18, R-21)
 - [x] Message bank (R-19, D-015): Settings → Voice → *Record messages in my voice*. 340-phrase library in our own words across 17 topics (`src/messageBank/library.ts`), including "your own words" prompts and legacy messages; a daily goal (default 10) with a gentle "rest your voice" card and *Record 5 more anyway*; topics, Later, Not for me; record in the app (no noise suppression) or import from a handheld recorder or phone; level check; silence trimmed; stored as 16-bit mono WAV; links itself to every board button that says the same thing, and a typed message that matches a banked phrase plays the recording; *My recordings* to play or delete; *Export all* as a zip of WAVs + `messages.csv` for safe keeping or voice banking ("double dipping").
   - [x] "My voice" board (D-016): generated from the recordings, opened from a side tile that is in the same place in every mode and on every board; Yes / No / Back / Snooze / Speak in the starter boards' cells; recordings oldest first so nothing moves when one is added; own-words recordings in a different colour; *More ▸* pages; never stored, rebuilt on every change.
   - [ ] Real-world test: record with a real microphone and a handheld-recorder import; check the level thresholds feel right.
-- [ ] Legacy / post-mortem voice preference in Privacy (R-22)
+- [x] Legacy / post-mortem voice preference (R-22, D-023): asked once after a voice is kept; shown and changeable in *Settings → Privacy → My voice, later*; written into the message-bank export as *My wishes for my voice.txt*. A note for family; the app never acts on it by itself.
 - [ ] Optional BYOK LLM `ExpansionProvider` with consent (R-14)
 
 ## Autonomy stage — watch, listen, message (after Stage 2) ⬜

@@ -48,7 +48,7 @@ Each requirement is traced to `claude.md` (the brief) and `docs/reasearch.md` (t
 | --- | --- | --- | --- |
 | R-20 | Camera frames and landmarks processed locally only; pass the raw unmirrored video to MediaPipe, mirror only the preview. | Biometric law (BIPA, GDPR Art. 9); correct left/right blendshapes. | ✅ `MediaPipeTracker` reads the raw `<video>`; preview mirrored with CSS; CSP blocks all outside requests (D-011) |
 | R-21 | Explicit informed consent before any cloud key is used; keys stored locally only. | BIPA / GDPR. | ⬜ Stage 2 |
-| R-22 | Post-mortem / legacy voice preference recorded at setup, revocable. | Families face ambiguity otherwise. | ⬜ Stage 2 |
+| R-22 | Post-mortem / legacy voice preference recorded at setup, revocable. | Families face ambiguity otherwise. | ✅ D-023 |
 | R-23 | One-tap "Delete all local voice clips & keys" (with confirm). | Data sovereignty. | ✅ |
 
 ## Portability

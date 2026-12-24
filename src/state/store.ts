@@ -51,6 +51,8 @@ export interface AppState {
   bankClips: import('./messageBank').ClipMeta[];
   bankProgress: import('../messageBank/planner').BankProgress;
   bankOpen: boolean;
+  /** The step-by-step "Make my voice" screen; `start` = which step it opened on. */
+  voiceStudio: { start: 'consent' | 'wishes' } | null;
 
   /** Saved gaze positions (names and accuracy only) and which one is in use. */
   gazeProfiles: import('../vision/gazeProfiles').ProfileSummary[];
@@ -98,6 +100,7 @@ export const useApp = create<AppState>()((set) => ({
   bankClips: [],
   bankProgress: { skipped: [], later: [], days: {} },
   bankOpen: false,
+  voiceStudio: null,
   gazeProfiles: [],
   gazeProfileId: null,
   updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),

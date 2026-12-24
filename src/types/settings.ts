@@ -1,6 +1,15 @@
 import type { InputMode } from './input';
 import type { VoiceEngineId } from './voice';
 
+export type LegacyVoiceWish = 'delete-all' | 'keep-recordings' | 'keep-all' | 'decide-later';
+
+export const LEGACY_WISH_LABELS: Record<LegacyVoiceWish, string> = {
+  'delete-all': 'Delete my voice and my recordings',
+  'keep-recordings': 'Keep my real recordings for my family; delete the made voice',
+  'keep-all': 'Keep my voice and my recordings for my family',
+  'decide-later': 'I will decide later',
+};
+
 export type GazeKeyboardStyle = 'quadrant' | 'zones';
 export type KeyboardStyle = 'qwerty' | GazeKeyboardStyle;
 
@@ -42,6 +51,12 @@ export interface Settings {
   headSteadiness: import('../input/smoothing').Steadiness;
   /** Keyboard for head pointer and eye-tracker modes: compact, or larger keys in two steps. */
   pointerKeyboard: 'qwerty' | GazeKeyboardStyle;
+  /**
+   * What the person wants to happen to their voice after their death (R-22). A recorded
+   * statement of wishes for family; the app cannot act on it. null = not decided yet.
+   */
+  legacyVoiceWish: LegacyVoiceWish | null;
+  legacyVoiceWishAt: number | null;
   /** Prepare likely phrases in the offline voice while idle, so they play instantly (D-022). */
   preparePhrases: boolean;
   /** Fix obvious typing slips when a word is finished (never names already used). */
@@ -94,6 +109,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pointerKeyboard: 'qwerty',
   autoCorrect: true,
   preparePhrases: true,
+  legacyVoiceWish: null,
+  legacyVoiceWishAt: null,
   gazeAutoPauseSec: 15,
   gazeCalibrationPoints: 9,
   bankDailyGoal: 10,

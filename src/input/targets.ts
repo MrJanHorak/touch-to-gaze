@@ -4,7 +4,7 @@
  * modals and the snooze state work identically for touch, switch, head and gaze.
  */
 /** 'calibration' sits above everything while gaze calibration runs, so nothing underneath can fire. */
-export type TargetScope = 'main' | 'settings' | 'snooze' | 'calibration' | 'bank';
+export type TargetScope = 'main' | 'settings' | 'snooze' | 'calibration' | 'bank' | 'voice';
 
 export interface Target {
   id: string;

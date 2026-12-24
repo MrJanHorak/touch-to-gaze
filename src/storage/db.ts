@@ -46,10 +46,15 @@ export interface VoiceFile {
   blob: Blob;
   createdAt: number;
   /** Made from message-bank recordings, or from a file a helper chose (old video, voicemail). */
-  source?: 'bank' | 'file';
+  source?: 'bank' | 'file' | 'reading';
   /** Message-bank recordings it was made from. */
   clipIds?: string[];
+  /** Who agreed to making this voice, and when (docs/PRIVACY.md). */
+  consent?: { by: VoiceConsentBy; at: number };
 }
+
+/** Who gave consent for making the voice. */
+export type VoiceConsentBy = 'self' | 'helper-with-permission' | 'earlier-wishes';
 
 const DB_NAME = 'touch-to-gaze';
 const DB_VERSION = 5;

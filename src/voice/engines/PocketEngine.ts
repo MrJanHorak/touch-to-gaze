@@ -201,6 +201,12 @@ export class PocketEngine implements VoiceEngine {
     return this.makePersonalVoice(samples, sampleRate, f.id);
   }
 
+  /** The tried voice was kept and saved under `id` (so start-up won't reload it needlessly). */
+  adoptPersonalVoiceId(id: string): void {
+    this.personalId = id;
+    this.publishVoices();
+  }
+
   /** Which stored sample the loaded personal voice came from. */
   get personalVoiceId(): string | null {
     return this.personalId;
@@ -220,7 +226,8 @@ export class PocketEngine implements VoiceEngine {
   }
 
   /** The chosen voice; the person's own voice by default when they have one. */
-  private voiceToUse(): { voice: string | Float32Array; gain: number } {
+  private voiceToUse(forcePersonal = false): { voice: string | Float32Array; gain: number } {
+    if (forcePersonal && this.state.personalReady) return { voice: CLONED, gain: this.personalGain };
     const want = this.getVoiceName();
     const builtIn = this.engine?.voices ?? [];
     if (this.state.personalReady && (want === null || want === PERSONAL_VOICE_ID)) return { voice: CLONED, gain: this.personalGain };
@@ -282,7 +289,12 @@ export class PocketEngine implements VoiceEngine {
     }
   }
 
-  async speak(text: string, opts: SpeakOptions): Promise<void> {
+  /** Speak with the person's own (possibly not yet kept) voice, whatever voice is chosen. For "listen and compare". */
+  speakPersonal(text: string, opts: SpeakOptions): Promise<void> {
+    return this.speak(text, opts, true);
+  }
+
+  async speak(text: string, opts: SpeakOptions, forcePersonal = false): Promise<void> {
     const engine = this.engine;
     if (!engine) throw new Error('offline voice is not loaded');
     if (!text.trim()) return;
@@ -292,7 +304,7 @@ export class PocketEngine implements VoiceEngine {
     this.ctx ??= new AudioContext({ sampleRate: engine.sampleRate });
     if (this.ctx.state === 'suspended') await this.ctx.resume();
     this.player?.stop();
-    const { voice, gain } = this.voiceToUse();
+    const { voice, gain } = this.voiceToUse(forcePersonal);
     const player = new PcmPlayer(this.ctx as unknown as AudioCtxLike, Math.min(4, opts.volume * gain));
     this.player = player;
     const onAbort = () => {

@@ -1,6 +1,9 @@
 import { getApp } from './store';
 import { voice } from '../voice/VoiceManager';
-import { deletePreparedExcept, deleteVoiceFile, getClip, listVoiceFiles, putVoiceFile, type VoiceFile } from '../storage/db';
+import { deletePreparedExcept, deleteVoiceFile, getClip, listVoiceFiles, putVoiceFile, type VoiceConsentBy, type VoiceFile } from '../storage/db';
+import { input } from '../input/InputManager';
+import { openSettings } from './actions';
+import type { LegacyVoiceWish } from '../types/settings';
 import { REFERENCE_MAX_MS, REFERENCE_MIN_MS, joinWithGaps, pickReferenceClips, type ClipInfo } from '../voice/offlineVoiceModel';
 import { decodeToMono, encodeWav, trimSilence } from '../messageBank/audio';
 import { PERSONAL_VOICE_ID } from '../voice/engines/PocketEngine';
@@ -53,38 +56,24 @@ async function resampleTo(samples: Float32Array, from: number, to: number): Prom
   return resample(samples, from, to);
 }
 
-/** Make the voice from a sample, store the sample, and select the voice. */
-async function finishVoice(sample: Float32Array, rate: number, meta: Pick<VoiceFile, 'name' | 'source' | 'clipIds'>): Promise<boolean> {
-  const id = `v${Date.now().toString(36)}`;
-  const ok = await voice.offline.makePersonalVoice(sample, rate, id);
-  if (!ok) {
-    getApp().set({ notice: voice.offline.getState().status === 'not-installed' ? 'The offline voice is not installed on this computer yet.' : 'Could not make the voice. Please try again.' });
-    return false;
-  }
-  try {
-    // One voice at a time: the new sample replaces any earlier one.
-    for (const old of await listVoiceFiles()) await deleteVoiceFile(old.id);
-    await putVoiceFile({ id, ...meta, blob: new Blob([encodeWav(sample, rate)], { type: 'audio/wav' }), createdAt: Date.now() });
-  } catch {
-    getApp().set({ notice: 'Your voice works now, but could not be saved on this device.' });
-  }
-  getApp().updateSettings({ voiceEngine: 'local-wasm', offlineVoiceName: PERSONAL_VOICE_ID });
-  getApp().set({ notice: 'Your voice is ready. Choose “Test” to hear it. Common phrases will now be prepared in it.' });
-  preparer.kick(); // a new voice: prepare its phrases (the old voice's are removed)
-  return true;
+/* ───────── Making the person's voice: sample → try → keep or discard ───────── */
+
+/** A voice sample gathered from one of the three sources, not yet tried or kept. */
+export interface VoiceSample {
+  sample: Float32Array;
+  rate: number;
+  meta: Pick<VoiceFile, 'name' | 'source' | 'clipIds'>;
 }
 
-/**
- * Make the person's voice from their message-bank recordings, earliest first
- * (made while their speech was clearest). Everything happens on this device.
- */
-export async function makeVoiceFromRecordings(): Promise<boolean> {
+export type SampleResult = { ok: true; value: VoiceSample } | { ok: false; message: string };
+
+/** The earliest message-bank recordings (clearest speech), joined, up to ~15 s. */
+export async function sampleFromRecordings(): Promise<SampleResult> {
   const picks = pickReferenceClips(bankClipInfo());
   const have = picks.reduce((n, c) => n + c.durationMs, 0);
   if (have < REFERENCE_MIN_MS) {
     const more = Math.ceil((REFERENCE_MIN_MS - have) / 1000);
-    getApp().set({ notice: `Record a few more phrases first (about ${more} more seconds of speech).` });
-    return false;
+    return { ok: false, message: `Record a few more phrases first (about ${more} more seconds of speech).` };
   }
   const parts: Float32Array[] = [];
   let rate = 0;
@@ -95,32 +84,112 @@ export async function makeVoiceFromRecordings(): Promise<boolean> {
     rate ||= d.sampleRate;
     parts.push(await resampleTo(d.samples, d.sampleRate, rate));
   }
-  if (!parts.length || !rate) {
-    getApp().set({ notice: 'Could not read the recordings.' });
-    return false;
-  }
-  return finishVoice(joinWithGaps(parts, rate), rate, { name: 'My voice', source: 'bank', clipIds: picks.map((c) => c.id) });
+  if (!parts.length || !rate) return { ok: false, message: 'Could not read the recordings.' };
+  return { ok: true, value: { sample: joinWithGaps(parts, rate), rate, meta: { name: 'My voice', source: 'bank', clipIds: picks.map((c) => c.id) } } };
 }
 
-/**
- * A helper chooses an audio or video file with the person speaking clearly and alone
- * (an old video, a voicemail, a voice note). Silence is trimmed; up to 20 s is used.
- */
-export async function makeVoiceFromFile(file: File): Promise<boolean> {
+/** Any audio with the person speaking: a passage read just now, an old video, a voicemail. */
+export async function sampleFromAudio(blob: Blob, source: 'file' | 'reading', name = 'My voice'): Promise<SampleResult> {
   let decoded: { samples: Float32Array; sampleRate: number };
   try {
-    decoded = await decodeToMono(file);
+    decoded = await decodeToMono(blob);
   } catch {
-    getApp().set({ notice: 'That file could not be read. Try a video, voicemail or audio file.' });
-    return false;
+    return { ok: false, message: 'That could not be read. Try a video, voicemail or audio file.' };
   }
   const speech = trimSilence(decoded.samples, decoded.sampleRate);
   if (speech.length < (REFERENCE_MIN_MS / 1000) * decoded.sampleRate * 0.8) {
-    getApp().set({ notice: 'There is not enough speech in that file. Choose one with at least 6–10 seconds of them talking.' });
-    return false;
+    return { ok: false, message: source === 'reading' ? 'That was too short. Please read the whole passage.' : 'There is not enough speech in that file. Choose one with at least 6–10 seconds of them talking.' };
   }
   const sample = speech.subarray(0, Math.round((REFERENCE_MAX_MS / 1000) * decoded.sampleRate));
-  return finishVoice(sample, decoded.sampleRate, { name: file.name.replace(/\.[^.]+$/, '') || 'My voice', source: 'file' });
+  return { ok: true, value: { sample, rate: decoded.sampleRate, meta: { name, source } } };
+}
+
+/** A voice is loaded for listening but not kept (it must be let go before phrases are prepared). */
+let trying = false;
+
+/** Load a sample into the voice engine to listen to. Nothing is saved or selected yet. */
+export async function tryVoice(v: VoiceSample): Promise<boolean> {
+  if (!(await voice.offline.prepare())) return false;
+  const ok = await voice.offline.makePersonalVoice(v.sample, v.rate, `candidate-${Date.now().toString(36)}`);
+  trying ||= ok;
+  return ok;
+}
+
+/** Hear the voice being tried, whichever voice is currently chosen. */
+export function previewVoice(text: string): Promise<void> {
+  voice.stop();
+  const { volume, rate } = getApp().settings;
+  return voice.offline.speakPersonal(text, { volume, rate }).catch(() => {});
+}
+
+/** Keep the voice that was tried: store its sample with the consent record and use it. */
+export async function keepVoice(v: VoiceSample, consentBy: VoiceConsentBy): Promise<boolean> {
+  const id = `v${Date.now().toString(36)}`;
+  try {
+    // One voice at a time: the new sample replaces any earlier one (and its prepared phrases).
+    for (const old of await listVoiceFiles()) await deleteVoiceFile(old.id);
+    await deletePreparedExcept(null);
+    await putVoiceFile({ id, ...v.meta, blob: new Blob([encodeWav(v.sample, v.rate)], { type: 'audio/wav' }), createdAt: Date.now(), consent: { by: consentBy, at: Date.now() } });
+  } catch {
+    getApp().set({ notice: 'Your voice works now, but could not be saved on this device.' });
+  }
+  voice.offline.adoptPersonalVoiceId(id);
+  trying = false;
+  preparer.reset();
+  getApp().updateSettings({ voiceEngine: 'local-wasm', offlineVoiceName: PERSONAL_VOICE_ID });
+  return true;
+}
+
+/** Not this one: go back to the voice that was saved before (if any). */
+export async function discardTriedVoice(): Promise<void> {
+  voice.stop();
+  if (!trying) return;
+  trying = false;
+  voice.offline.forgetPersonalVoice();
+  await loadStoredPersonalVoice();
+}
+
+/** Shortcut used by tests and older entry points: recordings → try → keep. */
+export async function makeVoiceFromRecordings(consentBy: VoiceConsentBy = 'self'): Promise<boolean> {
+  const r = await sampleFromRecordings();
+  if (!r.ok) {
+    getApp().set({ notice: r.message });
+    return false;
+  }
+  if (!(await tryVoice(r.value))) {
+    getApp().set({ notice: voice.offline.getState().status === 'not-installed' ? 'The offline voice is not installed on this computer yet.' : 'Could not make the voice. Please try again.' });
+    return false;
+  }
+  return keepVoice(r.value, consentBy);
+}
+
+/** Record the person's wishes for their voice after their death (R-22). */
+export function setLegacyWish(wish: LegacyVoiceWish): void {
+  getApp().updateSettings({ legacyVoiceWish: wish, legacyVoiceWishAt: Date.now() });
+}
+
+/* ───────── The step-by-step screen ───────── */
+
+/** "Record phrases ▸" from the voice screen: go to the message bank (it returns to Settings → Voice). */
+export async function studioToMessageBank(): Promise<void> {
+  await discardTriedVoice();
+  input.registry.popScope('voice');
+  input.registry.pushScope('bank');
+  getApp().set({ voiceStudio: null, bankOpen: true });
+}
+
+export function openVoiceStudio(start: 'consent' | 'wishes' = 'consent'): void {
+  input.registry.popScope('settings');
+  input.registry.pushScope('voice');
+  getApp().set({ settingsOpen: false, voiceStudio: { start } });
+}
+
+export async function closeVoiceStudio(section: 'voice' | 'privacy' = 'voice'): Promise<void> {
+  await discardTriedVoice();
+  input.registry.popScope('voice');
+  getApp().set({ voiceStudio: null });
+  openSettings(section);
+  preparer.kick();
 }
 
 /** Load the saved sample as the person's voice (at start-up, once the model is ready). */

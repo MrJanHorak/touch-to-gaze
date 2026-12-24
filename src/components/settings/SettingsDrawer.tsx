@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp, type SettingsSection } from '../../state/store';
 import { addGazePosition, calibrateGaze, openMessageBank, closeSettings, forgetGazePosition, nameGazePosition, selectGazePosition, recentreHead, setCameraConsent, setInputMode, switchRootBoard } from '../../state/actions';
 import { INPUT_MODES, INPUT_MODE_LABELS } from '../../types/input';
-import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG } from '../../types/settings';
+import { DWELL_MAX_MS, DWELL_MIN_MS, HEAD_RANGE_MAX_DEG, HEAD_RANGE_MIN_DEG, LEGACY_WISH_LABELS } from '../../types/settings';
 import { WebSpeechEngine } from '../../voice/engines/WebSpeechEngine';
 import { voice } from '../../voice/VoiceManager';
 import { deleteAllVoiceClipsAndKeys } from '../../storage/db';
 import { clearGazeCalibration } from '../../input/drivers/GazeDriver';
 import { afterRecordingsWiped } from '../../state/messageBank';
-import { SPEED_MESSAGES, afterVoiceFilesWiped, bankSpeechMs, chooseVoiceEngine, makeVoiceFromFile, makeVoiceFromRecordings, pickOfflineVoice, prepareOfflineVoice, removePersonalVoice, testVoiceSpeed } from '../../state/voiceActions';
+import { SPEED_MESSAGES, afterVoiceFilesWiped, bankSpeechMs, chooseVoiceEngine, openVoiceStudio, pickOfflineVoice, prepareOfflineVoice, removePersonalVoice, testVoiceSpeed } from '../../state/voiceActions';
 import { PERSONAL_VOICE_ID } from '../../voice/engines/PocketEngine';
 import { REFERENCE_MIN_MS } from '../../voice/offlineVoiceModel';
 import { POSITION_NAMES } from '../../vision/gazeProfiles';
@@ -347,7 +347,6 @@ function OfflineVoiceRows() {
   const chosen = useApp((st) => st.settings.offlineVoiceName);
   const bankClips = useApp((st) => st.bankClips);
   const bankMs = useMemo(() => bankSpeechMs(), [bankClips]);
-  const fileRef = useRef<HTMLInputElement>(null);
   const [removeArmed, setRemoveArmed] = useState(false);
   const current = ov.voices.find((v) => v.id === (chosen ?? (ov.personalReady ? PERSONAL_VOICE_ID : ''))) ?? ov.voices.find((v) => !v.personal);
   const mb = ov.bytes ? ` (about ${Math.round(ov.bytes / 1e6)} MB, once)` : '';
@@ -385,41 +384,11 @@ function OfflineVoiceRows() {
           🔊 Test
         </Tile>
       </Row>
-      <Row title="My voice" hint={`Made on this device from a few seconds of their speech; nothing is uploaded. Only with the person's consent.${ov.encoderBytes && !ov.personalReady ? ` First time: about ${Math.round(ov.encoderBytes / 1e6)} MB more.` : ''}`}>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="audio/*,video/*"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (f) void makeVoiceFromFile(f);
-          }}
-        />
-        <Tile
-          id="voice-from-bank"
-          label={enough ? 'Make my voice from my recordings' : 'Record a few more phrases to make your voice'}
-          scope="settings"
-          group="my-voice"
-          groupOrder={22}
-          order={0}
-          disabled={!usable || !enough || ov.personalBusy}
-          onActivate={() => void makeVoiceFromRecordings()}
-          className="flex-1 text-lg"
-        >
+      <Row title="My voice" hint={`Made on this device from a few seconds of their speech; nothing is uploaded. Only with the person's consent. Step by step: listen and compare before keeping it.`}>
+        <Tile id="voice-studio" label={ov.personalReady ? 'Change my voice' : 'Make my voice'} scope="settings" group="my-voice" groupOrder={22} order={0} disabled={!usable || ov.personalBusy} onActivate={() => openVoiceStudio()} className="flex-1 text-xl">
           <span className="pointer-events-none flex flex-col items-center">
-            <span>{ov.personalBusy ? 'Making your voice…' : `🎙 ${ov.personalReady ? 'Make it again' : 'Make my voice'} from my recordings`}</span>
-            <span className="text-sm font-normal text-muted">
-              {enough ? `Uses the earliest ${Math.round(Math.min(bankMs, 15000) / 1000)} s of recordings` : `${Math.round(bankMs / 1000)} of ${REFERENCE_MIN_MS / 1000} s recorded`}
-            </span>
-          </span>
-        </Tile>
-        {/* A file picker only opens from a real tap or click, so this step is for a helper. */}
-        <Tile id="voice-from-file" label="Use an old video or voicemail (helper)" scope="settings" group="my-voice" groupOrder={22} order={1} disabled={!usable || ov.personalBusy} onActivate={() => fileRef.current?.click()} className="flex-1 text-lg">
-          <span className="pointer-events-none flex flex-col items-center">
-            <span>📂 Use an old video or voicemail</span>
-            <span className="text-sm font-normal text-muted">For a helper · them alone, speaking clearly</span>
+            <span>🎙 {ov.personalReady ? 'Change my voice' : 'Make my voice'} ▸</span>
+            <span className="text-sm font-normal text-muted">{ov.personalBusy ? 'Making your voice…' : enough ? 'From recordings, a short reading, or an old video' : 'Read a short passage, or use an old video'}</span>
           </span>
         </Tile>
         {ov.personalReady && (
@@ -505,6 +474,8 @@ function SpeedTest() {
 
 function PrivacySection() {
   const set = useApp((s) => s.set);
+  const wish = useApp((s) => s.settings.legacyVoiceWish);
+  const wishAt = useApp((s) => s.settings.legacyVoiceWishAt);
   const [armed, setArmed] = useState(false);
   const wipe = async () => {
     voice.stop();
@@ -525,6 +496,12 @@ function PrivacySection() {
         <p>Everything stays on this device. Camera frames and face landmarks are processed locally and never saved or sent anywhere. Only the gaze calibration (a set of numbers, no images) is saved, so you don’t have to repeat it.</p>
         <p>Cloud voices and AI suggestions are off unless you add your own key and give consent (Stage 2).</p>
       </div>
+      <Row title="My voice, later" hint={wishAt ? `Your wishes for your voice after your death. Noted ${new Date(wishAt).toLocaleDateString()}. A note for family; the app never acts on it by itself.` : 'Your wishes for your voice after your death: a note for family. The app never acts on it by itself.'}>
+        <div className="flex min-w-0 flex-1 items-center rounded-2xl bg-panel px-4 text-xl">{wish ? LEGACY_WISH_LABELS[wish] : 'Not decided yet'}</div>
+        <Tile id="legacy-wish" label="Change my wishes for my voice" scope="settings" group="legacy" groupOrder={19} order={0} onActivate={() => openVoiceStudio('wishes')} className="w-56 text-xl">
+          {wish ? 'Change ▸' : 'Decide ▸'}
+        </Tile>
+      </Row>
       <Row title="Delete voice clips, keys & gaze calibration" hint="Removes every personal recording, voice file, stored API key and the saved gaze calibration. Boards and settings stay.">
         {/* Cancel takes the spot the user is already looking at; Confirm is elsewhere. */}
         <Tile

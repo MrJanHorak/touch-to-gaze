@@ -58,7 +58,8 @@ export const preparer = new PhrasePreparer({
   },
   busy: () => {
     const st = getApp();
-    return st.speaking || st.offlineVoice.personalBusy || st.calibration !== null;
+    // Not while a voice is being made or compared: the voice in use may be a candidate.
+    return st.speaking || st.offlineVoice.personalBusy || st.voiceStudio !== null || st.calibration !== null;
   },
   encode,
   onProgress: (prepared) => getApp().set({ prepared }),

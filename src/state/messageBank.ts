@@ -1,3 +1,4 @@
+import { LEGACY_WISH_LABELS, type LegacyVoiceWish } from '../types/settings';
 import JSZip from 'jszip';
 import { getApp } from './store';
 import { deleteClip, listClips, loadBankProgress, putBoard, putClip, saveBankProgress } from '../storage/db';
@@ -140,7 +141,16 @@ export async function exportRecordings(): Promise<Blob> {
     rows.push([file, words, categoryById(c.category ?? '')?.label ?? '', new Date(c.createdAt).toISOString()].map(csv).join(','));
   }
   zip.file('messages.csv', rows.join('\n') + '\n');
+  const note = wishesNote(getApp().settings.legacyVoiceWish, getApp().settings.legacyVoiceWishAt);
+  if (note) zip.file('My wishes for my voice.txt', note);
   return zip.generateAsync({ type: 'blob' });
+}
+
+/** The person's wishes for their voice (R-22), written out for the family copy. */
+export function wishesNote(wish: LegacyVoiceWish | null, at: number | null): string | null {
+  if (!wish) return null;
+  const when = at ? ` (noted ${new Date(at).toISOString().slice(0, 10)})` : '';
+  return `My wishes for my voice after my death${when}:\n\n${LEGACY_WISH_LABELS[wish]}.\n\nThe recordings in this folder are my real voice. A voice made from them can be recreated or deleted; please follow my wishes above.\n`;
 }
 
 /** Bytes of a stored recording (FileReader fallback for older Blob implementations). */
