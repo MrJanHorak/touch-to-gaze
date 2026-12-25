@@ -1,0 +1,31 @@
+name: Tell us how it went
+description: For people living with ALS/MND, families, carers and therapists. One sentence is enough.
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. **Everyone can read this page,** so please leave out names, photos and medical details. Only the first box is needed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to tell us?
+      description: What was good, what was tiring or confusing, what you miss.
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who is writing?
+      options: [I use it to speak, Family or friend, Carer, Speech therapist, Someone else]
+  - type: dropdown
+    id: how
+    attributes:
+      label: How was it used?
+      multiple: true
+      options: [Touch or mouse, Switch, Head pointer, Webcam gaze, Eye tracker]
+  - type: input
+    id: device
+    attributes:
+      label: On which device?
+      placeholder: For example a Windows laptop with Chrome

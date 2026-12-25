@@ -64,6 +64,7 @@ Node 22+. No backend. No environment variables required.
 - [ ] Works in **all five input modes** — try touch, switch (Space/Enter), and webcam-gaze with *Developer → Simulate gaze error* on.
 - [ ] Nothing new is reachable only by mouse/touch.
 - [ ] Works with the network disabled (DevTools → Offline) if it is on the speaking path.
+- [ ] What people see has changed? `docs/USER-GUIDE.md` still fits, and its pictures are renewed (`scripts/screenshots.cjs`).
 - [ ] `PLAN.md` updated; `docs/DECISIONS.md` entry if a design choice was made.
 
 ## Git

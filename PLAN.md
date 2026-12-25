@@ -108,6 +108,35 @@ Goal: the person can choose what to watch, hear and say to whom, on their own, w
   - [ ] Owner: leave the app alone for longer than your screen's usual time, and check that it stays on
 - [ ] Usability session with an SLP and at least one person living with ALS/MND before calling anything "done"
 
+## Before inviting families
+
+Checked 2026-12-24. In this order.
+
+**Needed first**
+
+- [ ] **A web address anyone can open** (open decision 7). Today someone needs Node and a terminal. Suggested: Cloudflare Pages, which allows the two headers the voice needs; files there may have at most 25 MiB, so the voice model (177 MB) would be split into pieces and put together in the app. Nothing would come from a third company's address.
+- [ ] **First start:** who is this for, language, touch or something else, voice, backup. A few large tiles, all skippable. Today the app simply opens.
+- [ ] **A sound that calls someone** from the next room (*Help now* speaks at normal volume, once).
+- [ ] **Tablets held upright and phones:** upright tablets get very narrow keys; on phones in any direction tiles cover each other or fall off the screen. At least a kind "please turn the screen".
+- [ ] **Five or so people try it with someone at their side** before it is announced: at least one speech therapist and one person living with ALS/MND.
+- [ ] **A private way to give feedback:** GitHub needs an account and is public. An email address only for this project would do.
+
+**Soon after**
+
+- [ ] Webcam gaze with a real camera and different faces, glasses, light
+- [ ] An ordinary laptop, a Chromebook, an Android tablet, an iPad: does the voice keep up?
+- [ ] Restore a backup on a second device
+- [ ] Native speakers check German, French, Spanish; then the user guide in these languages
+- [ ] A reminder when recordings have not been backed up for a while
+- [ ] Fewer, larger buttons per board; pictures on buttons
+
+**Inviting developers**
+
+- [x] Licence text, contributing guide, code of conduct, security contact, issue forms, pull request checklist
+- [x] README for families first; user guide with "your own words"; pictures taken by a script (`scripts/screenshots.cjs`)
+- [ ] Owner, in the GitHub settings: turn on *Private vulnerability reporting* (Settings → Advanced Security), protect `main`, create the labels `feedback` and `language`
+- [ ] A few small issues marked *good first issue*
+
 ## Owner feedback 2026-12-23 (head pointer test) — D-021
 
 - [x] Head pointer too quick / jittery → One Euro smoothing, *Steadiness* setting, default range 20°, sticky targets

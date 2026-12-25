@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to use the app
+    url: https://github.com/MrJanHorak/touch-to-gaze/blob/main/docs/USER-GUIDE.md
+    about: The guide, with pictures. Also how to add your own words.
+  - name: A security or privacy problem
+    url: https://github.com/MrJanHorak/touch-to-gaze/security/advisories/new
+    about: Please report it here, where only the maintainer sees it.

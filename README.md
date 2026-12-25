@@ -1,47 +1,79 @@
 # Touch to Gaze
 
-An offline-first communication aid (AAC) for people living with ALS/MND. One layout carries you from **touch → switch → head pointer → webcam gaze → eye tracker**, so you never have to relearn where things are as your abilities change. The goal is to keep you talking for as long and as easily as possible, ideally in **your own voice**.
+A free app that helps people living with ALS/MND keep talking, for as long and as easily as possible, and in **their own voice** if they wish.
 
-> **Status: early prototype, Stage 2 in progress.** Head pointer and webcam gaze are new and have not yet been tried with a real face and camera. Not a medical device and not yet tested with people living with ALS. Use it alongside your speech-language pathologist, never as your only way to call for help.
+You touch buttons and type, and the app speaks. When touching gets harder, you go on with a switch, with small head movements or with your eyes. **The buttons stay in the same place,** so there is nothing to learn again. It works without internet, and your voice and camera picture stay on your device.
 
-![Touch mode: phrase board on the left, keyboard on the right, "inw" expanded to "I need water"](docs/screenshots/touch-typing.png)
+![The main screen: phrases on the left, the keyboard in the middle; "inw" offers "I need water"](docs/screenshots/touch-typing.png)
 
-## What works today
+**[How to use it](docs/USER-GUIDE.md)** · **[Add your own words](docs/USER-GUIDE.md#adding-your-own-words-and-phrases)** · **[Starting the app](#starting-the-app)** · **[Privacy](#privacy)** · **[Help build it](CONTRIBUTING.md)**
 
-| Area | Status |
-| --- | --- |
-| **Touch** | Tap any tile. Phrase tiles speak immediately; the keyboard builds a message you speak with *Speak*. |
-| **Switch scanning** | 1 switch (auto-scan) or 2 switches (step / select), with debounce and key-repeat protection. Space and Enter act as switches. |
-| **Head pointer** | Real camera tracking with MediaPipe. Turn your head to move the pointer and look at a tile to select it. Centres itself automatically. Adjustable range and a left/right flip. *Needs testing with real users.* |
-| **Webcam gaze** | Eye tracking with an ordinary webcam. A short calibration (look at 5 or 9 dots) starts by itself the first time and reports its accuracy. After that it is remembered, separately for each position you use (wheelchair, bed, recliner, up to four). Each session starts with one dot that picks the right one; a full calibration only runs for a position it hasn't seen before, and small drift corrects itself as you select tiles. Keeps working with one drooping eyelid, rides through blinks, and pauses itself if it can't see your eyes for a while. The phrase board and keyboard zoom in two large steps to suit webcam accuracy. *Needs testing with real users.* |
-| **Eye tracker / dwell** | Works with any IR eye tracker or pointing device that moves the system pointer. |
-| **Fast typing** | Type first letters (`inw`) and pick *I need water*. Word completion learns from what you say, on the device. |
-| **Voice** | The device's built-in voice, offline. **Message bank:** record phrases in your own voice while you can, a few a day, guided by a list of over 300 phrases across 17 topics (everyday words, care needs, love and names, humour, sounds, legacy messages and more). Recordings play automatically on matching board buttons (marked *● my voice*) and when you type the same words, every recording is on the **My voice** board (side tile, same place in every mode), and they can be exported as WAV files. **Your own voice:** *Make my voice* builds a voice from a few seconds of your speech, on the device, and speaks everything you type with it. |
-| **Listen** | Your own music, internet radio and podcasts, chosen by yourself in every input mode. It goes quiet while you speak. Podcasts go on where you stopped. |
-| **Messages** | Send what you wrote as an email, by yourself, to people you chose, from your own Gmail. If you like, their emails also appear in the app: large text, photos, short videos, read aloud, answer. A helper [sets it up once](docs/EMAIL-SETUP.md). *Works with a real Gmail account; not yet tried by people living with ALS.* |
-| **Safety** | Large, always-visible *Pause*. Waking needs a hold and then a confirm in the opposite corner. Several layers stop accidental selections while you are just looking around. |
-| **Offline** | Installable app (PWA). Boards, keyboard, prediction, device voice and the camera models work with no network. |
+> **Please read this first.** This is an early version. It is not a medical device, and it has not yet been tested by people living with ALS or by speech therapists. Always keep a second way to call for help, such as a bell or a call button. If you have a speech therapist, try it together.
 
-### Screenshots
+## What it can do
 
 | | |
 | --- | --- |
-| ![Switch scanning highlights one row of the phrase board](docs/screenshots/switch-scan.png) | ![Webcam gaze: the phrase board as four large areas, and the keyboard as four letter groups](docs/screenshots/gaze-board-overview.png) |
-| **Switch scanning:** rows, then tiles. Same layout as touch. | **Webcam gaze, step 1:** the board becomes four large areas, each a miniature of its phrases. |
-| ![Webcam gaze: one area zoomed to four big phrase tiles, letters A–G large](docs/screenshots/gaze-board-zoomed.png) | ![Settings for the head pointer: allow camera, centre, head movement range, flip](docs/screenshots/settings-head-pointer.png) |
-| **Webcam gaze, step 2:** the chosen area fills the board, with every phrase in the same relative position. | **Settings** are built from the same large tiles, so they work with gaze and switches too. |
-| ![Gaze calibration: one dot at a time, with a warning when the eyes can't be seen](docs/screenshots/gaze-calibration.png) | ![Settings for webcam gaze: allow camera, calibrate, 5 or 9 dots, pause after lost tracking](docs/screenshots/settings-webcam-gaze.png) |
-| **Gaze calibration:** look at each dot. It warns if it can't see your eyes and stops early rather than wearing you out. | **Webcam gaze settings:** calibrate again, fewer dots for tired days, and how soon to pause when tracking is lost. |
-| ![Settings, Positions: saved calibrations for In bed and Wheelchair, names to pick from, recalibrate, new position, forget](docs/screenshots/settings-gaze-positions.png) | |
-| **Positions:** one calibration per place you use the app. Names are picked, never typed. | |
-| ![Paused: rest your eyes; hold Wake then Confirm to resume](docs/screenshots/pause.png) | |
-| **Pause:** rest your eyes without selecting anything. | |
-| ![Message bank: before you start, tips and how many phrases a day](docs/screenshots/message-bank-tips.png) | ![Message bank: the phrase Yes with Record, Import a file, Later, Not for me](docs/screenshots/message-bank-prompt.png) |
-| **Message bank tips:** little and often, with a daily goal you choose. | **Recording:** one phrase at a time, with coaching. Import from a handheld recorder too. |
-| ![Message bank topics: 17 topics with how many are recorded](docs/screenshots/message-bank-topics.png) | ![Message bank: That's 5 today. Well done. Rest your voice now.](docs/screenshots/message-bank-rest.png) |
-| **Topics:** pick one, or let today's mix choose the most useful first. | **Rest:** after the day's goal it suggests stopping, without forcing it. |
-| ![My voice board: every recording, own-words ones in brown, Yes No Back Snooze Speak in their usual places](docs/screenshots/my-voice-board.png) | |
-| **My voice:** every recording one look away. Yes, No, Snooze and Speak stay where they always are. | |
+| **Speak at once** | Buttons for what matters most: *Yes, No, Help now, Suction, Pain, Water*. |
+| **Say anything** | Type a few first letters: `inw` becomes *I need water*. It learns how you talk, on your device. |
+| **Your own words** | Change any phrase, add boards for your family, your meals or your football club, and share them. |
+| **Your own voice** | Record phrases while you can, a few a day. Or make a voice from a few seconds of speech that says everything you type. |
+| **Five ways to use it** | Touch, switch, head pointer, webcam gaze, or an eye tracker. |
+| **Stay in touch** | Send emails by yourself, and read what your family writes, with their photos and videos. |
+| **Listen** | Your music, radio and podcasts, chosen by you. |
+| **Rest** | One large *Pause* button. Nothing happens by accident while you close your eyes. |
+| **Languages** | English, and first drafts in German, French and Spanish. |
+
+| | |
+| --- | --- |
+| ![Changing a button: the words, a recording, the colour, the place](docs/screenshots/edit-button.png) | ![Message bank: tips for recording your voice, a few phrases a day](docs/screenshots/message-bank-tips.png) |
+| **Your own words.** Choose a button, then what to change. | **Your own voice.** A few phrases a day, with time to rest. |
+| ![My voice: a board with every recording](docs/screenshots/my-voice-board.png) | ![An email from Anna, in large text, with Read aloud and Answer](docs/screenshots/messages-email.png) |
+| **My voice.** Every recording on one board. | **Messages.** Large text, read aloud, answer. |
+| ![Switch scanning: one row is lit up](docs/screenshots/switch-scan.png) | ![Webcam gaze: large areas that open into larger buttons](docs/screenshots/gaze-board-overview.png) |
+| **With one switch.** The app lights up rows, then buttons. | **With your eyes.** Large areas open into larger buttons. |
+| ![Paused: rest your eyes](docs/screenshots/pause.png) | ![Listen: music, radio and podcasts](docs/screenshots/listen.png) |
+| **Pause.** Rest your eyes for as long as you like. | **Listen.** It goes quiet while you speak. |
+
+## Your own words and phrases
+
+**Settings → Boards & backup → Edit boards**, choose a button, choose *Change the words*, type, and *Save*. Every change can be undone. You can also make new boards, use recordings, and share a board with another family. The guide shows it [step by step, with pictures](docs/USER-GUIDE.md#adding-your-own-words-and-phrases).
+
+## Starting the app
+
+**There is no ready-made version to open yet.** For now, someone who is comfortable with a computer has to start it. A web address that anyone can open is the [most important next step](PLAN.md#before-inviting-families).
+
+**You need** a computer (Windows, Mac or Linux) with Chrome or Edge, and internet for the set-up.
+
+1. Install [Node.js](https://nodejs.org), version 22 or later.
+2. On this page, choose **Code → Download ZIP**, and unpack it.
+3. Open a terminal in that folder. On Windows: right-click in the folder, then *Open in Terminal*.
+4. Type these lines, one after the other:
+
+   ```bash
+   npm install
+   npm run voice-model
+   npm run build
+   npm run preview
+   ```
+
+   The second line downloads the offline voice, about 220 MB. For German, French and Spanish: `npm run voice-model -- de fr es`.
+5. Open the address it shows, usually `http://localhost:4173`.
+6. In the browser's address bar, choose **Install**. The app gets its own window and icon.
+
+Next time, only `npm run preview` is needed. To go on, see [How to use it](docs/USER-GUIDE.md).
+
+## Has it been tested?
+
+| | |
+| --- | --- |
+| **Used by the developer** | Touch, typing, the head pointer, recording, the made voice, the German voice, email in both directions |
+| **Checked by automatic tests** | More than 400 tests on every change, including that the settings and the other screens can be used with a switch alone |
+| **Not yet tested** | By people living with ALS/MND or speech therapists. Webcam gaze with a real camera. Tablets, Chromebooks and slower laptops. German, French and Spanish by native speakers |
+
+It is made for a screen that is wider than tall. Phones, and tablets held upright, don't work well yet.
+
+**You can help** by [telling us](https://github.com/MrJanHorak/touch-to-gaze/issues/new/choose) what works and what doesn't. No programming needed. What you write there is public, so please leave out names, photos and medical details.
 
 ## Languages, regions and culture
 
@@ -56,11 +88,11 @@ The app starts in the browser's language if it has it. To change it, choose the 
 
 A language changes everything together: app text, starter boards, phrases, recording ideas, keyboard, spelling help and the voice. Yes, No, Help, Suction, Pain, Speak and Pause stay in the same place in every language. Boards you have changed yourself are never overwritten.
 
-**The word lists come with the app.** German, French and Spanish each have 60,000 words for spelling help and word suggestions. The right list loads by itself with the language and works without internet; there is nothing to download. Only the offline voice is a separate download (`npm run voice-model -- de fr es`).
+**The word lists come with the app.** German, French and Spanish each have 60,000 words for spelling help and word suggestions. The right list loads by itself with the language and works without internet; there is nothing to download. Only the offline voice is a separate download ([Starting the app](#starting-the-app)).
 
 **Phrases are written for each language, not translated word for word.** Some differences that matter:
 
-- **Who you are talking to.** German, French and Spanish have two words for "you". The app always starts with the close form, *du*, *tu* and *tú*, because most talk is with family and friends. When a sentence also has a polite form, one tile above the board offers it: *Sie: Können Sie mir helfen*. Care buttons need neither, so they are right for whoever comes to help. Customs differ: in French-speaking care *vous* is [generally expected](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf) between staff and patients, while in Quebec *tu* at a first meeting is [much more common](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement). The app itself speaks to you politely (*Sie*, *vous*, *usted*).
+- **Who you are talking to.** German, French and Spanish have two words for "you". The app always starts with the close form, *du*, *tu* and *tú*, because most talk is with family and friends. When a sentence also has a polite form, one tile above the board offers it: *Sie: Können Sie mir helfen*. Care buttons need neither, so they are right for whoever comes to help. Customs differ: in French-speaking care *vous* is [generally expected](https://arodes.hes-so.ch/record/15006/files/Loffeier_2024_vieillesse_le_langage_pour_ameliorer.pdf) between staff and patients, while in Quebec *tu* at a first meeting is [much more common](https://vitrinelinguistique.oqlf.gouv.qc.ca/25140/la-redaction-et-la-communication/protocole-et-activites-publiques/contextes-demploi-du-vouvoiement-et-du-tutoiement). The app itself says *du*, *tu* and *tú* to you as well.
 - **Who is speaking.** In French and Spanish, *fatigué* or *fatiguée*, *cansado* or *cansada* depends on the speaker, so you choose once.
 - **Love has more than one phrase.** In German, *Ich liebe dich* is mostly for a partner. The family board says *Ich hab dich lieb*, for children, parents and friends.
 - **Asking for care.** German requests such as *Bitte absaugen* (suction, please) are short, polite and right for everyone.
@@ -77,80 +109,39 @@ A language changes everything together: app text, starter boards, phrases, recor
 
 | | |
 | --- | --- |
-| ![German: phrase board and QWERTZ keyboard with umlauts; "muede" has become "müde"](docs/screenshots/language-german.png) | ![Language settings in French: language, region, masculine or feminine](docs/screenshots/language-settings-french.png) |
-
-## Try it
-
-Needs Node 22 or later.
-
-```bash
-npm install
-npm run dev
-```
-
-Open the printed URL.
-
-- **Webcam gaze:** *Settings → Input → Webcam gaze → Allow camera*. Calibration starts when your face is found: look at each dot until it moves. Next time, a single dot checks it's still right. Sit about 60 cm away with light on your face. Calibrate again any time from the same screen.
-- **Gaze layouts with a mouse:** *Settings → Developer → Simulate gaze error*, then hover over tiles without clicking.
-- **Head pointer:** *Settings → Input → Head pointer → Allow camera*. Look at the middle of the screen for a second to centre, then turn your head. If the pointer moves the wrong way, turn on *Flip left/right*.
-- **Switch:** *Settings → Input → Switch scan*. Press Space to start and select. With 2 switches, Space moves on and Enter selects.
-- **Message bank:** *Settings → Voice → Record messages in my voice*. Start with the tips, then record a few. Each kept recording plays on any board button with the same words.
-- **Pause:** the big *Pause gaze* tile. To wake, hold on *Wake*, then select *Confirm* in the bottom-left.
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Development server (copies the MediaPipe runtime into `public/` first) |
-| `npm test` | Unit tests (Vitest) |
-| `npm run voice-model` | Once, with internet: download the English offline voice (Kyutai Pocket TTS, CC BY 4.0) into `public/models/` and verify it (D-020) |
-| `npm run voice-model -- de fr es` | The same for German, French and Spanish (name only the ones you need) |
-| `npm run language -- check de` | What a language still lacks (also `new` and `update`) |
-| `npm run check` | Typecheck, tests and production build: run before every commit |
-| `npm run build` | Production build with an offline service worker |
+| ![German: phrase board and QWERTZ keyboard with umlauts; "muede" has become "müde"](docs/screenshots/language-german.png) | ![Spanish: phrase board and keyboard with ñ and accents](docs/screenshots/language-spanish.png) |
 
 ## Privacy
 
-Everything runs in the browser on your own device. There is no server, no account and no analytics. Messages leave it only if you set up *Send* and choose to send one.
+Everything runs in the browser on your own device. There is no account, no server of ours and no usage statistics.
 
-- **Camera:** off until someone turns on *Allow camera*. While it is on, a mirrored preview stays on screen. Video and face data are processed in memory only, never saved or sent. Only the gaze calibration is saved (a set of numbers, no images), so you don't have to repeat it. Turning the camera off deletes it.
-- **No outside requests:** the page only allows network requests to its own site and, only after you say yes, to the radio directory (Radio Browser) and the podcast directory (Apple), and to your own email script at Google. This also blocks the usage statistics that Google's MediaPipe library would otherwise send.
-- **Voice recordings, keys and gaze calibration** stay on the device. *Settings → Privacy* deletes them all.
+- **Camera:** off until you allow it. The picture is used for a moment to find your face or eyes. It is never saved or sent.
+- **Your voice, your recordings and what you say** stay on the device. *Settings → Privacy* deletes them all.
+- **The internet is used only for what you turn on:** messages, radio and podcasts. Each one asks first and says what is sent, and to whom.
 
 The full rules are in [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
-## Roadmap
+## Help build it
 
-1. **Stage 1: layout, input and safety** ✅
-2. **Stage 2: vision and voice** (in progress)
-   - ✅ Camera consent, offline face model, head pointer
-   - ✅ Webcam eye gaze with calibration, and handling for drooping eyelids and lost tracking
-   - ✅ Saved calibrations for each position (wheelchair, bed, recliner)
-   - ⬜ Testing both camera modes with real users
-   - ✅ Your own voice on the device (Pocket TTS); ⬜ optionally ElevenLabs with your own key
-   - ✅ Message banking: guided phrase list, a few a day, record or import, plays on matching buttons, export as WAV
-   - ✅ My voice board with every recording
-   - ✅ Wishes for your voice data after death
-   - ✅ Backup and restore, own music, radio and podcasts
-   - ✅ Sending, reading and answering emails
-   - ✅ German, French and Spanish first drafts; ⬜ checked by native speakers
-3. **Stage 3: accessibility audit:** ✅ board editor and board sharing (`.obf` / `.obz`); ⬜ screen-reader pass and a usability session with an SLP and people living with ALS/MND
+Families, therapists, translators, testers and developers are all welcome: [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to begin. What comes next is in [`PLAN.md`](PLAN.md).
 
-Details and open questions are in [`PLAN.md`](PLAN.md).
+**For developers:** React 19, TypeScript, Vite, Tailwind, zustand and IndexedDB. MediaPipe Face Landmarker for head and eyes, Kyutai Pocket TTS for the voice, both on the device. Boards use the [Open Board Format](https://www.openboardformat.org/). Every input method feeds one `InputManager`, so the layout and the safety rules are the same in all of them. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`AGENTS.md`](AGENTS.md) for the rules of the code (for people and AI agents).
 
-## How it is built
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run check` | Lint, types, tests and build: run before every commit |
+| `npm run voice-model -- de fr es` | Download the offline voice for these languages and verify it (without names: English) |
+| `npm run language -- check de` | What a language still lacks (also `new` and `update`) |
+| `node scripts/screenshots.cjs` | Take the pictures in the documentation again (how: in the file) |
 
-React 19, TypeScript, Vite, Tailwind, zustand and IndexedDB. Face tracking uses MediaPipe Face Landmarker, served from the app itself. Boards use the [Open Board Format](https://www.openboardformat.org/), so they can move to and from other AAC apps.
-
-Every input method feeds one `InputManager`, which owns dwell, scanning and the single activation gate. That is how the layout stays identical across modes and the safety rules apply to all of them. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-
-## For contributors and AI agents
-
-Start with [`AGENTS.md`](AGENTS.md), then [`PLAN.md`](PLAN.md). Requirements are in [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md), and the underlying research in [`docs/reasearch.md`](docs/reasearch.md).
+To try the gaze layouts with a mouse: *Settings → Developer → Simulate gaze error*.
 
 ## Licence
 
-GPL-3.0-or-later (see `package.json`).
+[GPL-3.0-or-later](LICENSE): free to use, study, change and share. Versions you pass on must stay free in the same way.
 
-## Hosting notes
+## Hosting notes and credits
 
 - Serve every page with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`, as `npm run dev` and `npm run preview` do. Without them the offline voice still works, on one CPU thread, several times slower.
 - Run `npm run voice-model` before building, so the offline voice is served with the app.
