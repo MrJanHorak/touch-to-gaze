@@ -62,8 +62,8 @@ describe('editing on the board itself', () => {
     await pick('u-clear');
     await type('move my left arm');
     await pick('u-save');
-    expect(cell('ttg-daily-care', 1, 1)).toMatchObject({ label: 'Reposition', vocalization: 'move my left arm' });
-    expect(buttonAt((await saved('ttg-daily-care'))!, [1, 1])!.vocalization).toBe('move my left arm');
+    expect(cell('ttg-daily-care', 1, 1)).toMatchObject({ label: 'Move my left arm' }); // never the old name for new words
+    expect(buttonAt((await saved('ttg-daily-care'))!, [1, 1])!.label).toBe('Move my left arm');
     expect(voice.say).not.toHaveBeenCalled(); // choosing a button while editing never speaks
 
     await pick('u-undo');
@@ -79,14 +79,14 @@ describe('editing on the board itself', () => {
     await type('music');
     await pick('u-save');
     const id = getApp().editor!.boardId;
-    expect(getApp().boards[id]!.name).toBe('music');
+    expect(getApp().boards[id]!.name).toBe('Music');
     expect(cell('ttg-daily-care', 2, 0)!.load_board!.id).toBe(id);
     await pick('cell-1-0', 'ed-words');
     await type('play jazz');
     await pick('u-save', 'u-done', 'cell-2-0');
     expect(getApp().boardStack.at(-1)).toBe(id);
     await pick('cell-1-0');
-    expect(voice.say).toHaveBeenLastCalledWith('play jazz', undefined, 'en-US');
+    expect(voice.say).toHaveBeenLastCalledWith('Play jazz', undefined, 'en-US');
   });
 
   it('a board of sentence parts puts words into the message; Yes, No and own recordings still speak (D-033)', async () => {
@@ -145,8 +145,8 @@ describe('editing on the board itself', () => {
     await act(async () => void (await new Promise((ok) => setTimeout(ok, 20))));
     const v = (await store.listBoardVersions()).find((x) => x.boardId === id)!;
     await pick(`ed-v-${v.key}`);
-    expect(getApp().boards[id]!.name).toBe('trip');
-    expect((await saved(id))!.name).toBe('trip');
+    expect(getApp().boards[id]!.name).toBe('Trip');
+    expect((await saved(id))!.name).toBe('Trip');
   });
 
   it('keeps the board as it was before editing, and at most ten versions', async () => {

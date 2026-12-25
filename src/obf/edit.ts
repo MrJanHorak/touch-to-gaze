@@ -92,6 +92,8 @@ function update(board: ObfBoard, cell: Cell, change: (b: ObfButton) => ObfButton
 }
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+/** The keyboard has no capitals, and the other tiles start with one. */
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const without = (b: ObfButton, ...keys: (keyof ObfButton)[]): ObfButton => {
   const out = { ...b };
   for (const k of keys) delete out[k];
@@ -99,22 +101,24 @@ const without = (b: ObfButton, ...keys: (keyof ObfButton)[]): ObfButton => {
 };
 const named = (b: ObfButton, label: string, say: string): ObfButton => (label === say ? { ...without(b, 'vocalization'), label } : { ...b, label, vocalization: say });
 
-/** What the button says. A short name given earlier is kept; otherwise the tile shows the same words. */
+/**
+ * What the button says, and shows. A short name for the old words goes with them: a tile
+ * must never say something other than what it shows. A new short name can be given after.
+ */
 export function setSay(board: ObfBoard, cell: Cell, text: string, clips: ClipRef[]): ObfBoard {
-  const say = clean(text);
+  const say = capital(clean(text));
   if (!say) return board;
   const next = update(board, cell, (b) => {
-    const hadShortName = !!b.label && b.vocalization !== undefined && b.label !== b.vocalization;
+    if (b.label && !b.load_board && say === buttonText(b)) return b;
     // A recording of the old words must never play for the new ones.
-    const plain = say === buttonText(b) ? b : without(b, 'sound_id', 'ext_ttg_clip_chosen');
-    return named(without(plain, 'load_board'), hadShortName ? b.label! : say, say);
+    return named(without(b, 'load_board', 'sound_id', 'ext_ttg_clip_chosen'), say, say);
   });
   return relinkBoards([next], clips)[0]!;
 }
 
 /** The short name shown on the tile; what it says stays the same. */
 export function setName(board: ObfBoard, cell: Cell, text: string): ObfBoard {
-  const label = clean(text);
+  const label = capital(clean(text));
   const b = buttonAt(board, cell);
   if (!label || !b) return board;
   return update(board, cell, (x) => (x.load_board ? { ...x, label } : named(x, label, buttonText(x))));
@@ -158,7 +162,7 @@ export function createBoard(id: string, name: string, clips: ClipRef[]): ObfBoar
     format: OBF_FORMAT,
     id,
     locale: currentLocale(),
-    name: clean(name) || t('New board'),
+    name: capital(clean(name)) || t('New board'),
     buttons: [
       { id: 'yes', label: t('Yes'), background_color: green.value },
       { id: 'no', label: t('No'), background_color: red.value },
@@ -190,7 +194,7 @@ export function setTilesToMessage(board: ObfBoard, on: boolean): ObfBoard {
 }
 
 export function renameBoard(boards: ObfBoard[], id: string, text: string): ObfBoard[] {
-  const name = clean(text);
+  const name = capital(clean(text));
   const old = boards.find((b) => b.id === id)?.name;
   if (!name || name === old) return [];
   return boards.flatMap((b) => {

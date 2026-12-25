@@ -164,7 +164,7 @@ describe('regions', () => {
 });
 
 it('the screens say du / tu / tú to the person, never Sie / vous / usted (D-038)', () => {
-  const polite: Record<string, RegExp> = { de: /\b(Ihr(e[nmrs]?)?|Ihnen)\b|[a-zäöüß]en Sie\b/, fr: /\b(vous|votre|vos)\b/i, es: /\bustede?s?\b|(?<!\p{L})(d[ií]galo|use|piense|pida)(?!\p{L})/iu };
+  const polite: Record<string, RegExp> = { de: /\b(Ihr(e[nmrs]?)?|Ihnen)\b|[a-zäöüß]en Sie\b/, fr: /\b(vous|votre|vos)\b|(^|[.:!?] )(Dites|Faites|Appelez|Regardez)\b/i, es: /\bustede?s?\b|(?<!\p{L})(d[ií]galo|use|piense|pida)(?!\p{L})/iu };
   for (const [name, pack] of Object.entries({ de, es, fr })) {
     // "rendez-vous" is a word of its own.
     // Also the ideas and hints for recording; the phrases themselves may be for strangers.

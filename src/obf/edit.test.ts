@@ -9,15 +9,19 @@ const clip = (id: string, text: string, kind: 'say' | 'yours' = 'say'): ClipRef 
 const blank = createBoard('b1', 'Music', []);
 
 describe('editing a board', () => {
-  it('fills an empty place, keeps a short name, and never changes the original', () => {
+  it('fills an empty place, shows what it says, and never changes the original', () => {
     const before = JSON.stringify(blank);
-    let b = setSay(blank, [1, 0], '  Play   some jazz please ', []);
+    let b = setSay(blank, [1, 0], '  play   some jazz please ', []);
     expect(buttonAt(b, [1, 0])).toMatchObject({ label: 'Play some jazz please' });
     expect(buttonAt(b, [1, 0])!.vocalization).toBeUndefined();
     b = setName(b, [1, 0], 'Jazz');
     expect(buttonAt(b, [1, 0])).toMatchObject({ label: 'Jazz', vocalization: 'Play some jazz please' });
     b = setSay(b, [1, 0], 'Play some blues', []);
-    expect(buttonAt(b, [1, 0])).toMatchObject({ label: 'Jazz', vocalization: 'Play some blues' });
+    expect(buttonAt(b, [1, 0])).toMatchObject({ label: 'Play some blues' });
+    expect(buttonAt(b, [1, 0])!.vocalization).toBeUndefined();
+    // Saved again without a change: the short name stays.
+    const named = setName(b, [1, 0], 'blues');
+    expect(buttonAt(setSay(named, [1, 0], 'Play some blues', []), [1, 0])).toMatchObject({ label: 'Blues', vocalization: 'Play some blues' });
     expect(JSON.stringify(blank)).toBe(before);
     expect(() => parseObf(b)).not.toThrow();
   });
